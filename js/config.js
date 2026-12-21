@@ -129,6 +129,16 @@ export const MOTHERSHIP = {
   laserHalfWidth: 16,
   laserCooldown: [2.6, 3.6],
   swarmInterval: [7, 9.5],
+  // Destructible fittings, a top and bottom pair added on each visit (from that
+  // visit on) and repaired every time it returns. HP grows per visit like the
+  // hull; score is paid for each one destroyed.
+  parts: {
+    tower: { from: 1, hp: 40, score: 1500 },     // antenna control towers
+    turret: { from: 2, hp: 30, score: 1000 },    // aimed spread guns
+    launcher: { from: 3, hp: 35, score: 1500 },  // straight rocket salvos
+    homing: { from: 4, hp: 45, score: 2000 },    // homing missile launchers
+  },
+  rocketInterval: 4,     // seconds between rocket salvos
   // Sweeping laser shots: the beam sweeps a cone centred on horizontal. Degrees
   // above AND below horizontal: 10 on the first sweep visit, +5 each visit after.
   sweepFrom: 2,          // first visit with sweeps (the one after wave 10)

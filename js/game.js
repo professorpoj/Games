@@ -17,7 +17,7 @@ import { ORDNANCE, ORDNANCE_R, updateOrdnance, applyWells, wellPull, drawOrdnanc
 import { Sfx } from './audio.js';
 import { drawHud, drawControls } from './hud.js';
 
-const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, mortar: 6, shell: 5, wave: 6, ...ORDNANCE_R };
+const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, rocket: 5, mortar: 6, shell: 5, wave: 6, ...ORDNANCE_R };
 const POWERUP_COLOR = { U: '#ffd23f', B: '#ffb347', P: '#ff5fd2', S: '#7df9ff', W: '#5dff7a', H: '#ff7b3a' };
 const PLAYER_SHOT_R = { shot: 5, orange: 5, red: 5, wing: 4, wblue: 4, worange: 4, wred: 4, wbomb: 7, pmissile: 5, pbomb: 6 };
 const WING_BOLT_COLOR = { wing: '#5dff7a', wblue: '#4cc9f0', worange: '#ff9a2e', wred: '#ff3b3b' };
@@ -450,6 +450,7 @@ export class Game {
       const dist = Math.hypot(x - ms.x, y - ms.y);
       const k = scale(q <= 1 ? 0 : dist * (1 - 1 / q));
       if (k > 0) ms.damage(PULSE.bossDamage * M * k, x, y);
+      ms.blastParts(x, y, R, PULSE.bossDamage * M);
     }
     // Fireball plus a ring showing the full damage radius, and dirt thrown up.
     blast(this, x, y, 72, '#ffb347', false);
@@ -663,6 +664,15 @@ export class Game {
       }
       const ms = this.mothership;
       if (ms && ms.state === 'fight') {
+        for (const part of ms.parts) {
+          if (!part.alive) continue;
+          const pp = ms.partPos(part), rr = part.r + hw;
+          if (segDist2(pp.x, pp.y, x0, y0, x1, y1) < rr * rr) {
+            const [cx, cy] = contact(pp.x, pp.y);
+            ms.damagePart(part, burn, cx, cy, true);
+            this.torch(cx, cy);
+          }
+        }
         for (let s = 0; s < 1600; s += 8) {
           const sx = x0 + dx * s, sy = y0 + dy * s;
           if (ms.hits(sx, sy, hw)) {
@@ -780,6 +790,13 @@ export class Game {
       b.px = b.x;
       b.py = b.y;
       b.t += dt;
+      if (b.kind === 'rocket') {
+        // Straight rocket: launches slow, then the motor pushes it up to full speed.
+        const sp = Math.hypot(b.vx, b.vy) || 1, ns = Math.min(b.speed, sp + 520 * dt);
+        b.vx *= ns / sp;
+        b.vy *= ns / sp;
+        if (Math.random() < 0.6) this.particles.add('glow', b.x - b.vx * 0.025, b.y - b.vy * 0.025, 0, 0, 0.25, 4, '#ffb347');
+      }
       if (b.kind === 'missile') {
         // Limited turn rate homing: dodgeable, and it can be shot down.
         let ang = Math.atan2(b.vy, b.vx);
@@ -927,6 +944,7 @@ export class Game {
     if (ms && !bm.hitBoss && Math.hypot(ms.x - bm.x, ms.y - bm.y) - MOTHERSHIP.rx * 0.73 < bm.r) {
       bm.hitBoss = true;
       ms.damage(PULSE.bossDamage, ms.x - MOTHERSHIP.rx * 0.67, ms.y);
+      ms.blastParts(ms.x, ms.y, 1e4, PULSE.bossDamage, true);
     }
     if (bm.t >= bm.dur) this.pulse = null;
   }
@@ -944,6 +962,7 @@ export class Game {
       if (dx * dx + dy * dy < rr * rr) this.damageEnemy(e, WINGMAN.bombDamage, e.x, e.y);
     }
     if (this.mothership?.hits(x, y, R)) this.mothership.damage(WINGMAN.bombDamage, x, y);
+    this.mothership?.blastParts(x, y, R, WINGMAN.bombDamage, true);
     for (const v of this.vehicles) {
       const part = v.hitTest(x, y, R);
       if (part) v.damage(part, WINGMAN.bombDamage, x, y);
@@ -1058,6 +1077,15 @@ export class Game {
     const p = this.player, W = this.W, ms = this.mothership;
     for (const b of this.pBullets.list) {
       if (b.dead) continue;
+      const part = ms && ms.state === 'fight' ? ms.partAt(b.x, b.y, b.r) : null;
+      if (part) {
+        b.dead = true;
+        if (!this.detonate(b)) {
+          ms.damagePart(part, b.dmg, b.x, b.y);
+          this.missileBurst(b);
+        }
+        continue;
+      }
       if (ms && ms.state !== 'retreat' && ms.hits(b.x, b.y, b.r)) {
         b.dead = true;
         if (!this.detonate(b)) {
@@ -1128,11 +1156,11 @@ export class Game {
     if (p.alive && p.shieldOn) this.shieldBlock();
     if (p.alive && p.invuln <= 0 && p.entry <= 0) this.collideWingmen();
     if (ms && ms.state !== 'retreat') {
-      for (const w of p.wings) if (w.level && w.invuln <= 0 && ms.hits(w.x, w.y, WINGMAN.hitRadius, 0.9)) this.wingmanDown(w);
+      for (const w of p.wings) if (w.level && w.invuln <= 0 && (ms.hits(w.x, w.y, WINGMAN.hitRadius, 0.9) || ms.partAt(w.x, w.y, WINGMAN.hitRadius))) this.wingmanDown(w);
     }
     if (!p.alive || p.invuln > 0 || p.entry > 0) return;
     const hr = PLAYER.hitRadius;
-    if (ms && ms.state !== 'retreat' && ms.hits(p.x, p.y, hr, 0.9)) {
+    if (ms && ms.state !== 'retreat' && (ms.hits(p.x, p.y, hr, 0.9) || ms.partAt(p.x, p.y, hr))) {
       this.killPlayer();
       return;
     }
@@ -1367,7 +1395,7 @@ export class Game {
         drawOrdnance(ctx, b, x, y, this.time, this.sprites);
         continue;
       }
-      if (b.kind === 'needle' || b.kind === 'missile') {
+      if (b.kind === 'needle' || b.kind === 'missile' || b.kind === 'rocket') {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(Math.atan2(b.vy, b.vx));

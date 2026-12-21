@@ -158,10 +158,12 @@ It also launches small swarms from its hangar. Shoot the hull enough (its meter 
 
 | Visit | Adds |
 |---|---|
-| Mk 1 (after wave 5) | Heat-up laser, hangar swarms of Stingers |
-| Mk 2 (after wave 10) | Side turrets firing aimed spreads; some laser shots **sweep a cone** of 10° above to 10° below horizontal; Darters join the swarms |
-| Mk 3 (after wave 15) | Whirlers and Seekers join the swarms |
-| Mk 4+ | Fires the laser twice in a row; homing missile salvos |
+| Mk 1 (after wave 5) | Heat-up laser, hangar swarms of Stingers; **antenna control towers** on top and bottom |
+| Mk 2 (after wave 10) | **Gun turrets** on top and bottom firing aimed spreads; some laser shots **sweep a cone** of 10° above to 10° below horizontal; Darters join the swarms |
+| Mk 3 (after wave 15) | **Rocket launchers** on top and bottom, each rippling 3 straight rockets at you (they launch slow, then accelerate; they can be shot down); Whirlers and Seekers join the swarms |
+| Mk 4+ | **Homing missile launchers** on top and bottom; fires the laser twice in a row |
+
+**Destructible fittings:** the towers, turrets and launchers are separate targets mounted on the front-facing top and bottom of the hull. Each has its own health (a small bar shows once it's damaged; tougher every visit, like the hull) and is worth points when destroyed: tower 1,500, turret 1,000, rocket launcher 1,500, homing launcher 2,000. A destroyed turret or launcher stops firing, and wrecks keep smoking. Bolts, lasers, bombs, the pulse and wingman bombs all damage them, and they're solid: flying into one kills you. Destroying them doesn't drain the hull meter; you still have to shoot the hull to drive the ship off. Everything is repaired when it comes back. Tuning is `MOTHERSHIP.parts` in `js/config.js`.
 
 Its laser also charges faster on every visit, and the sweep cone widens by 5° each way per visit (15° on Mk 3, 20° on Mk 4, … up to 40°). Tuning is under `MOTHERSHIP` in `js/config.js`.
 

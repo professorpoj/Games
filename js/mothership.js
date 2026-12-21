@@ -1,7 +1,8 @@
-// The mothership boss. Visit 1: heat-up laser + hangar swarms. Each return
-// visit adds abilities: 2 = side turrets + sweeping laser (its cone widens
-// every visit), 4+ = double laser shots and homing missile salvos. Hull HP
-// grows every visit.
+// The mothership boss. Visit 1: heat-up laser + hangar swarms + antenna towers.
+// Each return visit adds abilities: 2 = gun turrets + sweeping laser (its cone
+// widens every visit), 3 = rocket launchers, 4+ = double laser shots and homing
+// missile launchers. Towers, turrets and launchers are destructible fittings on
+// the top and bottom of the hull. Hull HP grows every visit.
 import { GROUND_H, MOTHERSHIP as M, PLAYER, WINGMAN, SWARM_GROWTH, SHIELD } from './config.js';
 import { shapesFor } from './formations.js';
 import { Swarm } from './swarm.js';
@@ -28,26 +29,96 @@ export class Mothership {
     this.hangarFlash = 0;
     this.turretTimer = 2.5;
     this.missileTimer = 5;
+    this.rocketTimer = 3;
+    const P = M.parts;
     this.can = {
-      turrets: visit >= 2,
+      turrets: visit >= P.turret.from,
       sweep: visit >= M.sweepFrom,
       doubleShot: visit >= 4,
-      missiles: visit >= 4,
+      rockets: visit >= P.launcher.from,
+      missiles: visit >= P.homing.from,
     };
+    // Destructible fittings: offsets from the ship's centre, hit circle radius r.
+    const S = M.size, mul = 1 + (visit - 1) * M.hpPerVisit;
+    this.parts = [];
+    const add = (kind, side, ox, oy, r) => {
+      if (visit < P[kind].from) return;
+      const hp = Math.round(P[kind].hp * mul);
+      this.parts.push({ kind, side, ox, oy, r, hp, maxHp: hp, alive: true, flash: 0, salvo: 0, salvoCd: 0 });
+    };
+    // Turrets and launchers sit on the forward-facing slopes of the hull, where your shots can reach them.
+    for (const side of [-1, 1]) {
+      add('tower', side, M.rx * 0.3, side * (M.ry + 34 * S), 30 * S);
+      add('turret', side, -M.rx * 0.12, side * (M.ry * 0.876 + 8 * S), 15 * S);
+      add('launcher', side, -M.rx * 0.42, side * M.ry * 0.788, 15 * S);
+      add('homing', side, -M.rx * 0.7, side * M.ry * 0.5, 15 * S);
+    }
+  }
+
+  partPos(part) {
+    return { x: this.x + part.ox, y: this.y + part.oy };
+  }
+
+  /** The intact fitting a circle at (x, y, r) touches, if any. */
+  partAt(x, y, r) {
+    for (const part of this.parts) {
+      if (!part.alive) continue;
+      const dx = x - this.x - part.ox, dy = y - this.y - part.oy, rr = part.r + r;
+      if (dx * dx + dy * dy < rr * rr) return part;
+    }
+    return null;
+  }
+
+  damagePart(part, d, hx, hy, quiet = false) {
+    if (this.state !== 'fight' || !part.alive) return;
+    const g = this.game;
+    part.hp -= d;
+    part.flash = quiet ? Math.max(part.flash, 0.02) : 0.06;
+    if (!quiet) {
+      g.particles.hit(hx, hy, '#ffd27a');
+      g.sfx.play('hit');
+    }
+    if (part.hp > 0) return;
+    part.alive = false;
+    const { x, y } = this.partPos(part);
+    g.particles.explosion(x, y, part.kind === 'homing' ? '#ff6ad5' : '#ffb347', 1.3);
+    g.particles.ring(x, y, '#ffd27a', 4, part.r * 2.5, 0.35, 3);
+    for (let i = 0; i < 8; i++) g.particles.add('debris', x, y, rand(-200, 120), part.side * rand(60, 260), rand(0.6, 1.1), rand(3, 5), '#5a5f8a');
+    g.sfx.play('bigExplode');
+    g.shake = Math.max(g.shake, 7);
+    if (g.player.alive) g.addScore(M.parts[part.kind].score, x, y);
+  }
+
+  /** Splash damage on the fittings, falling off linearly to nothing at radius R (flat if `flat`). */
+  blastParts(x, y, R, dmg, flat = false) {
+    for (const part of this.parts) {
+      if (!part.alive) continue;
+      const p = this.partPos(part), d = Math.max(0, Math.hypot(p.x - x, p.y - y) - part.r);
+      if (d < R) this.damagePart(part, flat ? dmg : dmg * (1 - d / R), p.x, p.y);
+    }
+  }
+
+  /** Intact fittings of one kind. */
+  live(kind) {
+    return this.parts.filter((part) => part.alive && part.kind === kind);
   }
 
   get emitter() {
     return { x: this.x - M.rx + 8 * M.size, y: this.y };
   }
 
-  turretPos(side) {
-    return { x: this.x - M.rx * 0.2, y: this.y + side * M.ry * 0.86 };
-  }
-
-  /** Elliptical hull test, r = radius of the thing touching it. */
+  /** Hull test against the drawn hull outline (scaled by `shrink`), r = radius of the thing touching it. */
   hits(x, y, r, shrink = 1) {
-    const dx = (x - this.x) / (M.rx * shrink + r), dy = (y - this.y) / (M.ry * shrink + r);
-    return dx * dx + dy * dy < 1;
+    const px = x - this.x, py = y - this.y;
+    if (Math.abs(px) > M.rx + r || Math.abs(py) > M.ry + r) return false;
+    let inside = false, near = false;
+    for (let i = 0, j = HULL.length - 1; i < HULL.length; j = i++) {
+      const ax = HULL[i][0] * M.rx * shrink, ay = HULL[i][1] * M.ry * shrink;
+      const bx = HULL[j][0] * M.rx * shrink, by = HULL[j][1] * M.ry * shrink;
+      if ((ay > py) !== (by > py) && px < ((bx - ax) * (py - ay)) / (by - ay) + ax) inside = !inside;
+      if (!near && segDist2(px, py, ax, ay, bx, by) < r * r) near = true;
+    }
+    return inside || near;
   }
 
   damage(d, hx, hy, quiet = false) {
@@ -91,6 +162,14 @@ export class Mothership {
     this.t += dt;
     this.flash = Math.max(0, this.flash - dt);
     this.hangarFlash = Math.max(0, this.hangarFlash - dt);
+    for (const part of this.parts) {
+      part.flash = Math.max(0, part.flash - dt);
+      // Wrecked fittings keep smoking.
+      if (!part.alive && Math.random() < 0.12) {
+        const p = this.partPos(part);
+        g.particles.smoke(p.x, p.y, rand(-40, -10), part.side * rand(10, 40), rand(3, 5), rand(0.6, 1), '#3a3550');
+      }
+    }
 
     if (this.state === 'enter') {
       this.x += (this.homeX - this.x) * damp(1.4, dt);
@@ -123,6 +202,7 @@ export class Mothership {
     if (!p.alive) return;
     this.updateSwarms(dt);
     if (this.can.turrets) this.updateTurrets(dt);
+    if (this.can.rockets) this.updateRockets(dt);
     if (this.can.missiles) this.updateMissiles(dt);
   }
 
@@ -235,23 +315,51 @@ export class Mothership {
     this.turretTimer -= dt * g.difficulty.fire * g.fireMul;
     if (this.turretTimer > 0) return;
     this.turretTimer = 2.4;
-    const n = this.visit >= 3 ? 5 : 3;
-    for (const side of [-1, 1]) {
-      const t = this.turretPos(side);
+    const n = this.visit >= 3 ? 5 : 3, turrets = this.live('turret');
+    if (!turrets.length) return;
+    for (const part of turrets) {
+      const t = this.partPos(part);
       const base = Math.atan2(p.y - t.y, p.x - t.x);
       for (let i = 0; i < n; i++) g.fireEnemy('orb', t.x, t.y, base + (i - (n - 1) / 2) * 0.13, 190 * g.difficulty.speed, '#ff9f5c');
     }
     g.sfx.play('enemyShot');
   }
 
+  /** Each rocket launcher ripples three straight rockets at where you are. */
+  updateRockets(dt) {
+    const g = this.game, p = g.player, launchers = this.live('launcher');
+    this.rocketTimer -= dt * g.difficulty.fire * g.fireMul;
+    if (this.rocketTimer <= 0 && launchers.length) {
+      this.rocketTimer = M.rocketInterval;
+      for (const part of launchers) {
+        part.salvo = 3;
+        part.salvoCd = part.side > 0 ? 0.08 : 0;
+      }
+    }
+    for (const part of launchers) {
+      if (part.salvo <= 0 || (part.salvoCd -= dt) > 0) continue;
+      part.salvo--;
+      part.salvoCd = 0.16;
+      const s = this.partPos(part);
+      const r = g.fireEnemy('rocket', s.x - 12 * M.size, s.y, Math.atan2(p.y - s.y, p.x - s.x) + rand(-0.06, 0.06), 110, '#ffb347');
+      if (r) {
+        r.hp = 1;
+        r.speed = 380 * g.difficulty.speed;
+      }
+      g.particles.add('glow', s.x - 12 * M.size, s.y, 0, 0, 0.1, 12, '#ffd27a');
+      g.sfx.play('missileLaunch');
+    }
+  }
+
   updateMissiles(dt) {
-    const g = this.game;
+    const g = this.game, launchers = this.live('homing');
     this.missileTimer -= dt * g.fireMul;
-    if (this.missileTimer > 0) return;
+    if (this.missileTimer > 0 || !launchers.length) return;
     this.missileTimer = 6;
-    for (const side of [-1, 1]) {
+    for (const part of launchers) {
+      const s = this.partPos(part);
       for (const k of [0, 1]) {
-        const m = g.fireEnemy('missile', this.x - (30 + k * 30) * M.size, this.y + side * M.ry * 0.7, Math.PI + side * (0.8 + k * 0.3), 150 * g.difficulty.speed, '#ff6ad5');
+        const m = g.fireEnemy('missile', s.x - k * 14 * M.size, s.y, Math.PI + part.side * (0.8 + k * 0.3), 150 * g.difficulty.speed, '#ff6ad5');
         if (m) m.hp = 2;
       }
     }
@@ -265,7 +373,7 @@ export class Mothership {
     ctx.save();
     ctx.translate(x, y);
     // Antenna control towers on the top and bottom (drawn first so the hull edge overlaps their bases).
-    for (const side of [-1, 1]) this.drawTower(ctx, side, rx * 0.3, ry, S, t);
+    for (const part of this.parts) if (part.kind === 'tower') this.drawTower(ctx, part, rx * 0.3, ry, S, t);
     // Hull.
     ctx.beginPath();
     HULL.forEach(([hx, hy], i) => (i ? ctx.lineTo(hx * rx, hy * ry) : ctx.moveTo(hx * rx, hy * ry)));
@@ -304,28 +412,60 @@ export class Mothership {
     ctx.fillStyle = `rgba(255,159,28,${hf})`;
     ctx.fillRect(-rx * 0.35, ry * 0.5, rx * 0.45, 10 * S);
 
-    // Turrets / missile pods for later visits.
-    if (this.can.turrets) {
-      const p = this.game.player;
-      for (const side of [-1, 1]) {
-        const ty = side * ry * 0.86, tx = -rx * 0.2;
-        const a = Math.atan2(p.y - (y + ty), p.x - (x + tx));
-        ctx.strokeStyle = '#ff9f5c';
-        ctx.lineWidth = 5 * S;
+    // Turrets and launchers (wrecked ones are charred stubs).
+    const pl = this.game.player;
+    for (const part of this.parts) {
+      if (part.kind === 'tower') continue;
+      const { ox, oy, side } = part, hot = part.flash > 0;
+      if (part.kind === 'turret') {
+        if (part.alive) {
+          const a = Math.atan2(pl.y - (y + oy), pl.x - (x + ox));
+          ctx.strokeStyle = hot ? '#ffffff' : '#ff9f5c';
+          ctx.lineWidth = 5 * S;
+          ctx.beginPath();
+          ctx.moveTo(ox, oy);
+          ctx.lineTo(ox + Math.cos(a) * 22 * S, oy + Math.sin(a) * 22 * S);
+          ctx.stroke();
+        }
+        ctx.fillStyle = hot ? '#ffffff' : part.alive ? '#7a4a3a' : '#2a2230';
+        ctx.strokeStyle = '#a9b0ff';
+        ctx.lineWidth = 1.5 * S;
         ctx.beginPath();
-        ctx.moveTo(tx, ty);
-        ctx.lineTo(tx + Math.cos(a) * 20 * S, ty + Math.sin(a) * 20 * S);
-        ctx.stroke();
-        ctx.fillStyle = '#7a4a3a';
-        ctx.beginPath();
-        ctx.arc(tx, ty, 11 * S, 0, TAU);
+        ctx.moveTo(ox - 13 * S, oy);
+        ctx.lineTo(ox - 7 * S, oy + side * 9 * S);
+        ctx.lineTo(ox + 7 * S, oy + side * 9 * S);
+        ctx.lineTo(ox + 13 * S, oy);
+        ctx.lineTo(ox + 7 * S, oy - side * 9 * S);
+        ctx.lineTo(ox - 7 * S, oy - side * 9 * S);
+        ctx.closePath();
         ctx.fill();
+        ctx.stroke();
+      } else {
+        // Launcher box sitting on the hull, tubes facing forward (left).
+        const w = 30 * S, h = 18 * S;
+        ctx.fillStyle = hot ? '#ffffff' : !part.alive ? '#2a2230' : part.kind === 'homing' ? '#6a2a5e' : '#5a4a3a';
+        ctx.strokeStyle = part.kind === 'homing' ? '#ff6ad5' : '#ffb347';
+        ctx.lineWidth = 1.5 * S;
+        ctx.beginPath();
+        ctx.moveTo(ox - w / 2, oy - h / 2);
+        ctx.lineTo(ox + w / 2, oy - h / 2 + side * 4 * S);
+        ctx.lineTo(ox + w / 2, oy + h / 2 + side * 4 * S);
+        ctx.lineTo(ox - w / 2, oy + h / 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        if (part.alive) {
+          ctx.fillStyle = '#120c18';
+          const tubes = part.kind === 'homing' ? 2 : 3;
+          for (let i = 0; i < tubes; i++) {
+            ctx.beginPath();
+            ctx.arc(ox - w / 2 + 2 * S, oy + (i - (tubes - 1) / 2) * 5.5 * S, 2.2 * S, 0, TAU);
+            ctx.fill();
+          }
+        }
       }
     }
-    if (this.can.missiles) {
-      ctx.fillStyle = '#ff6ad5';
-      for (const side of [-1, 1]) ctx.fillRect(-30 * S, side * ry * 0.7 - 5 * S, 40 * S, 10 * S);
-    }
+    for (const part of this.parts) this.drawPartHp(ctx, part, S);
 
     // Laser emitter: heats from dull red to white while charging.
     const L = this.laser;
@@ -350,8 +490,18 @@ export class Mothership {
    * and an antenna with crossbars and a blinking beacon. Sizes are in the
    * ship's original units, scaled by S.
    */
-  drawTower(ctx, side, cx, ry, S, t) {
-    const flash = this.flash > 0;
+  /** Small health bar over a damaged fitting. */
+  drawPartHp(ctx, part, S) {
+    if (!part.alive || part.hp >= part.maxHp) return;
+    const w = 26 * S, bx = part.ox - w / 2, by = part.oy + part.side * (part.r + 4 * S) - 2;
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(bx, by, w, 3);
+    ctx.fillStyle = '#ffd27a';
+    ctx.fillRect(bx, by, (w * part.hp) / part.maxHp, 3);
+  }
+
+  drawTower(ctx, part, cx, ry, S, t) {
+    const side = part.side, flash = part.flash > 0;
     const P = (dx, d) => [cx + dx * S, side * (ry + d * S)];
     const shape = (pts, fill, stroke = '#a9b0ff', lw = 2) => {
       ctx.beginPath();
@@ -363,7 +513,12 @@ export class Mothership {
       ctx.lineWidth = lw * S;
       ctx.stroke();
     };
-    // Plinth, mast and the side dish.
+    // Plinth, mast and the side dish (a destroyed tower is a scorched stub).
+    if (!part.alive) {
+      shape([[-24, -8], [24, -8], [16, 10], [-16, 10]], '#241f33', '#5a5f8a');
+      shape([[-5, 8], [5, 8], [2, 18], [-1, 14], [-4, 20]], '#241f33', '#5a5f8a', 1.5);
+      return;
+    }
     shape([[-24, -8], [24, -8], [16, 10], [-16, 10]], '#3d4170');
     shape([[-5, 8], [5, 8], [4, 32], [-4, 32]], '#4a4f86');
     shape([[5, 16], [20, 8], [24, 22], [6, 24]], '#33365e', '#a9b0ff', 1.5);

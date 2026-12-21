@@ -122,8 +122,7 @@ export const SHIELD = {
   bonus: 3000,           // points for an S once the shield is maxed
   dropMul: 0.2,          // S drop chance = enemy drop chance x this
   rechargeRatio: 5,      // full recharge takes the duration x this
-  alarmBefore: 1.2,      // a bell starts ringing this many seconds before the shield gives out,
-                         // and keeps ringing until the meter is fully recharged
+  alarmBefore: 3,        // an alarm bell rings through the last this-many seconds before a raised shield gives out
   minToActivate: 0.15,   // meter needed to raise it again
   radius: 30,
   wingRadius: 16,        // smaller bubble around each wingman while the shield is up

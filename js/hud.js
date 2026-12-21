@@ -79,8 +79,7 @@ export function drawHud(ctx, g) {
   const ready = p.shield >= SHIELD.minToActivate;
   ctx.fillStyle = 'rgba(255,255,255,0.18)';
   ctx.fillRect(L, T + 64, 42, 5);
-  const bell = p.shieldAlarm && Math.floor(g.time * 6) % 2;
-  ctx.fillStyle = bell ? '#ff3b5c' : p.shieldOn ? '#ffffff' : hexToRgba(p.shieldColor, ready ? 1 : 0.4);
+  ctx.fillStyle = p.shieldOn ? '#ffffff' : hexToRgba(p.shieldColor, ready ? 1 : 0.4);
   ctx.fillRect(L, T + 64, 42 * p.shield, 5);
   ctx.font = `800 10px ${SANS}`;
   shadowText(ctx, `S${p.shieldLevel} ${p.shieldDuration}s`, L + 48, T + 63, p.shieldColor);
@@ -177,7 +176,7 @@ function drawShieldButton(ctx, b, p) {
   // The button takes the shield's tier colour (cyan, purple, gold).
   drawButton(ctx, { ...b, color: p.shieldColor }, p.shieldOn ? 'ON' : `${Math.floor(p.shield * 100)}%`, b.down || p.shieldOn);
   // Meter ring around the button.
-  ctx.strokeStyle = p.shieldAlarm && Math.floor(p.game.time * 6) % 2 ? '#ff3b5c' : p.shieldOn ? '#ffffff' : p.shieldColor;
+  ctx.strokeStyle = p.shieldOn ? '#ffffff' : p.shieldColor;
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.arc(b.x, b.y, b.r + 6, -Math.PI / 2, -Math.PI / 2 + p.shield * TAU);

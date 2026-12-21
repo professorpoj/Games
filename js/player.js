@@ -134,13 +134,13 @@ export class Player {
     } else {
       this.shield = Math.min(1, this.shield + dt / (this.shieldDuration * SHIELD.rechargeRatio));
     }
-    // Low-shield alarm: a bell starts ringing just before the shield gives out and
-    // keeps ringing (softer and slower once it's down) until the meter is full again.
-    if (this.shieldOn && this.shield * this.shieldDuration <= SHIELD.alarmBefore) this.shieldAlarm = true;
-    if (this.shield >= 1) this.shieldAlarm = false;
-    if (this.shieldAlarm && (this.bellCd -= dt) <= 0) {
-      this.bellCd = this.shieldOn ? 0.45 : 1.2;
-      this.game.sfx.play('shieldBell', this.shieldOn ? 1 : 0.45);
+    // Alarm bell: rings through the last few seconds before a raised shield gives
+    // out, and stops the moment it drops.
+    this.shieldAlarm = this.shieldOn && this.shield * this.shieldDuration <= SHIELD.alarmBefore;
+    if (!this.shieldAlarm) this.bellCd = 0;
+    else if ((this.bellCd -= dt) <= 0) {
+      this.bellCd = 0.45;
+      this.game.sfx.play('shieldBell', 1);
     }
   }
 

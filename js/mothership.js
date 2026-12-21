@@ -37,7 +37,7 @@ export class Mothership {
   }
 
   get emitter() {
-    return { x: this.x - M.rx + 8, y: this.y };
+    return { x: this.x - M.rx + 8 * M.size, y: this.y };
   }
 
   turretPos(side) {
@@ -251,7 +251,7 @@ export class Mothership {
     this.missileTimer = 6;
     for (const side of [-1, 1]) {
       for (const k of [0, 1]) {
-        const m = g.fireEnemy('missile', this.x - 30 - k * 30, this.y + side * M.ry * 0.7, Math.PI + side * (0.8 + k * 0.3), 150 * g.difficulty.speed, '#ff6ad5');
+        const m = g.fireEnemy('missile', this.x - (30 + k * 30) * M.size, this.y + side * M.ry * 0.7, Math.PI + side * (0.8 + k * 0.3), 150 * g.difficulty.speed, '#ff6ad5');
         if (m) m.hp = 2;
       }
     }
@@ -261,7 +261,7 @@ export class Mothership {
   // ------------------------------------------------------------- drawing
 
   draw(ctx, x, y, t) {
-    const rx = M.rx, ry = M.ry;
+    const rx = M.rx, ry = M.ry, S = M.size;
     ctx.save();
     ctx.translate(x, y);
     // Hull.
@@ -294,13 +294,13 @@ export class Mothership {
     // Reactor core.
     ctx.fillStyle = `rgba(255,90,200,${0.55 + Math.sin(t * 4) * 0.25})`;
     ctx.beginPath();
-    ctx.arc(rx * 0.35, 0, 18, 0, TAU);
+    ctx.arc(rx * 0.35, 0, 18 * S, 0, TAU);
     ctx.fill();
 
     // Hangar bay (glows when launching a swarm).
     const hf = this.hangarFlash > 0 ? 1 : 0.35;
     ctx.fillStyle = `rgba(255,159,28,${hf})`;
-    ctx.fillRect(-rx * 0.35, ry * 0.5, rx * 0.45, 10);
+    ctx.fillRect(-rx * 0.35, ry * 0.5, rx * 0.45, 10 * S);
 
     // Turrets / missile pods for later visits.
     if (this.can.turrets) {
@@ -309,20 +309,20 @@ export class Mothership {
         const ty = side * ry * 0.86, tx = -rx * 0.2;
         const a = Math.atan2(p.y - (y + ty), p.x - (x + tx));
         ctx.strokeStyle = '#ff9f5c';
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 5 * S;
         ctx.beginPath();
         ctx.moveTo(tx, ty);
-        ctx.lineTo(tx + Math.cos(a) * 20, ty + Math.sin(a) * 20);
+        ctx.lineTo(tx + Math.cos(a) * 20 * S, ty + Math.sin(a) * 20 * S);
         ctx.stroke();
         ctx.fillStyle = '#7a4a3a';
         ctx.beginPath();
-        ctx.arc(tx, ty, 11, 0, TAU);
+        ctx.arc(tx, ty, 11 * S, 0, TAU);
         ctx.fill();
       }
     }
     if (this.can.missiles) {
       ctx.fillStyle = '#ff6ad5';
-      for (const side of [-1, 1]) ctx.fillRect(-30, side * ry * 0.7 - 5, 40, 10);
+      for (const side of [-1, 1]) ctx.fillRect(-30 * S, side * ry * 0.7 - 5 * S, 40 * S, 10 * S);
     }
 
     // Laser emitter: heats from dull red to white while charging.
@@ -330,14 +330,14 @@ export class Mothership {
     let heat = 0;
     if (L.state === 'charge') heat = 1 - Math.max(0, L.timer) / M.laserCharge;
     else if (L.state === 'fire') heat = 1;
-    const ex = -rx + 8;
-    const glowR = 14 + heat * 26;
+    const ex = -rx + 8 * S;
+    const glowR = (14 + heat * 26) * S;
     ctx.globalCompositeOperation = 'lighter';
     ctx.drawImage(this.game.sprites.glow(heat > 0.7 ? '#ffd9d9' : '#ff3b5c', glowR / 2), ex - glowR, -glowR, glowR * 2, glowR * 2);
     ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = heat > 0.85 ? '#ffffff' : heat > 0.4 ? '#ff9a7a' : '#7a2236';
     ctx.beginPath();
-    ctx.arc(ex, 0, 12, 0, TAU);
+    ctx.arc(ex, 0, 12 * S, 0, TAU);
     ctx.fill();
     ctx.restore();
   }

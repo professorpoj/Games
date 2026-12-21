@@ -924,9 +924,9 @@ export class Game {
       }
     }
     const ms = this.mothership;
-    if (ms && !bm.hitBoss && Math.hypot(ms.x - bm.x, ms.y - bm.y) - 110 < bm.r) {
+    if (ms && !bm.hitBoss && Math.hypot(ms.x - bm.x, ms.y - bm.y) - MOTHERSHIP.rx * 0.73 < bm.r) {
       bm.hitBoss = true;
-      ms.damage(PULSE.bossDamage, ms.x - 100, ms.y);
+      ms.damage(PULSE.bossDamage, ms.x - MOTHERSHIP.rx * 0.67, ms.y);
     }
     if (bm.t >= bm.dur) this.pulse = null;
   }

@@ -119,8 +119,9 @@ export const SHIELD = {
 export const MOTHERSHIP = {
   baseHp: 260,
   hpPerVisit: 0.6,       // +60% hull per return visit
-  rx: 150,               // hull half-width / half-height (elliptical hitbox)
-  ry: 92,
+  size: 0.65,            // the ship is drawn and hit at 65% of its original size
+  rx: 150 * 0.65,        // hull half-width / half-height (elliptical hitbox)
+  ry: 92 * 0.65,
   trackSpeed: 95,        // how fast it slides vertically to line up the laser
   laserCharge: 1.7,      // seconds of warm-up (telegraphed)
   laserLock: 0.45,       // the aim freezes this long before firing

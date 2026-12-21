@@ -44,7 +44,7 @@ export class Mothership {
     const add = (kind, side, ox, oy, r) => {
       if (visit < P[kind].from) return;
       const hp = Math.round(P[kind].hp * mul);
-      this.parts.push({ kind, side, ox, oy, r, hp, maxHp: hp, alive: true, flash: 0, salvo: 0, salvoCd: 0 });
+      this.parts.push({ kind, side, ox, oy, r, hp, maxHp: hp, alive: true, flash: 0, salvo: 0, salvoCd: 0, recoil: 0 });
     };
     // Turrets and launchers sit on the forward-facing slopes of the hull, where your shots can reach them.
     for (const side of [-1, 1]) {
@@ -164,6 +164,7 @@ export class Mothership {
     this.hangarFlash = Math.max(0, this.hangarFlash - dt);
     for (const part of this.parts) {
       part.flash = Math.max(0, part.flash - dt);
+      part.recoil = Math.max(0, part.recoil - dt * 6);
       // Wrecked fittings keep smoking.
       if (!part.alive && Math.random() < 0.12) {
         const p = this.partPos(part);
@@ -318,6 +319,7 @@ export class Mothership {
     const n = this.visit >= 3 ? 5 : 3, turrets = this.live('turret');
     if (!turrets.length) return;
     for (const part of turrets) {
+      part.recoil = 1;
       const t = this.partPos(part);
       const base = Math.atan2(p.y - t.y, p.x - t.x);
       for (let i = 0; i < n; i++) g.fireEnemy('orb', t.x, t.y, base + (i - (n - 1) / 2) * 0.13, 190 * g.difficulty.speed, '#ff9f5c');
@@ -340,6 +342,7 @@ export class Mothership {
       if (part.salvo <= 0 || (part.salvoCd -= dt) > 0) continue;
       part.salvo--;
       part.salvoCd = 0.16;
+      part.recoil = 1;
       const s = this.partPos(part);
       const r = g.fireEnemy('rocket', s.x - 12 * M.size, s.y, Math.atan2(p.y - s.y, p.x - s.x) + rand(-0.06, 0.06), 110, '#ffb347');
       if (r) {
@@ -357,6 +360,7 @@ export class Mothership {
     if (this.missileTimer > 0 || !launchers.length) return;
     this.missileTimer = 6;
     for (const part of launchers) {
+      part.recoil = 1;
       const s = this.partPos(part);
       for (const k of [0, 1]) {
         const m = g.fireEnemy('missile', s.x - k * 14 * M.size, s.y, Math.PI + part.side * (0.8 + k * 0.3), 150 * g.difficulty.speed, '#ff6ad5');
@@ -413,58 +417,7 @@ export class Mothership {
     ctx.fillRect(-rx * 0.35, ry * 0.5, rx * 0.45, 10 * S);
 
     // Turrets and launchers (wrecked ones are charred stubs).
-    const pl = this.game.player;
-    for (const part of this.parts) {
-      if (part.kind === 'tower') continue;
-      const { ox, oy, side } = part, hot = part.flash > 0;
-      if (part.kind === 'turret') {
-        if (part.alive) {
-          const a = Math.atan2(pl.y - (y + oy), pl.x - (x + ox));
-          ctx.strokeStyle = hot ? '#ffffff' : '#ff9f5c';
-          ctx.lineWidth = 5 * S;
-          ctx.beginPath();
-          ctx.moveTo(ox, oy);
-          ctx.lineTo(ox + Math.cos(a) * 22 * S, oy + Math.sin(a) * 22 * S);
-          ctx.stroke();
-        }
-        ctx.fillStyle = hot ? '#ffffff' : part.alive ? '#7a4a3a' : '#2a2230';
-        ctx.strokeStyle = '#a9b0ff';
-        ctx.lineWidth = 1.5 * S;
-        ctx.beginPath();
-        ctx.moveTo(ox - 13 * S, oy);
-        ctx.lineTo(ox - 7 * S, oy + side * 9 * S);
-        ctx.lineTo(ox + 7 * S, oy + side * 9 * S);
-        ctx.lineTo(ox + 13 * S, oy);
-        ctx.lineTo(ox + 7 * S, oy - side * 9 * S);
-        ctx.lineTo(ox - 7 * S, oy - side * 9 * S);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      } else {
-        // Launcher box sitting on the hull, tubes facing forward (left).
-        const w = 30 * S, h = 18 * S;
-        ctx.fillStyle = hot ? '#ffffff' : !part.alive ? '#2a2230' : part.kind === 'homing' ? '#6a2a5e' : '#5a4a3a';
-        ctx.strokeStyle = part.kind === 'homing' ? '#ff6ad5' : '#ffb347';
-        ctx.lineWidth = 1.5 * S;
-        ctx.beginPath();
-        ctx.moveTo(ox - w / 2, oy - h / 2);
-        ctx.lineTo(ox + w / 2, oy - h / 2 + side * 4 * S);
-        ctx.lineTo(ox + w / 2, oy + h / 2 + side * 4 * S);
-        ctx.lineTo(ox - w / 2, oy + h / 2);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        if (part.alive) {
-          ctx.fillStyle = '#120c18';
-          const tubes = part.kind === 'homing' ? 2 : 3;
-          for (let i = 0; i < tubes; i++) {
-            ctx.beginPath();
-            ctx.arc(ox - w / 2 + 2 * S, oy + (i - (tubes - 1) / 2) * 5.5 * S, 2.2 * S, 0, TAU);
-            ctx.fill();
-          }
-        }
-      }
-    }
+    for (const part of this.parts) if (part.kind !== 'tower') this.drawFitting(ctx, part, x, y, S, t);
     for (const part of this.parts) this.drawPartHp(ctx, part, S);
 
     // Laser emitter: heats from dull red to white while charging.
@@ -490,6 +443,174 @@ export class Mothership {
    * and an antenna with crossbars and a blinking beacon. Sizes are in the
    * ship's original units, scaled by S.
    */
+  /**
+   * A turret or launcher, drawn in a local frame (original ship units, scaled by
+   * S) where the hull is below and "outward" is up; bottom fittings are mirrored.
+   * Each sits on an armoured base module; the gun head or rocket pod turns to aim.
+   */
+  drawFitting(ctx, part, mx, my, S, t) {
+    const pl = this.game.player, hot = part.flash > 0, dead = !part.alive;
+    const edge = dead ? '#4a4566' : '#a9b0ff';
+    const metal = hot ? '#ffffff' : dead ? '#241f33' : '#3d4170';
+    const dark = hot ? '#ffffff' : dead ? '#17131f' : '#23264a';
+    const poly = (pts, fill, stroke = edge, lw = 1.2) => {
+      ctx.beginPath();
+      pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = lw;
+        ctx.stroke();
+      }
+    };
+    const glowAt = (gx, gy, color, r) => {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.drawImage(this.game.sprites.glow(color, 4), gx - r, gy - r, r * 2, r * 2);
+      ctx.globalCompositeOperation = 'source-over';
+    };
+    ctx.save();
+    ctx.translate(part.ox, part.oy);
+    ctx.scale(S, -part.side * S);
+    // Aim in this local frame (mirrored for the bottom fittings).
+    const world = Math.atan2(pl.y - (my + part.oy), pl.x - (mx + part.ox));
+    let aim = part.side < 0 ? world : -world;
+
+    // Base module: bevelled mount plate bolted to the hull, upper deck, bearing ring.
+    poly([[-18, 10], [18, 10], [14, 2], [-14, 2]], dark);
+    poly([[-14, 2], [14, 2], [11, -4], [-11, -4]], metal);
+    ctx.fillStyle = dead ? '#3a3550' : '#8c93d9';
+    for (const rx of [-14, -7, 0, 7, 14]) {
+      ctx.beginPath();
+      ctx.arc(rx, 6.5, 0.9, 0, TAU);
+      ctx.fill();
+    }
+    ctx.strokeStyle = dead ? '#3a3550' : 'rgba(169,176,255,0.45)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(-9, -1);
+    ctx.lineTo(9, -1);
+    ctx.stroke();
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(0, -4, 8, 2, 0, 0, TAU);
+    ctx.stroke();
+
+    if (dead) {
+      // Torn-off mount: jagged stump of the head.
+      poly([[-6, -4], [-4, -9], [-1, -6], [2, -11], [5, -5], [6, -4]], '#1c1828', '#4a4566', 1);
+      ctx.restore();
+      return;
+    }
+
+    if (part.kind === 'turret') {
+      // Keep the guns out of the hull: only aim across the outer half-plane.
+      if (aim > 0) aim = aim > Math.PI / 2 ? Math.PI : 0;
+      const r = part.recoil * 3;
+      ctx.save();
+      ctx.translate(0, -6);
+      ctx.rotate(aim);
+      // Twin barrels: breech sleeve, tube, slotted muzzle brake (they kick back when firing).
+      for (const by of [-2.6, 2.6]) {
+        ctx.fillStyle = hot ? '#fff' : '#5a5f9a';
+        ctx.fillRect(3 - r, by - 1.9, 9, 3.8);
+        ctx.fillStyle = hot ? '#fff' : '#9aa0cc';
+        ctx.fillRect(11 - r, by - 1.1, 13, 2.2);
+        ctx.fillStyle = hot ? '#fff' : '#2b2e52';
+        ctx.fillRect(23 - r, by - 1.8, 4, 3.6);
+        ctx.fillStyle = '#0d0b14';
+        ctx.fillRect(24.3 - r, by - 1.8, 0.7, 3.6);
+        ctx.fillRect(25.6 - r, by - 1.8, 0.7, 3.6);
+        if (part.recoil > 0.5) glowAt(28 - r, by, '#ff9f5c', 6 * part.recoil);
+      }
+      // Angular gun housing with an armour seam, hatch and sensor eye.
+      poly([[-9, -6], [3, -7.5], [9, -4.5], [10, 0], [9, 4.5], [3, 7.5], [-9, 6], [-11, 0]], hot ? '#fff' : '#7a4a3a', '#ff9f5c');
+      poly([[3, -7.5], [9, -4.5], [10, 0], [9, 4.5], [3, 7.5]], hot ? '#fff' : '#8f5a45', null);
+      ctx.strokeStyle = 'rgba(255,159,92,0.6)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-4, -6.5);
+      ctx.lineTo(-4, 6.5);
+      ctx.stroke();
+      ctx.strokeRect(-9, -2, 3.5, 4);
+      ctx.fillStyle = `rgba(255,${120 + Math.sin(t * 6) * 60},90,1)`;
+      ctx.beginPath();
+      ctx.arc(5, -4.5, 1.2, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      // Rocket / homing pod on a trunnion yoke, elevating between level-forward and 55 degrees up.
+      const homing = part.kind === 'homing', accent = homing ? '#ff6ad5' : '#ffb347';
+      if (aim > 0) aim = -Math.PI;
+      aim = clamp(aim, -Math.PI, -Math.PI + 0.96);
+      poly([[-6, -3], [6, -3], [4, -9], [-4, -9]], metal);
+      const loaded = homing ? (this.missileTimer < 3 ? 2 : 0)
+        : part.salvo > 0 ? part.salvo : this.rocketTimer < M.rocketInterval * 0.6 ? 3 : 0;
+      ctx.save();
+      ctx.translate(0, -9);
+      ctx.rotate(aim);
+      ctx.translate(-part.recoil * 2, 0);
+      // Armoured pod body with bevelled corners.
+      poly([[-12, -7], [10, -7], [13, -4.5], [13, 4.5], [10, 7], [-12, 7], [-14, 4], [-14, -4]], hot ? '#fff' : homing ? '#5e2654' : '#584634', accent);
+      // Hazard stripes across the back.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-13, -6, 5, 12);
+      ctx.clip();
+      ctx.fillStyle = accent;
+      for (let k = -14; k < 8; k += 3) {
+        ctx.beginPath();
+        ctx.moveTo(-13, k);
+        ctx.lineTo(-8, k - 4);
+        ctx.lineTo(-8, k - 2.6);
+        ctx.lineTo(-13, k + 1.4);
+        ctx.fill();
+      }
+      ctx.restore();
+      // Panel seams and a side rail.
+      ctx.strokeStyle = homing ? 'rgba(255,106,213,0.45)' : 'rgba(255,179,71,0.45)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-3, -7);
+      ctx.lineTo(-3, 7);
+      ctx.moveTo(-8, 8.5);
+      ctx.lineTo(9, 8.5);
+      ctx.stroke();
+      // Front face plate and launch tubes, with rocket noses showing while loaded.
+      ctx.fillStyle = hot ? '#fff' : '#1d1a2a';
+      ctx.fillRect(10.5, -6, 2.5, 12);
+      const tubes = homing ? [-3, 3] : [-4.2, 0, 4.2], tr = homing ? 2.6 : 1.8;
+      tubes.forEach((ty, i) => {
+        ctx.fillStyle = '#0d0b14';
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.arc(12, ty, tr, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+        if (i < loaded) poly([[12.5, ty - tr * 0.7], [15.5, ty], [12.5, ty + tr * 0.7]], homing ? '#ff9ae6' : '#ffd27a', null);
+      });
+      if (part.recoil > 0.5) glowAt(15, 0, accent, 7 * part.recoil);
+      // Homing pods carry a small tracking radar with a blinking light.
+      if (homing) {
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-6, -7);
+        ctx.lineTo(-6, -12);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(-6, -12, 3, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+        if (Math.floor(t * 3) % 2) glowAt(-6, -12, '#ff6ad5', 3);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   /** Small health bar over a damaged fitting. */
   drawPartHp(ctx, part, S) {
     if (!part.alive || part.hp >= part.maxHp) return;

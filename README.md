@@ -167,6 +167,18 @@ It also launches small swarms from its hangar. Shoot the hull enough (its meter 
 
 Its laser also charges faster on every visit, and the sweep cone widens by 5° each way per visit (15° on Mk 3, 20° on Mk 4, … up to 40°). Tuning is under `MOTHERSHIP` in `js/config.js`.
 
+### Titan mech (miniboss)
+
+Once in **each stretch between two mothership battles**, on one of the middle waves (the 2nd to 4th wave after a mothership; waves 7–9, 12–14, and so on), a **Titan** rolls in from the right edge: a humanoid robot torso on a tank chassis. Each appearance comes in a new colour: **aqua green**, then **blue**, then **orange**, then **red** (its final, powered-up form, with spiked armour and a blazing core). Later appearances stay red. Every colour has tougher armour, faster aim and fire, and bigger bursts.
+
+- **Physics:** the chassis rides the real terrain on spring/damper suspension with scrolling treads, holding its own station on the right of the screen. The torso sits on a sprung waist joint that sways back when the treads accelerate and rocks with every shot's recoil.
+- **Both hands are guns that aim in every direction.** Each arm is a two-bone chain (bicep and forearm) solved with inverse kinematics so the gun hand points along its aim, and the arms swing at a limited rate, so fast moves can outrun them. The left hand fires bursts of needles; the right fires plasma spreads that lead your movement. Each hand glows before it fires.
+- **Its face always watches your ship.**
+- **Pieces come off one at a time:** every hit wears down the next piece in line (left hand, then left forearm, then left bicep, then the right arm's hand, forearm and bicep). That piece has a blinking dashed marker and its own health bar, and **direct hits on it do 1.5x damage**. Knocked-off pieces are rigid debris: they keep the robot's motion, tumble, bounce on the terrain, tip flat and slide away with the ground, and the exposed joint sparks and smokes. Once one arm is gone, the other hand fires faster.
+- **Self-destruct:** with only the torso left, it can't be damaged any more and starts a **5 second countdown** (shown above its head and on the boss bar): it races to get under your ship, vents fire and spits rings of bullets, and a pulsing circle shows the blast radius. Then it explodes with a huge blast that kills anything inside (a purple or gold shield protects you), shoves and damages nearby enemy ships, and throws its torso, head and road wheels across the ground. Get high or far away!
+- **Reward:** 500 points per piece and 5,000 for the kill (both x its colour level), plus a U, a W, a B, a P, and a 50% chance of an S.
+- The wave doesn't end until it's destroyed. Flying into it kills you. Tuning is `ROBOT` in `js/config.js`.
+
 ### Enhanced (Mk II) enemies
 
 From wave 7, some ships spawn as **enhanced Mk II** versions: a gold halo with rotating ticks, gold trim, a slightly bigger hull, about 1.8× HP and 2.5× points. The share grows from 15% at wave 7 to 60%, and from wave 8 an all-Mk II "elite squadron" can appear.
@@ -214,6 +226,7 @@ js/swarm.js           flocking and formation steering, slot assignment
 js/formations.js      geometric formation shapes
 js/director.js        wave building, difficulty ramp, mothership visits
 js/mothership.js      the boss: laser, hangar swarms, abilities per visit
+js/robot.js           the Titan miniboss: treaded robot, IK arms, dismemberment, self-destruct
 js/vehicles.js        ground vehicles: suspension physics, driving AI, placeholder art
 js/projectiles.js     mortar / tank shell / wave-missile ordnance, blasts and warning markers
 js/ordnance.js        new-enemy physics ordnance: bouncing balls, fission cores, gravity wells, flail maces

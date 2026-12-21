@@ -9,7 +9,7 @@ import { drawCrosshair } from './projectiles.js';
 const GRAVITY = V.gravity;
 
 /** Rigid body on spring-damper wheels. `y` is the strut-top line; pitch > 0 = nose down. */
-class Chassis {
+export class Chassis {
   constructor({ wheels, rest, k, c, inertia, squat }) {
     this.wheels = wheels.map(([lx, r]) => ({ lx, r, y: 0, py: 0, comp: 0, spin: 0, contact: true }));
     this.rest = rest;
@@ -96,7 +96,7 @@ function spring(ctx, x0, y0, x1, y1, coils) {
   ctx.stroke();
 }
 
-function wheel(ctx, x, y, r, spin, rim) {
+export function wheel(ctx, x, y, r, spin, rim) {
   ctx.fillStyle = '#1a1420';
   ctx.beginPath();
   ctx.arc(x, y, r, 0, TAU);
@@ -117,7 +117,7 @@ function wheel(ctx, x, y, r, spin, rim) {
 }
 
 /** Fill a polygon given in body-local coordinates. */
-function bodyPoly(ctx, ch, pts, alpha, fill, stroke) {
+export function bodyPoly(ctx, ch, pts, alpha, fill, stroke) {
   ctx.beginPath();
   pts.forEach(([lx, ly], i) => {
     const p = ch.point(lx, ly, alpha);
@@ -147,7 +147,7 @@ function drawWheelsAndStruts(ctx, ch, alpha, rim, strutColor) {
 
 // ---------------------------------------------------------------- base
 
-class Vehicle {
+export class Vehicle {
   constructor(game, cfg, entryBoost) {
     this.game = game;
     this.cfg = cfg;

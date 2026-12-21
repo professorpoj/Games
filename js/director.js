@@ -49,6 +49,8 @@ export class Director {
     this.demo = demo;
     this.wave = 0;
     this.visits = 0;
+    this.robotGap = -1;
+    this.robotWave = -1;
     this.queue = [];
     this.phase = 'break';
     this.timer = demo ? 0.3 : 1.6;
@@ -103,7 +105,17 @@ export class Director {
       const n = Math.min(1 + (w - def.debut) * SWARM_GROWTH.perWave, SWARM_GROWTH.maxSize);
       this.queue.splice(randInt(1, this.queue.length), 0, { delay: rand(3, 5.5), spec: this.newTypeSpec(type, n) });
     }
-    this.addGroundUnits(w);
+    // The Titan miniboss: once in each stretch between two motherships, on one of
+    // its middle waves (instead of the usual ground vehicles).
+    const gap = Math.floor((w - 1) / 5);
+    if (!this.demo && gap >= 1 && this.robotGap !== gap) {
+      this.robotGap = gap;
+      const lo = Math.max(2, w - 5 * gap);
+      this.robotWave = lo <= 4 ? 5 * gap + randInt(lo, 4) : -1;
+    }
+    if (!this.demo && w === this.robotWave) {
+      this.queue.splice(Math.min(1, this.queue.length), 0, { delay: 4, robot: Math.min(gap - 1, 3) });
+    } else this.addGroundUnits(w);
     this.phase = 'active';
     const sub = debut ? `NEW ENEMY: ${debut.toUpperCase()}` : w % 5 === 0 ? 'FLAGSHIP INBOUND' : '';
     if (!this.demo) this.game.showBanner(`WAVE ${w}`, sub);
@@ -212,6 +224,7 @@ export class Director {
       if (next.delay <= 0) {
         this.queue.shift();
         if (next.ground) g.spawnVehicle(next.ground);
+        else if ('robot' in next) g.spawnRobot(next.robot);
         else g.swarms.push(new Swarm(g, next.spec));
       }
     } else if (g.swarms.length === 0 && g.vehicles.length === 0) {

@@ -1,6 +1,6 @@
 import {
   VIEW_H, MIN_ASPECT, MAX_ASPECT, MAX_DPR, SCROLL_SPEED, PLAYER,
-  ENEMY_BULLET_CAP, BULLET_DENSITY, EXTRA_LIFE_EVERY, PULSE, BOMB, CHAIN_WINDOW, WINGMAN, SHIELD, OVERDRIVE, U_DROP_RATE, HOMING, MOTHERSHIP,
+  ENEMY_BULLET_CAP, BULLET_DENSITY, EXTRA_LIFE_EVERY, ROBOT, PULSE, BOMB, CHAIN_WINDOW, WINGMAN, SHIELD, OVERDRIVE, U_DROP_RATE, HOMING, MOTHERSHIP,
 } from './config.js';
 import { Pool, compact, clamp, rand, damp, segDist2, TAU } from './utils.js';
 import { Input } from './input.js';
@@ -11,6 +11,7 @@ import { Sprites } from './sprites.js';
 import { Director } from './director.js';
 import { Mothership } from './mothership.js';
 import { makeVehicle } from './vehicles.js';
+import { Robot } from './robot.js';
 import { HEAVY, updateHeavy, drawHeavy, drawHeavyWarnings, fizzle, blast } from './projectiles.js';
 import { updateEnemy, drawEnemy, drawTelegraph, ENHANCED_SCORE, armorHit, reflectBolt, maceHead, onEnemyDeath, MACE_R } from './enemies.js';
 import { ORDNANCE, ORDNANCE_R, updateOrdnance, applyWells, wellPull, drawOrdnance, splitFission } from './ordnance.js';
@@ -231,6 +232,15 @@ export class Game {
     this.vehicles.push(makeVehicle(this, type));
   }
 
+  /** The Titan miniboss rolls in from the right. tier: 0 aqua, 1 blue, 2 orange, 3 red. */
+  spawnRobot(tier) {
+    const r = new Robot(this, tier);
+    this.vehicles.push(r);
+    this.showBanner('WARNING', `TITAN MECH · ${ROBOT.names[r.tier]}`);
+    this.sfx.play('alarm');
+    return r;
+  }
+
   /** Called by vehicles when destroyed (v = null for a single train car). */
   onVehicleDestroyed(v, score, x, y) {
     if (this.player.alive) this.addScore(score, x, y);
@@ -238,7 +248,14 @@ export class Game {
     this.sfx.play('bigExplode');
     if (Math.random() < HOMING.dropChance) this.spawnPowerup('H', x + 15, y - 30);
     if (!v) return;
-    if (v.kind === 'tank') {
+    if (v.kind === 'robot') {
+      // Miniboss haul: a weapon upgrade, a wingman, ammo and sometimes a shield level.
+      this.spawnPowerup('U', x - 20, y - 30);
+      this.spawnPowerup('W', x + 20, y - 40);
+      this.spawnPowerup('B', x - 30, y);
+      this.spawnPowerup('P', x + 30, y);
+      if (Math.random() < 0.5) this.spawnPowerup('S', x, y - 60);
+    } else if (v.kind === 'tank') {
       this.maybeDropU(x, y - 20);
       if (Math.random() < 0.4) this.spawnPowerup('W', x + 20, y - 40);
     } else if (v.kind === 'train') {
@@ -652,6 +669,10 @@ export class Game {
         }
       }
       for (const v of this.vehicles) {
+        if (v.laserHit) {
+          v.laserHit(x0, y0, x1, y1, hw, burn, contact);
+          continue;
+        }
         for (const part of v.parts) {
           if (!part.alive) continue;
           const bx = v.box(part);

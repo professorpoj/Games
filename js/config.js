@@ -171,6 +171,34 @@ export const VEHICLES = {
   unlock: { truck: 2, tank: 4, train: 6 },  // first wave each type appears (guaranteed)
 };
 
+// Titan: a miniboss robot, a humanoid torso on tank treads. It shows up once in
+// each stretch between two mothership battles (on one of the middle waves), in a
+// new colour each time: aqua green, blue, orange, then red (its final form).
+// Shooting it knocks its arm pieces off one at a time (hand, forearm, bicep of
+// one arm, then the other); with only the torso left it self-destructs.
+export const ROBOT = {
+  colors: ['#2ee6b8', '#3d8bff', '#ff9a2e', '#ff3b3b'],
+  names: ['AQUA', 'BLUE', 'ORANGE', 'RED'],
+  hp: { hand: 40, forearm: 32, bicep: 32 }, // per piece, x difficulty HP x hpMul
+  hpMul: [1, 1.25, 1.5, 1.8],
+  weakMul: 1.5,          // direct hits on the piece that's about to come off do this much more
+  aimRate: [1.6, 2.0, 2.5, 3.2], // rad/s the arms can swing (by colour)
+  fireRate: [1, 1.15, 1.3, 1.5],
+  burst: [3, 4, 5, 6],   // left (blaster) hand: needles per burst
+  spread: [3, 3, 5, 5],  // right (plasma) hand: rounds per spread
+  blasterInterval: [2.2, 3.0],
+  plasmaInterval: [2.6, 3.4],
+  blasterSpeed: 430,
+  plasmaSpeed: 200,
+  charge: 0.4,           // the hand glows this long before it fires
+  rage: 1.4,             // fire-rate boost for the remaining hand once an arm is gone
+  pieceScore: 500,       // x (colour + 1) per piece knocked off
+  score: 5000,           // x (colour + 1) for the kill
+  destructTime: 5,       // self-destruct countdown (seconds)
+  blastRadius: 190,
+  ringEvery: 0.7,        // seconds between bullet rings during the countdown
+};
+
 // Homing missiles from the very rare orange "H" pickup (one per mothership
 // defeated). Each H adds a missile to the salvo, up to 5. Fired with the
 // MISSILE button; each missile chases the nearest enemy.

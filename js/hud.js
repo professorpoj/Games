@@ -1,4 +1,4 @@
-import { CONTROLS, PLAYER, SHIELD, OVERDRIVE, HOMING } from './config.js';
+import { CONTROLS, PLAYER, SHIELD, OVERDRIVE, HOMING, ROBOT } from './config.js';
 import { TAU, hexToRgba } from './utils.js';
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -99,6 +99,19 @@ export function drawHud(ctx, g) {
   shadowText(ctx, `WAVE ${g.director.wave}`, W / 2, T + 2, '#d8c8ff');
   ctx.font = `600 11px ${MONO}`;
   shadowText(ctx, `HI ${String(Math.max(g.hiScore, g.score)).padStart(7, '0')}`, W / 2, T + 20, 'rgba(255,255,255,0.6)');
+
+  // Titan miniboss armour meter (or its self-destruct countdown).
+  const rb = g.vehicles.find((v) => v.kind === 'robot' && !v.dying);
+  if (rb && rb.x < W + 60) {
+    const bw = Math.min(320, W * 0.32), bx0 = W / 2 - bw / 2, by = T + 38;
+    const destruct = rb.phase === 'destruct';
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(bx0 - 2, by - 2, bw + 4, 10);
+    ctx.fillStyle = destruct ? (Math.floor(g.time * 8) % 2 ? '#ffffff' : '#ff3b5c') : rb.color;
+    ctx.fillRect(bx0, by, destruct ? (bw * Math.max(0, rb.timer)) / ROBOT.destructTime : bw * rb.integrity(), 6);
+    ctx.font = `800 10px ${SANS}`;
+    shadowText(ctx, destruct ? `SELF-DESTRUCT ${Math.max(1, Math.ceil(rb.timer))}` : `TITAN MECH · ${ROBOT.names[rb.tier]}`, W / 2, by + 10, destruct ? '#ff6b7f' : rb.color);
+  }
 
   // Mothership hull meter.
   const ms = g.mothership;

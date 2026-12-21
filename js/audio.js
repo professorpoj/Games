@@ -113,6 +113,9 @@ export class Sfx {
         this.noise(1.2, 0.45, 3000, 50);
         this.tone('sine', 70, 28, 1.1, 0.35);
         break;
+      case 'beep':
+        this.tone('square', 1180, 1180, 0.09, 0.05);
+        break;
       case 'bombDrop':
         // Release clunk, then the classic falling whistle.
         this.tone('square', 160, 90, 0.06, 0.05);

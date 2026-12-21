@@ -78,6 +78,19 @@ export const WINGMAN = {
   bombCrowd: 7,          // wingmen launch their bombs while MORE than this many enemies are on screen
 };
 
+// NUKE: a defeated boss (mothership driven off, Titan destroyed) drops an N one
+// time in three. Hold NUKE to drop it: it annihilates the whole wave, any boss
+// included, with no score and no pickups, and you move on to the next wave. The
+// price: every wingman and upgrade you had (weapon power, homing missiles,
+// shield level). Lives, score, pulses and bombs are kept.
+export const NUKE = {
+  dropChance: 1 / 3,
+  max: 1,                // you can carry one at a time
+  hold: 0.6,             // seconds NUKE must be held before it drops (no accidents)
+  fuse: 1.6,             // airbursts after this long if it hasn't hit the ground
+  bonus: 5000,           // points for an N while already carrying one
+};
+
 // PULSE button: a shockwave that sweeps the whole screen, hitting every enemy once.
 export const PULSE = { damage: 14, vehicleDamage: 14, bossDamage: 20 };
 
@@ -109,6 +122,8 @@ export const SHIELD = {
   bonus: 3000,           // points for an S once the shield is maxed
   dropMul: 0.2,          // S drop chance = enemy drop chance x this
   rechargeRatio: 5,      // full recharge takes the duration x this
+  alarmBefore: 1.2,      // a bell starts ringing this many seconds before the shield gives out,
+                         // and keeps ringing until the meter is fully recharged
   minToActivate: 0.15,   // meter needed to raise it again
   radius: 30,
   wingRadius: 16,        // smaller bubble around each wingman while the shield is up

@@ -3,7 +3,7 @@
 // widens every visit), 3 = rocket launchers, 4+ = double laser shots and homing
 // missile launchers. Towers, turrets and launchers are destructible fittings on
 // the top and bottom of the hull. Hull HP grows every visit.
-import { GROUND_H, MOTHERSHIP as M, PLAYER, WINGMAN, SWARM_GROWTH, SHIELD } from './config.js';
+import { GROUND_H, MOTHERSHIP as M, PLAYER, WINGMAN, SWARM_GROWTH, SHIELD, NUKE } from './config.js';
 import { shapesFor } from './formations.js';
 import { Swarm } from './swarm.js';
 import { TAU, rand, choose, clamp, damp, segDist2, shuffle, angleDiff } from './utils.js';
@@ -69,6 +69,16 @@ export class Mothership {
       mount('launcher', side, -0.42, 15 * S);
       mount('homing', side, -0.7, 15 * S);
     }
+  }
+
+  /** Wiped out by a NUKE: no retreat, no bonus, no drops; it blows apart where it is. */
+  annihilate() {
+    const g = this.game;
+    for (let i = 0; i < 12; i++) g.particles.explosion(this.x + rand(-M.rx, M.rx) * 0.8, this.y + rand(-M.ry, M.ry) * 0.8, i % 2 ? '#b46bff' : '#ffb347', 2.2);
+    for (let i = 0; i < 30; i++) {
+      g.particles.ember(this.x + rand(-M.rx, M.rx) * 0.7, this.y + rand(-M.ry, M.ry) * 0.7, rand(-260, 200), rand(-360, 60), rand(1, 1.8), rand(3, 6), i % 2 ? '#5a5f8a' : '#3d4170');
+    }
+    this.done = true;
   }
 
   partPos(part) {
@@ -166,6 +176,7 @@ export class Mothership {
     g.spawnPowerup('P', this.x - M.rx + 30, this.y + 60);
     g.spawnPowerup('S', this.x - M.rx - 40, this.y - 20);
     g.spawnPowerup('W', this.x - M.rx - 30, this.y);
+    if (Math.random() < NUKE.dropChance) g.spawnPowerup('N', this.x - M.rx - 50, this.y + 80);
     // The only source of H (homing missiles): exactly one per mothership driven off.
     g.spawnPowerup('H', this.x - M.rx - 10, this.y - 60);
     if (this.visit >= 2) g.spawnPowerup('W', this.x - M.rx - 60, this.y + 50);

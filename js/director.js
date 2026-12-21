@@ -135,6 +135,20 @@ export class Director {
     };
   }
 
+  /** A NUKE wiped out the wave (or the mothership): move on, with no clear bonus. */
+  annihilate() {
+    this.queue = [];
+    if (this.phase === 'boss' || this.phase === 'bossWarn') {
+      // The mothership is destroyed (or never makes it in): on to the next wave.
+      if (this.phase === 'bossWarn') this.visits++;
+      this.phase = 'break';
+      this.timer = 4;
+    } else if (this.phase === 'active') {
+      this.phase = !this.demo && this.wave % 5 === 0 ? 'bossWarn' : 'break';
+      this.timer = 4;
+    }
+  }
+
   /** Whether another vehicle of this type fits beside the ones already in the attack zone. */
   vehicleFits(type) {
     const g = this.game;

@@ -13,6 +13,7 @@ const KEYS = {
   bomb: ['KeyB', 'KeyL'],
   shield: ['KeyV', 'KeyE'],
   missile: ['KeyM', 'KeyQ'],
+  nuke: ['KeyN'],
   pause: ['Escape', 'KeyP'],
 };
 const GAME_KEYS = new Set(Object.values(KEYS).flat());
@@ -35,6 +36,7 @@ export class Input {
       shield: { x: 0, y: 0, r: 40, label: 'SHIELD', color: '#7df9ff', down: false },
       missile: { x: 0, y: 0, r: 36, label: 'MISSILE', color: '#ff7b3a', down: false },
       bomb: { x: 0, y: 0, r: 36, label: 'BOMB', color: '#ffb347', down: false },
+      nuke: { x: 0, y: 0, r: 34, label: 'NUKE', color: '#d4ff2a', down: false },
       pause: { x: 0, y: 0, r: 22, label: 'II', color: '#ffffff', down: false },
     };
     this.leftZone = 0;
@@ -81,6 +83,7 @@ export class Input {
     Object.assign(b.missile, { x: R - 180, y: B - 146 });
     Object.assign(b.pulse, { x: R - 52, y: B - 178 });
     Object.assign(b.bomb, { x: R - 128, y: B - 246 });
+    Object.assign(b.nuke, { x: R - 52, y: B - 284 });
     Object.assign(b.pause, { x: R - 36, y: insets.t + 34 });
     this.stick.homeX = insets.l + 86;
     this.stick.homeY = B - 86;
@@ -158,8 +161,9 @@ export class Input {
   pressTarget(p) {
     if (this.inFireCorner(p)) return 'fire';
     let best = null, bestD = Infinity;
-    for (const [name, slack] of [['fire', 1.3], ['shield', 1.25], ['pulse', 1.25], ['missile', 1.2], ['bomb', 1.2]]) {
+    for (const [name, slack] of [['fire', 1.3], ['shield', 1.25], ['pulse', 1.25], ['missile', 1.2], ['bomb', 1.2], ['nuke', 1.15]]) {
       if (name === 'missile' && !this.game.player.homing) continue; // hidden until the first H
+      if (name === 'nuke' && !this.game.nukes) continue; // only while carrying one
       const btn = this.btn[name];
       const d = Math.hypot(p.x - btn.x, p.y - btn.y) / btn.r;
       if (d <= slack && d < bestD) {
@@ -228,7 +232,7 @@ export class Input {
   poll() {
     const k = this.keys, any = (list) => list.some((c) => k.has(c));
     const b = this.btn;
-    b.fire.down = b.pulse.down = b.bomb.down = b.shield.down = b.missile.down = false;
+    b.fire.down = b.pulse.down = b.bomb.down = b.shield.down = b.missile.down = b.nuke.down = false;
     for (const rec of this.pointers.values()) if (rec.button) b[rec.button].down = true;
 
     const s = this.stick;
@@ -259,6 +263,7 @@ export class Input {
     this.dragActive = this.dragId !== null;
     this.fire = b.fire.down || any(KEYS.fire) || this.game.settings.autoFire;
     this.missile = b.missile.down || any(KEYS.missile);
+    this.nukeHeld = b.nuke.down || any(KEYS.nuke);
   }
 
   consumePulse() {

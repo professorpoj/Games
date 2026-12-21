@@ -266,7 +266,19 @@ export class Robot extends Vehicle {
       e.vy += (dy / d) * 500 * k;
       g.damageEnemy(e, 30 * k, e.x, e.y);
     }
-    // The wreck comes apart: torso, head, road wheels and armour plates fly off.
+    this.breakApart(pose);
+  }
+
+  /** Wiped out by a NUKE: no blast, no score, no drops; it just comes apart. */
+  annihilate() {
+    if (this.phase === 'dying') return;
+    const pose = this.pose();
+    this.game.particles.explosion(pose.torso.x, pose.torso.y, this.color, 2.5);
+    this.breakApart(pose);
+  }
+
+  /** The wreck comes apart: torso, head, road wheels and armour plates fly off. */
+  breakApart(pose) {
     const v0 = this.u - SCROLL_SPEED;
     const fling = (x, y, extra) => {
       const a = -Math.PI / 2 + rand(-1.2, 1.2), s = rand(220, 480);

@@ -36,6 +36,8 @@ export class Player {
     this.shield = 1;        // meter, 0..1
     this.shieldOn = false;
     this.shieldLevel = 1;   // 1-12 from S pickups (see SHIELD)
+    this.shieldAlarm = false; // low-shield bell is ringing
+    this.bellCd = 0;
     // [0] flies above the ship, [1] below.
     // level 0 = no wingman in that slot.
     this.wings = [-1, 1].map((side) => ({ side, level: 0, x: 0, y: 0, px: 0, py: 0, bombCd: 0, invuln: 0 }));
@@ -117,7 +119,7 @@ export class Player {
       this.game.sfx.play('shieldDown');
     } else if (this.alive && this.shield >= SHIELD.minToActivate) {
       this.shieldOn = true;
-      this.game.sfx.play('shieldUp');
+      this.game.sfx.play('shieldUp', this.shieldTier);
     }
   }
 
@@ -131,6 +133,14 @@ export class Player {
       }
     } else {
       this.shield = Math.min(1, this.shield + dt / (this.shieldDuration * SHIELD.rechargeRatio));
+    }
+    // Low-shield alarm: a bell starts ringing just before the shield gives out and
+    // keeps ringing (softer and slower once it's down) until the meter is full again.
+    if (this.shieldOn && this.shield * this.shieldDuration <= SHIELD.alarmBefore) this.shieldAlarm = true;
+    if (this.shield >= 1) this.shieldAlarm = false;
+    if (this.shieldAlarm && (this.bellCd -= dt) <= 0) {
+      this.bellCd = this.shieldOn ? 0.45 : 1.2;
+      this.game.sfx.play('shieldBell', this.shieldOn ? 1 : 0.45);
     }
   }
 

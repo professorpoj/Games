@@ -47,6 +47,7 @@ export class Sfx {
     const c = this.ctx, t = c.currentTime;
     const src = c.createBufferSource();
     src.buffer = this.noiseBuf;
+    src.loop = true;
     const filt = c.createBiquadFilter();
     filt.type = 'lowpass';
     filt.frequency.setValueAtTime(f0, t);
@@ -82,7 +83,7 @@ export class Sfx {
     if (this.laserGain) this.laserGain.gain.setTargetAtTime(level * 0.05, this.ctx.currentTime, 0.03);
   }
 
-  play(name) {
+  play(name, arg = 0) {
     if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
     switch (name) {
       case 'shoot':
@@ -113,6 +114,17 @@ export class Sfx {
         this.noise(1.2, 0.45, 3000, 50);
         this.tone('sine', 70, 28, 1.1, 0.35);
         break;
+      case 'nukeDrop':
+        this.tone('square', 120, 70, 0.1, 0.07);
+        this.tone('sine', 1100, 300, 1.4, 0.045, 0.08);
+        break;
+      case 'nuke':
+        // The detonation, then a long rolling rumble.
+        this.noise(0.6, 0.6, 7000, 400);
+        this.noise(3.5, 0.5, 900, 25);
+        this.tone('sine', 90, 22, 3, 0.45);
+        this.tone('sawtooth', 60, 18, 2.2, 0.12, 0.1);
+        break;
       case 'beep':
         this.tone('square', 1180, 1180, 0.09, 0.05);
         break;
@@ -133,9 +145,29 @@ export class Sfx {
       case 'wingBomb':
         this.tone('triangle', 260, 120, 0.12, 0.06);
         break;
-      case 'shieldUp':
-        this.tone('sine', 300, 900, 0.18, 0.1);
+      case 'shieldUp': {
+        // An energy bubble forming: a rising sweep, a shimmering fifth over it and an
+        // airy whoosh. Pitched up for the purple and gold shields (arg = tier).
+        const k = [1, 1.26, 1.5][arg] || 1;
+        this.tone('sine', 220 * k, 880 * k, 0.32, 0.15);
+        this.tone('triangle', 330 * k, 1320 * k, 0.3, 0.07, 0.03);
+        this.tone('sine', 1760 * k, 2640 * k, 0.22, 0.04, 0.14);
+        this.noise(0.3, 0.08, 5000, 900);
         break;
+      }
+      case 'shieldBell': {
+        // Electric alarm bell: the hammer trills on the bell, and each strike rings a
+        // few inharmonic partials that die away fast. arg = loudness (1 = urgent).
+        if (!this.throttle(name, 0.3)) break;
+        const v = arg || 1, f = 1250;
+        for (let i = 0; i < 7; i++) {
+          const d = i * 0.055;
+          this.tone('sine', f, f * 0.995, 0.16, 0.05 * v, d);
+          this.tone('sine', f * 2.76, f * 2.74, 0.09, 0.025 * v, d);
+          this.tone('triangle', f * 5.4, f * 5.3, 0.05, 0.012 * v, d);
+        }
+        break;
+      }
       case 'shieldDown':
         this.tone('sine', 700, 200, 0.2, 0.08);
         break;

@@ -1,4 +1,4 @@
-import { CONTROLS, PLAYER, SHIELD, OVERDRIVE, HOMING, ROBOT } from './config.js';
+import { CONTROLS, PLAYER, SHIELD, OVERDRIVE, HOMING, ROBOT, NUKE } from './config.js';
 import { TAU, hexToRgba } from './utils.js';
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -34,7 +34,7 @@ export function drawHud(ctx, g) {
   ctx.fillStyle = '#c9f2ff';
   for (let i = 0; i < g.lives; i++) miniShip(ctx, L + 8 + i * 22, T + 40, 1);
   let bx = L + Math.max(g.lives, 1) * 22 + 14;
-  for (const [n, letter, color] of [[g.pulses, 'P', '#ff5fd2'], [g.bombs, 'B', '#ffb347']]) {
+  for (const [n, letter, color] of [[g.pulses, 'P', '#ff5fd2'], [g.bombs, 'B', '#ffb347'], [g.nukes, 'N', '#d4ff2a']]) {
     for (let i = 0; i < n; i++, bx += 18) {
       ctx.fillStyle = color;
       ctx.beginPath();
@@ -79,7 +79,8 @@ export function drawHud(ctx, g) {
   const ready = p.shield >= SHIELD.minToActivate;
   ctx.fillStyle = 'rgba(255,255,255,0.18)';
   ctx.fillRect(L, T + 64, 42, 5);
-  ctx.fillStyle = p.shieldOn ? '#ffffff' : hexToRgba(p.shieldColor, ready ? 1 : 0.4);
+  const bell = p.shieldAlarm && Math.floor(g.time * 6) % 2;
+  ctx.fillStyle = bell ? '#ff3b5c' : p.shieldOn ? '#ffffff' : hexToRgba(p.shieldColor, ready ? 1 : 0.4);
   ctx.fillRect(L, T + 64, 42 * p.shield, 5);
   ctx.font = `800 10px ${SANS}`;
   shadowText(ctx, `S${p.shieldLevel} ${p.shieldDuration}s`, L + 48, T + 63, p.shieldColor);
@@ -176,12 +177,25 @@ function drawShieldButton(ctx, b, p) {
   // The button takes the shield's tier colour (cyan, purple, gold).
   drawButton(ctx, { ...b, color: p.shieldColor }, p.shieldOn ? 'ON' : `${Math.floor(p.shield * 100)}%`, b.down || p.shieldOn);
   // Meter ring around the button.
-  ctx.strokeStyle = p.shieldOn ? '#ffffff' : p.shieldColor;
+  ctx.strokeStyle = p.shieldAlarm && Math.floor(p.game.time * 6) % 2 ? '#ff3b5c' : p.shieldOn ? '#ffffff' : p.shieldColor;
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.arc(b.x, b.y, b.r + 6, -Math.PI / 2, -Math.PI / 2 + p.shield * TAU);
   ctx.stroke();
   ctx.globalAlpha = base;
+}
+
+/** NUKE: only while you carry one; the ring fills as you hold it down. */
+function drawNukeButton(ctx, b, g) {
+  const base = ctx.globalAlpha, t = g.time;
+  ctx.globalAlpha = base * (0.75 + Math.sin(t * 5) * 0.25);
+  drawButton(ctx, b, 'HOLD', b.down);
+  ctx.globalAlpha = base;
+  ctx.strokeStyle = b.color;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(b.x, b.y, b.r + 6, -Math.PI / 2, -Math.PI / 2 + Math.min(1, g.nukeHold / NUKE.hold) * TAU);
+  ctx.stroke();
 }
 
 function drawMissileButton(ctx, b, p) {
@@ -279,5 +293,7 @@ export function drawControls(ctx, g) {
   drawButton(ctx, b.pulse, `x${g.pulses}`);
   ctx.globalAlpha = base * (g.bombs > 0 ? 1 : 0.4);
   drawButton(ctx, b.bomb, `x${g.bombs}`);
+  ctx.globalAlpha = base;
+  if (g.nukes > 0) drawNukeButton(ctx, b.nuke, g);
   ctx.globalAlpha = 1;
 }

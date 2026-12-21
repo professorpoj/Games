@@ -1,6 +1,6 @@
 import {
   VIEW_H, MIN_ASPECT, MAX_ASPECT, MAX_DPR, SCROLL_SPEED, PLAYER,
-  ENEMY_BULLET_CAP, BULLET_DENSITY, EXTRA_LIFE_EVERY, ROBOT, PULSE, BOMB, CHAIN_WINDOW, WINGMAN, SHIELD, OVERDRIVE, U_DROP_RATE, HOMING, MOTHERSHIP,
+  ENEMY_BULLET_CAP, BULLET_DENSITY, EXTRA_LIFE_EVERY, ROBOT, NUKE, PULSE, BOMB, CHAIN_WINDOW, WINGMAN, SHIELD, OVERDRIVE, U_DROP_RATE, HOMING, MOTHERSHIP,
 } from './config.js';
 import { Pool, compact, clamp, rand, damp, segDist2, TAU } from './utils.js';
 import { Input } from './input.js';
@@ -19,8 +19,8 @@ import { Sfx } from './audio.js';
 import { drawHud, drawControls } from './hud.js';
 
 const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, rocket: 5, mortar: 6, shell: 5, wave: 6, ...ORDNANCE_R };
-const POWERUP_COLOR = { U: '#ffd23f', B: '#ffb347', P: '#ff5fd2', S: '#7df9ff', W: '#5dff7a', H: '#ff7b3a' };
-const PLAYER_SHOT_R = { shot: 5, orange: 5, red: 5, wing: 4, wblue: 4, worange: 4, wred: 4, wbomb: 7, pmissile: 5, pbomb: 6 };
+const POWERUP_COLOR = { U: '#ffd23f', B: '#ffb347', P: '#ff5fd2', S: '#7df9ff', W: '#5dff7a', H: '#ff7b3a', N: '#d4ff2a' };
+const PLAYER_SHOT_R = { shot: 5, orange: 5, red: 5, wing: 4, wblue: 4, worange: 4, wred: 4, wbomb: 7, pmissile: 5, pbomb: 6, pnuke: 8 };
 const WING_BOLT_COLOR = { wing: '#5dff7a', wblue: '#4cc9f0', worange: '#ff9a2e', wred: '#ff3b3b' };
 const NEON = '#ff3ec8';
 const STORE = 'swarmbreaker.v1';
@@ -178,6 +178,9 @@ export class Game {
     this.lives = PLAYER.startLives;
     this.pulses = PLAYER.startPulses;
     this.bombs = PLAYER.startBombs;
+    this.nukes = 0;
+    this.nukeHold = 0;
+    this.whiteout = 0;
     this.chain = 0;
     this.chainTimer = 0;
     this.nextLife = EXTRA_LIFE_EVERY;
@@ -255,6 +258,7 @@ export class Game {
       this.spawnPowerup('B', x - 30, y);
       this.spawnPowerup('P', x + 30, y);
       if (Math.random() < 0.5) this.spawnPowerup('S', x, y - 60);
+      if (Math.random() < NUKE.dropChance) this.spawnPowerup('N', x, y - 90);
     } else if (v.kind === 'tank') {
       this.maybeDropU(x, y - 20);
       if (Math.random() < 0.4) this.spawnPowerup('W', x + 20, y - 40);
@@ -417,6 +421,79 @@ export class Game {
     this.sfx.play('pulse');
   }
 
+  /** Let go of the NUKE: it falls like a dumb bomb and detonates on the ground. */
+  dropNuke() {
+    const p = this.player;
+    this.nukes--;
+    this.firePlayer(p.x - 4, p.y + 10, p.vx, p.vy, 0, 'pnuke').t = 0;
+    this.showBanner('NUKE AWAY', 'ALL WINGMEN AND UPGRADES WILL BE LOST');
+    this.sfx.play('nukeDrop');
+  }
+
+  /**
+   * NUKE detonation. Everything in the current wave is annihilated, any boss
+   * included: nothing scores and nothing drops, and the game moves on to the next
+   * wave at full strength. The price: every wingman and upgrade you had.
+   */
+  detonateNuke(x, y) {
+    const p = this.player, d = this.director, P = this.particles;
+    // Blinding flash, slow motion, shockwaves and a mushroom cloud.
+    this.whiteout = 1.3;
+    this.timeScale = 0.35;
+    this.shake = 30;
+    this.sfx.play('nuke');
+    P.add('glow', x, y, 0, 0, 1.4, 260, '#ffffff');
+    P.add('glow', x, y, 0, 0, 2.2, 180, '#ffd27a');
+    for (const [r1, life, w] of [[this.W * 1.6, 1.4, 10], [this.W * 1.1, 1.0, 6], [this.W * 0.7, 0.8, 4]]) P.ring(x, y, '#ffffff', 10, r1, life, w);
+    for (let i = 0; i < 26; i++) {
+      const s = P.smoke(x + rand(-18, 18), y - i * 7, -60 + rand(-20, 20), -rand(110, 190), rand(14, 22), rand(2.2, 3.2), i % 3 ? '#6a4a3a' : '#a8643a');
+      if (s) s.drag = 0.6;
+    }
+    for (let i = 0; i < 30; i++) {
+      const a = rand(Math.PI, TAU);
+      const s = P.smoke(x + Math.cos(a) * rand(10, 50), y - 180 + Math.sin(a) * 20, -60 + Math.cos(a) * rand(40, 120), -rand(60, 110), rand(22, 34), rand(2.6, 3.6), i % 2 ? '#7a5040' : '#c07040');
+      if (s) s.drag = 0.6;
+    }
+    for (let i = 0; i < 40; i++) {
+      const a = rand(TAU), sp = rand(200, 700);
+      P.ember(x, y, Math.cos(a) * sp, Math.sin(a) * sp - 200, rand(0.8, 1.6), rand(2, 4), i % 2 ? '#ffb347' : '#ff6a3c');
+    }
+    // Everything in the wave is vaporized.
+    let n = 0;
+    for (const e of this.enemies) if (!e.dead && n++ < 80) P.explosion(e.x, e.y, e.def.color, 0.8);
+    for (const e of this.enemies) e.dead = true;
+    this.enemies.length = 0;
+    this.swarms.length = 0;
+    let boss = '';
+    if (this.vehicles.some((v) => v.kind === 'robot' && !v.dying)) boss = 'TITAN MECH';
+    if (this.mothership || d.phase === 'bossWarn') boss = 'MOTHERSHIP';
+    for (const v of this.vehicles) {
+      if (v.annihilate) v.annihilate();
+      else if (!v.dead) {
+        for (const part of v.parts) P.explosion(part.ch.x, part.ch.y - 15, '#ff9a3c', 1.4);
+        v.dead = true;
+      }
+    }
+    if (this.mothership) {
+      this.mothership.annihilate();
+      this.mothership = null;
+    }
+    this.eBullets.clear();
+    this.pBullets.clear();
+    this.pulse = null;
+    // The price: wingmen and every upgrade are gone.
+    for (const w of p.wings) if (w.level) P.explosion(w.x, w.y, '#5dff7a', 1);
+    p.clearWings();
+    p.power = 1;
+    p.overdrive = 0;
+    p.laser = 0;
+    p.homing = 0;
+    p.missileCd = 0;
+    p.shieldLevel = 1;
+    d.annihilate();
+    this.showBanner(boss ? `${boss} DESTROYED` : `WAVE ${d.wave} ANNIHILATED`, 'ALL WINGMEN AND UPGRADES LOST');
+  }
+
   /** Let go of a dumb bomb: it keeps the ship's velocity at the moment of release. */
   dropBomb() {
     const p = this.player;
@@ -511,6 +588,14 @@ export class Game {
       }
       if (input.consumePulse()) this.usePulse();
       if (input.consumeBomb()) this.dropBomb();
+      // NUKE needs a deliberate hold, so it can't go off by accident.
+      if (input.nukeHeld && this.nukes > 0 && this.player.alive && this.player.entry <= 0) {
+        this.nukeHold += dt;
+        if (this.nukeHold >= NUKE.hold) {
+          this.nukeHold = 0;
+          this.dropNuke();
+        }
+      } else this.nukeHold = 0;
       if (input.consumeShield()) this.player.toggleShield();
     } else {
       input.consumePulse();
@@ -548,6 +633,7 @@ export class Game {
     if (this.banner && (this.banner.t += dt) >= this.banner.dur) this.banner = null;
     this.shake *= Math.exp(-dt * 9);
     this.flash = Math.max(0, this.flash - dt);
+    this.whiteout = Math.max(0, this.whiteout - dt * 0.8);
     if (this.gameOverTimer > 0 && (this.gameOverTimer -= dt) <= 0 && this.state === 'playing') this.endGame();
   }
 
@@ -782,12 +868,22 @@ export class Game {
     for (const b of this.pBullets.list) {
       b.px = b.x;
       b.py = b.y;
-      if (b.kind === 'pbomb') {
+      if (b.kind === 'pbomb' || b.kind === 'pnuke') {
         // Ballistic, no drag: constant horizontal speed, constant downward acceleration.
         b.x += b.vx * dt;
         b.y += b.vy * dt + 0.5 * BOMB.gravity * dt * dt;
         b.vy += BOMB.gravity * dt;
         const gy = this.bg.groundY(b.x, this.scroll);
+        if (b.kind === 'pnuke') {
+          // The nuke goes off on the ground, or in the air if its fuse runs out first.
+          b.t += dt;
+          if (b.y + b.r >= gy || b.t >= NUKE.fuse || b.x < -60 || b.x > W + 60) {
+            b.dead = true;
+            this.detonateNuke(clamp(b.x, 0, W), Math.min(b.y, gy));
+            return;
+          }
+          continue;
+        }
         if (b.y + b.r >= gy) {
           b.dead = true;
           this.bombBlast(b.x, gy);
@@ -916,6 +1012,15 @@ export class Game {
       } else {
         this.score += 2000;
         this.particles.text(p.x, p.y - 26, '+2000', '#5dff7a', 14);
+      }
+    } else if (u.kind === 'N') {
+      if (this.nukes < NUKE.max) {
+        this.nukes++;
+        this.particles.text(p.x, p.y - 26, 'NUKE! HOLD NUKE TO DROP', POWERUP_COLOR.N, 15);
+        this.sfx.play('extra');
+      } else {
+        this.score += NUKE.bonus;
+        this.particles.text(p.x, p.y - 26, `+${NUKE.bonus}`, POWERUP_COLOR.N, 14);
       }
     } else if (u.kind === 'S') {
       if (p.shieldLevel < SHIELD.maxLevel) {
@@ -1097,7 +1202,7 @@ export class Game {
   collide() {
     const p = this.player, W = this.W, ms = this.mothership;
     for (const b of this.pBullets.list) {
-      if (b.dead) continue;
+      if (b.dead || b.kind === 'pnuke') continue; // the nuke falls through everything
       const part = ms && ms.state === 'fight' ? ms.partAt(b.x, b.y, b.r) : null;
       if (part) {
         b.dead = true;
@@ -1284,6 +1389,35 @@ export class Game {
         ctx.restore();
         continue;
       }
+      if (b.kind === 'pnuke') {
+        // The nuke: a fat bomb with hazard stripes and a blinking arming light.
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.atan2(b.vy, b.vx));
+        ctx.drawImage(this.sprites.glow('#d4ff2a', 8), -22, -22, 44, 44);
+        ctx.fillStyle = '#2a2d36';
+        ctx.strokeStyle = '#d4ff2a';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 14, 7.5, 0, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#d4ff2a';
+        for (const sx of [-6, -1, 4]) ctx.fillRect(sx, -7, 2.5, 14);
+        ctx.fillStyle = '#5a5f6e';
+        ctx.beginPath();
+        ctx.moveTo(-12, -4);
+        ctx.lineTo(-19, -9);
+        ctx.lineTo(-19, 9);
+        ctx.lineTo(-12, 4);
+        ctx.fill();
+        ctx.fillStyle = Math.floor(t * 12) % 2 ? '#ff3b5c' : '#5a1e28';
+        ctx.beginPath();
+        ctx.arc(12, 0, 2.2, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+        continue;
+      }
       if (b.kind === 'pbomb') {
         // Placeholder dumb bomb: nose follows the velocity vector.
         ctx.save();
@@ -1352,6 +1486,11 @@ export class Game {
     ctx.setTransform(s, 0, 0, s, this.ox, this.oy);
     if (this.flash > 0) {
       ctx.fillStyle = `rgba(255,255,255,${Math.min(0.5, this.flash)})`;
+      ctx.fillRect(0, 0, this.W, this.H);
+    }
+    if (this.whiteout > 0) {
+      // Nuke flash: a full whiteout that fades back to the scene.
+      ctx.fillStyle = `rgba(255,252,235,${Math.min(1, this.whiteout)})`;
       ctx.fillRect(0, 0, this.W, this.H);
     }
     if (this.state === 'playing' || this.state === 'paused') {

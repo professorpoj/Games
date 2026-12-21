@@ -264,6 +264,8 @@ export class Mothership {
     const rx = M.rx, ry = M.ry, S = M.size;
     ctx.save();
     ctx.translate(x, y);
+    // Antenna control towers on the top and bottom (drawn first so the hull edge overlaps their bases).
+    for (const side of [-1, 1]) this.drawTower(ctx, side, rx * 0.3, ry, S, t);
     // Hull.
     ctx.beginPath();
     HULL.forEach(([hx, hy], i) => (i ? ctx.lineTo(hx * rx, hy * ry) : ctx.moveTo(hx * rx, hy * ry)));
@@ -340,6 +342,59 @@ export class Mothership {
     ctx.arc(ex, 0, 12 * S, 0, TAU);
     ctx.fill();
     ctx.restore();
+  }
+
+  /**
+   * Control tower standing on the hull's top (side -1) or bottom (side 1) edge:
+   * angular plinth, mast, faceted bridge with a lit window band, side dish,
+   * and an antenna with crossbars and a blinking beacon. Sizes are in the
+   * ship's original units, scaled by S.
+   */
+  drawTower(ctx, side, cx, ry, S, t) {
+    const flash = this.flash > 0;
+    const P = (dx, d) => [cx + dx * S, side * (ry + d * S)];
+    const shape = (pts, fill, stroke = '#a9b0ff', lw = 2) => {
+      ctx.beginPath();
+      pts.forEach(([dx, d], i) => (i ? ctx.lineTo(...P(dx, d)) : ctx.moveTo(...P(dx, d))));
+      ctx.closePath();
+      ctx.fillStyle = flash ? '#ffffff' : fill;
+      ctx.fill();
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lw * S;
+      ctx.stroke();
+    };
+    // Plinth, mast and the side dish.
+    shape([[-24, -8], [24, -8], [16, 10], [-16, 10]], '#3d4170');
+    shape([[-5, 8], [5, 8], [4, 32], [-4, 32]], '#4a4f86');
+    shape([[5, 16], [20, 8], [24, 22], [6, 24]], '#33365e', '#a9b0ff', 1.5);
+    // Faceted bridge with its window band.
+    shape([[-13, 30], [13, 30], [18, 38], [9, 48], [-9, 48], [-18, 38]], '#5a5f9a');
+    ctx.fillStyle = flash ? '#ffffff' : `rgba(125,249,255,${0.65 + Math.sin(t * 3 + side) * 0.2})`;
+    for (let i = -2; i <= 2; i++) {
+      const [wx, wy] = P(i * 5.5 - 1.5, 38);
+      ctx.fillRect(wx, wy - 1.5 * S, 3 * S, 3 * S);
+    }
+    // Antenna mast with crossbars.
+    ctx.strokeStyle = '#a9b0ff';
+    ctx.lineWidth = 1.5 * S;
+    ctx.beginPath();
+    for (const [a, b] of [[[0, 48], [0, 76]], [[-8, 58], [8, 58]], [[-5, 66], [5, 66]], [[-8, 58], [0, 70]], [[8, 58], [0, 70]]]) {
+      ctx.moveTo(...P(...a));
+      ctx.lineTo(...P(...b));
+    }
+    ctx.stroke();
+    // Beacon at the tip blinks red.
+    const [bx, by] = P(0, 77);
+    const on = Math.floor(t * 2 + (side > 0 ? 0.5 : 0)) % 2 === 0;
+    if (on) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.drawImage(this.game.sprites.glow('#ff3b5c', 4), bx - 9 * S, by - 9 * S, 18 * S, 18 * S);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.fillStyle = on ? '#ff6b7f' : '#5a2230';
+    ctx.beginPath();
+    ctx.arc(bx, by, 2.5 * S, 0, TAU);
+    ctx.fill();
   }
 
   /** Charging telegraph + firing beam, drawn above the action so it's always readable. */

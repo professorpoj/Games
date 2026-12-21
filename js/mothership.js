@@ -6,9 +6,11 @@
 import { GROUND_H, MOTHERSHIP as M, PLAYER, WINGMAN, SWARM_GROWTH, SHIELD } from './config.js';
 import { shapesFor } from './formations.js';
 import { Swarm } from './swarm.js';
-import { TAU, rand, choose, clamp, damp, segDist2, shuffle } from './utils.js';
+import { TAU, rand, choose, clamp, damp, segDist2, shuffle, angleDiff } from './utils.js';
 
 const HULL = [[-1, 0], [-0.55, -0.75], [0.3, -1], [1, -0.6], [1, 0.6], [0.3, 1], [-0.55, 0.75]];
+// Top outline, left to right, as (x, distance out from the centre line); the bottom mirrors it.
+const HULL_EDGE = [[-1, 0], [-0.55, 0.75], [0.3, 1], [1, 0.6]];
 
 export class Mothership {
   constructor(game, visit) {
@@ -41,17 +43,31 @@ export class Mothership {
     // Destructible fittings: offsets from the ship's centre, hit circle radius r.
     const S = M.size, mul = 1 + (visit - 1) * M.hpPerVisit;
     this.parts = [];
-    const add = (kind, side, ox, oy, r) => {
+    const add = (kind, side, ox, oy, r, ang = 0) => {
       if (visit < P[kind].from) return;
       const hp = Math.round(P[kind].hp * mul);
-      this.parts.push({ kind, side, ox, oy, r, hp, maxHp: hp, alive: true, flash: 0, salvo: 0, salvoCd: 0, recoil: 0 });
+      this.parts.push({ kind, side, ox, oy, r, ang, hp, maxHp: hp, alive: true, flash: 0, salvo: 0, salvoCd: 0, recoil: 0 });
+    };
+    // Seat a fitting on the hull edge at x = fx * rx: its base is tilted to that edge's
+    // slope and pushed out along the edge's normal so the base's flat end sits flush on it.
+    const mount = (kind, side, fx, r) => {
+      for (let i = 0; i < HULL_EDGE.length - 1; i++) {
+        const [ax, ay] = HULL_EDGE[i], [bx, by] = HULL_EDGE[i + 1];
+        if (fx < ax || fx > bx) continue;
+        const k = (fx - ax) / (bx - ax);
+        const dx = (bx - ax) * M.rx, dy = side * (by - ay) * M.ry, len = Math.hypot(dx, dy);
+        const nx = (-side * dy) / len, ny = (side * dx) / len; // outward normal
+        const d = 10 * S; // half-height of the base below the fitting's centre
+        add(kind, side, fx * M.rx + nx * d, side * (ay + (by - ay) * k) * M.ry + ny * d, r, Math.atan2(dy, dx));
+        return;
+      }
     };
     // Turrets and launchers sit on the forward-facing slopes of the hull, where your shots can reach them.
     for (const side of [-1, 1]) {
       add('tower', side, M.rx * 0.3, side * (M.ry + 34 * S), 30 * S);
-      add('turret', side, -M.rx * 0.12, side * (M.ry * 0.876 + 8 * S), 15 * S);
-      add('launcher', side, -M.rx * 0.42, side * M.ry * 0.788, 15 * S);
-      add('homing', side, -M.rx * 0.7, side * M.ry * 0.5, 15 * S);
+      mount('turret', side, -0.12, 15 * S);
+      mount('launcher', side, -0.42, 15 * S);
+      mount('homing', side, -0.7, 15 * S);
     }
   }
 
@@ -472,9 +488,10 @@ export class Mothership {
     };
     ctx.save();
     ctx.translate(part.ox, part.oy);
+    ctx.rotate(part.ang); // base follows the slope of the hull edge it's bolted to
     ctx.scale(S, -part.side * S);
-    // Aim in this local frame (mirrored for the bottom fittings).
-    const world = Math.atan2(pl.y - (my + part.oy), pl.x - (mx + part.ox));
+    // Aim in this local frame (tilted with the base, mirrored for the bottom fittings).
+    const world = angleDiff(0, Math.atan2(pl.y - (my + part.oy), pl.x - (mx + part.ox)) - part.ang);
     let aim = part.side < 0 ? world : -world;
 
     // Base module: bevelled mount plate bolted to the hull, upper deck, bearing ring.
@@ -544,7 +561,7 @@ export class Mothership {
       // Rocket / homing pod on a trunnion yoke, elevating between level-forward and 55 degrees up.
       const homing = part.kind === 'homing', accent = homing ? '#ff6ad5' : '#ffb347';
       if (aim > 0) aim = -Math.PI;
-      aim = clamp(aim, -Math.PI, -Math.PI + 0.96);
+      aim = clamp(aim, -Math.PI, -Math.PI + 1.4);
       poly([[-6, -3], [6, -3], [4, -9], [-4, -9]], metal);
       const loaded = homing ? (this.missileTimer < 3 ? 2 : 0)
         : part.salvo > 0 ? part.salvo : this.rocketTimer < M.rocketInterval * 0.6 ? 3 : 0;

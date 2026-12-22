@@ -144,6 +144,12 @@ export function updateEnemy(e, dt, g) {
   let face = Math.hypot(e.vx, e.vy) > 70 ? Math.atan2(e.vy, e.vx) : Math.PI;
   let turnRate = 8;
 
+  // Types defined elsewhere (Pizzaborg's toppings) bring their own behaviour.
+  if (def.update) {
+    def.update(e, dt, g);
+    return;
+  }
+
   switch (e.type) {
     case 'drone':
       if (e.state === 'fly' && e.fireCd <= 0) {
@@ -578,6 +584,11 @@ export function drawEnemy(ctx, e, x, y, t) {
   ctx.fillStyle = col;
   ctx.strokeStyle = e.enhanced ? SPECIAL_COLOR : 'rgba(255,255,255,0.6)';
   ctx.lineWidth = e.enhanced ? 2 : 1.5;
+  if (def.draw) {
+    def.draw(ctx, e, t);
+    ctx.restore();
+    return;
+  }
   switch (def.shape) {
     case 'triangle':
       ctx.rotate(e.angle);
@@ -745,6 +756,7 @@ function drawSniperLine(ctx, e, x, y, t, a) {
 
 /** Attack telegraphs, drawn under the ships so the player can read incoming attacks. */
 export function drawTelegraph(ctx, e, x, y, t) {
+  e.def.telegraph?.(ctx, e, x, y, t);
   if (e.specialCharge > 0) {
     // Special warning: a gold ring collapsing onto the ship.
     const k = e.specialCharge / SPECIAL_CHARGE;

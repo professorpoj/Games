@@ -3,7 +3,7 @@
 // widens every visit), 3 = rocket launchers, 4+ = double laser shots and homing
 // missile launchers. Towers, turrets and launchers are destructible fittings on
 // the top and bottom of the hull. Hull HP grows every visit.
-import { GROUND_H, MOTHERSHIP as M, PLAYER, WINGMAN, SWARM_GROWTH, SHIELD, NUKE } from './config.js';
+import { GROUND_H, MOTHERSHIP as M, PLAYER, WINGMAN, SWARM_GROWTH, SHIELD } from './config.js';
 import { shapesFor } from './formations.js';
 import { Swarm } from './swarm.js';
 import { TAU, rand, choose, clamp, damp, segDist2, shuffle, angleDiff } from './utils.js';
@@ -16,6 +16,11 @@ export class Mothership {
   constructor(game, visit) {
     this.game = game;
     this.visit = visit;
+    this.name = 'MOTHERSHIP';
+    this.barColor = '#b46bff';
+    this.labelColor = '#d8c8ff';
+    this.rx = M.rx;
+    this.ry = M.ry;
     const { W, H } = game;
     this.maxHp = this.hp = Math.round(M.baseHp * (1 + (visit - 1) * M.hpPerVisit));
     this.x = this.px = W + M.rx + 60;
@@ -79,6 +84,11 @@ export class Mothership {
       g.particles.ember(this.x + rand(-M.rx, M.rx) * 0.7, this.y + rand(-M.ry, M.ry) * 0.7, rand(-260, 200), rand(-360, 60), rand(1, 1.8), rand(3, 6), i % 2 ? '#5a5f8a' : '#3d4170');
     }
     this.done = true;
+  }
+
+  /** What the HUD bar shows. */
+  get meter() {
+    return { fill: this.hp / this.maxHp, label: `MOTHERSHIP MK ${this.visit}` };
   }
 
   partPos(part) {
@@ -171,15 +181,7 @@ export class Mothership {
     g.shake = 16;
     g.flash = 0.3;
     for (let i = 0; i < 6; i++) g.particles.explosion(this.x + rand(-M.rx, M.rx) * 0.7, this.y + rand(-M.ry, M.ry) * 0.7, '#b46bff', 1.6);
-    g.maybeDropU(this.x - M.rx, this.y - 30);
-    g.spawnPowerup('B', this.x - M.rx, this.y + 30);
-    g.spawnPowerup('P', this.x - M.rx + 30, this.y + 60);
-    g.spawnPowerup('S', this.x - M.rx - 40, this.y - 20);
-    g.spawnPowerup('W', this.x - M.rx - 30, this.y);
-    if (Math.random() < NUKE.dropChance) g.spawnPowerup('N', this.x - M.rx - 50, this.y + 80);
-    // The only source of H (homing missiles): exactly one per mothership driven off.
-    g.spawnPowerup('H', this.x - M.rx - 10, this.y - 60);
-    if (this.visit >= 2) g.spawnPowerup('W', this.x - M.rx - 60, this.y + 50);
+    g.dropBossLoot(this.x - M.rx, this.y, this.visit);
   }
 
   update(dt) {

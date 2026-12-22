@@ -1,6 +1,6 @@
 import {
   VIEW_H, MIN_ASPECT, MAX_ASPECT, MAX_DPR, SCROLL_SPEED, PLAYER,
-  ENEMY_BULLET_CAP, BULLET_DENSITY, EXTRA_LIFE_EVERY, ROBOT, NUKE, PULSE, BOMB, CHAIN_WINDOW, WINGMAN, SHIELD, OVERDRIVE, U_DROP_RATE, HOMING, MOTHERSHIP,
+  ENEMY_BULLET_CAP, BULLET_DENSITY, EXTRA_LIFE_EVERY, ROBOT, NUKE, PULSE, BOMB, CHAIN_WINDOW, WINGMAN, SHIELD, OVERDRIVE, U_DROP_RATE, HOMING,
 } from './config.js';
 import { Pool, compact, clamp, rand, damp, segDist2, TAU } from './utils.js';
 import { Input } from './input.js';
@@ -10,6 +10,7 @@ import { Particles } from './particles.js';
 import { Sprites } from './sprites.js';
 import { Director } from './director.js';
 import { Mothership } from './mothership.js';
+import { Pizzaborg } from './pizzaborg.js';
 import { makeVehicle } from './vehicles.js';
 import { Robot } from './robot.js';
 import { HEAVY, updateHeavy, drawHeavy, drawHeavyWarnings, fizzle, blast } from './projectiles.js';
@@ -270,6 +271,32 @@ export class Game {
     } else this.maybeDropU(x, y - 20, 0.35);
   }
 
+  /** Boss slots alternate: the mothership takes odd ones, Pizzaborg even ones, each with its own Mk. */
+  startBoss(slot) {
+    if (slot % 2) this.startMothership((slot + 1) / 2);
+    else this.startPizzaborg(slot / 2);
+  }
+
+  /** `this.mothership` holds whichever big boss is on (they share one interface). */
+  startPizzaborg(visit) {
+    this.mothership = new Pizzaborg(this, visit);
+    this.showBanner('WARNING', visit === 1 ? 'PIZZABORG HAS BEEN DELIVERED' : `PIZZABORG REHEATED · MK ${visit}`);
+    this.sfx.play('alarm');
+  }
+
+  /** The pickups a beaten boss leaves behind. */
+  dropBossLoot(x, y, visit) {
+    this.maybeDropU(x, y - 30);
+    this.spawnPowerup('B', x, y + 30);
+    this.spawnPowerup('P', x + 30, y + 60);
+    this.spawnPowerup('S', x - 40, y - 20);
+    this.spawnPowerup('W', x - 30, y);
+    if (Math.random() < NUKE.dropChance) this.spawnPowerup('N', x - 50, y + 80);
+    // Homing missiles: always exactly one H per boss beaten.
+    this.spawnPowerup('H', x - 10, y - 60);
+    if (visit >= 2) this.spawnPowerup('W', x - 60, y + 50);
+  }
+
   startMothership(visit) {
     this.mothership = new Mothership(this, visit);
     this.showBanner('WARNING', visit === 1 ? 'MOTHERSHIP APPROACHING' : `MOTHERSHIP RETURNS · MK ${visit}`);
@@ -468,7 +495,8 @@ export class Game {
     this.swarms.length = 0;
     let boss = '';
     if (this.vehicles.some((v) => v.kind === 'robot' && !v.dying)) boss = 'TITAN MECH';
-    if (this.mothership || d.phase === 'bossWarn') boss = 'MOTHERSHIP';
+    if (this.mothership) boss = this.mothership.name;
+    else if (d.phase === 'bossWarn') boss = d.nextBoss;
     for (const v of this.vehicles) {
       if (v.annihilate) v.annihilate();
       else if (!v.dead) {
@@ -542,7 +570,7 @@ export class Game {
     }
     const ms = this.mothership;
     if (ms && ms.state === 'fight') {
-      const ex = (x - ms.x) / MOTHERSHIP.rx, ey = (y - ms.y) / MOTHERSHIP.ry, q = Math.hypot(ex, ey);
+      const ex = (x - ms.x) / ms.rx, ey = (y - ms.y) / ms.ry, q = Math.hypot(ex, ey);
       const dist = Math.hypot(x - ms.x, y - ms.y);
       const k = scale(q <= 1 ? 0 : dist * (1 - 1 / q));
       if (k > 0) ms.damage(PULSE.bossDamage * M * k, x, y);
@@ -669,7 +697,7 @@ export class Game {
       for (const part of v.parts) if (part.alive && part.ch.x > 0 && part.ch.x < this.W) add({ type: 'v', ref: part, v }, part.ch.x, part.ch.y);
     }
     const ms = this.mothership;
-    if (ms && ms.state === 'fight') add({ type: 'm', ref: ms }, ms.x - MOTHERSHIP.rx * 0.5, ms.y);
+    if (ms && ms.state === 'fight') add({ type: 'm', ref: ms }, ms.x - ms.rx * 0.5, ms.y);
     return list.sort((a, b) => a.d - b.d);
   }
 
@@ -678,7 +706,7 @@ export class Game {
     if (t.type === 'e') return t.ref.dead ? null : t.ref;
     if (t.type === 'v') return t.v.dead || t.v.dying || !t.ref.alive ? null : { x: t.ref.ch.x, y: t.ref.ch.y - t.ref.top / 2 };
     const ms = t.ref;
-    return ms === this.mothership && ms.state === 'fight' ? { x: ms.x - MOTHERSHIP.rx * 0.5, y: ms.y } : null;
+    return ms === this.mothership && ms.state === 'fight' ? { x: ms.x - ms.rx * 0.5, y: ms.y } : null;
   }
 
   /** A fanned salvo; each missile takes one of the nearest targets. */
@@ -1069,9 +1097,9 @@ export class Game {
       }
     }
     const ms = this.mothership;
-    if (ms && !bm.hitBoss && Math.hypot(ms.x - bm.x, ms.y - bm.y) - MOTHERSHIP.rx * 0.73 < bm.r) {
+    if (ms && !bm.hitBoss && Math.hypot(ms.x - bm.x, ms.y - bm.y) - ms.rx * 0.73 < bm.r) {
       bm.hitBoss = true;
-      ms.damage(PULSE.bossDamage, ms.x - MOTHERSHIP.rx * 0.67, ms.y);
+      ms.damage(PULSE.bossDamage, ms.x - ms.rx * 0.67, ms.y);
       ms.blastParts(ms.x, ms.y, 1e4, PULSE.bossDamage, true);
     }
     if (bm.t >= bm.dur) this.pulse = null;

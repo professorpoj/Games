@@ -96,7 +96,7 @@ export class Director {
       const delay = i === 0 ? 0 : Math.max(2.5, rand(3.5, 6.5) - Math.min(w * 0.15, 1.5));
       this.queue.push({ delay, spec: this.makeSpec(tpl.make(budget, w)) });
     }
-    // Each type introduced after a mothership battle flies in its own swarm:
+    // Each type introduced after a boss battle flies in its own swarm:
     // 1 ship on its debut wave, +1 per wave after (same growth as every swarm).
     let debut = '';
     for (const [type, def] of Object.entries(ENEMY_TYPES)) {
@@ -105,7 +105,7 @@ export class Director {
       const n = Math.min(1 + (w - def.debut) * SWARM_GROWTH.perWave, SWARM_GROWTH.maxSize);
       this.queue.splice(randInt(1, this.queue.length), 0, { delay: rand(3, 5.5), spec: this.newTypeSpec(type, n) });
     }
-    // The Titan miniboss: once in each stretch between two motherships, on one of
+    // The Titan miniboss: once in each stretch between two boss battles, on one of
     // its middle waves (instead of the usual ground vehicles).
     const gap = Math.floor((w - 1) / 5);
     if (!this.demo && gap >= 1 && this.robotGap !== gap) {
@@ -135,11 +135,16 @@ export class Director {
     };
   }
 
-  /** A NUKE wiped out the wave (or the mothership): move on, with no clear bonus. */
+  /** Name of the boss in the next slot (see Game.startBoss). */
+  get nextBoss() {
+    return (this.visits + 1) % 2 ? 'MOTHERSHIP' : 'PIZZABORG';
+  }
+
+  /** A NUKE wiped out the wave (or the boss): move on, with no clear bonus. */
   annihilate() {
     this.queue = [];
     if (this.phase === 'boss' || this.phase === 'bossWarn') {
-      // The mothership is destroyed (or never makes it in): on to the next wave.
+      // The boss is destroyed (or never makes it in): on to the next wave.
       if (this.phase === 'bossWarn') this.visits++;
       this.phase = 'break';
       this.timer = 4;
@@ -209,12 +214,12 @@ export class Director {
       this.timer -= dt;
       if (this.timer <= 0) {
         this.phase = 'boss';
-        g.startMothership(++this.visits);
+        g.startBoss(++this.visits);
       }
       return;
     }
     if (this.phase === 'boss') {
-      // Next wave starts once the mothership has been driven off.
+      // Next wave starts once the boss has been beaten.
       if (!g.mothership) {
         this.phase = 'break';
         this.timer = 3;
@@ -250,7 +255,7 @@ export class Director {
         g.showBanner(`WAVE ${this.wave} CLEAR`, `BONUS +${bonus}`);
       }
       if (!this.demo && this.wave % 5 === 0) {
-        // Every 5 waves the mothership comes calling.
+        // Every 5 waves a boss comes calling (see Game.startBoss).
         this.phase = 'bossWarn';
         this.timer = 3;
       }

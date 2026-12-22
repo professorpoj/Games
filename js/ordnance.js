@@ -3,9 +3,10 @@
 // gravity wells that pull the ship and bend bullets, and slung flail maces.
 import { SCROLL_SPEED } from './config.js';
 import { TAU, rand, clamp, hexToRgba } from './utils.js';
+import { updateCheese, drawCheese } from './cheese.js';
 
-export const ORDNANCE = new Set(['ball', 'fission', 'well', 'mace']);
-export const ORDNANCE_R = { ball: 7, fission: 9, well: 10, mace: 8 };
+export const ORDNANCE = new Set(['ball', 'fission', 'well', 'mace', 'cheese', 'cheesebit']);
+export const ORDNANCE_R = { ball: 7, fission: 9, well: 10, mace: 8, cheese: 8, cheesebit: 4 };
 
 // Bouncer balls: gravity, restitution off the real terrain (using its slope)
 // and off the top of the screen. Friction against the scrolling ground drags
@@ -127,6 +128,10 @@ export function updateOrdnance(b, dt, g) {
   b.py = b.y;
   b.t += dt;
   switch (b.kind) {
+    case 'cheese':
+    case 'cheesebit':
+      updateCheese(b, dt, g);
+      break;
     case 'ball':
       b.vy += BALL.gravity * dt;
       b.x += b.vx * dt;
@@ -202,7 +207,7 @@ export function applyWells(g, dt) {
     }
   };
   for (const b of g.eBullets.list) {
-    if (b.dead || b.kind === 'well' || b.kind === 'mortar' || b.kind === 'shell' || b.kind === 'wave') continue;
+    if (b.dead || b.kind === 'well' || b.kind === 'mortar' || b.kind === 'shell' || b.kind === 'wave' || b.kind === 'cheese') continue;
     pull(b);
   }
   for (const b of g.pBullets.list) if (!b.dead) pull(b);
@@ -230,6 +235,10 @@ export function wellPull(g, x, y) {
 
 export function drawOrdnance(ctx, b, x, y, t, sprites) {
   switch (b.kind) {
+    case 'cheese':
+    case 'cheesebit':
+      drawCheese(ctx, b, x, y, t, sprites);
+      break;
     case 'ball':
     case 'mace': {
       ctx.drawImage(sprites.glow(b.color, b.r), x - b.r * 2, y - b.r * 2, b.r * 4, b.r * 4);

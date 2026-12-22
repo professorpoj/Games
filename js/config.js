@@ -128,8 +128,9 @@ export const SHIELD = {
   wingRadius: 16,        // smaller bubble around each wingman while the shield is up
 };
 
-// Boss that shows up after every 5th wave. It can't be destroyed: deplete its
-// hull meter and it retreats, returning 5 waves later tougher with new tricks.
+// Boss that shows up after every 10th wave from wave 5 (Pizzaborg takes the slots
+// in between). It can't be destroyed: deplete its hull meter and it retreats,
+// returning 10 waves later tougher with new tricks.
 export const MOTHERSHIP = {
   baseHp: 260,
   hpPerVisit: 0.6,       // +60% hull per return visit
@@ -155,7 +156,7 @@ export const MOTHERSHIP = {
   rocketInterval: 4,     // seconds between rocket salvos
   // Sweeping laser shots: the beam sweeps a cone centred on horizontal. Degrees
   // above AND below horizontal: 10 on the first sweep visit, +5 each visit after.
-  sweepFrom: 2,          // first visit with sweeps (the one after wave 10)
+  sweepFrom: 2,          // first visit with sweeps (the one after wave 15)
   sweepAngle: 10,
   sweepWiden: 5,
   sweepMax: 40,
@@ -183,6 +184,36 @@ export const VEHICLES = {
     ] },
   train: { locoHp: 20, moduleHp: 14, score: 3000, moduleScore: 500, modules: 3, interval: [3.8, 5.2], missileSpeed: 100, life: 38 },
   unlock: { truck: 2, tank: 4, train: 6 },  // first wave each type appears (guaranteed)
+};
+
+// Pizzaborg: takes every other boss slot (after waves 10, 20, 30...) with its own Mk
+// count. Its toppings fly off and attack until none are left; then it eats its cheese
+// (which armoured it until then), charges, and opens up with the sine wave blaster.
+export const PIZZABORG = {
+  r: 92,                 // pie radius
+  coreR: 27,             // metal core with the eye
+  baseHp: 520,
+  hpPerVisit: 0.7,       // +70% per Mk
+  bonus: 5000,           // x Mk, for the kill
+  toppings: [10, 14, 18, 22],   // aboard at the start, by Mk (last value repeats)
+  airborne: [5, 7, 9, 10],      // most in the air at once
+  launchEvery: [1.3, 1.1, 0.95, 0.8], // seconds between launches
+  knock: 22,             // damage to the pie that shakes a topping loose early
+  grace: 12,             // seconds it waits for the last toppings to be shot down
+  spin: 0.55,            // rad/s while it still has toppings
+  eatTime: 2.6,          // eating the cheese
+  charge: 1.8,           // first charge, then a shorter recharge between attacks
+  recharge: 1.2,
+  volleys: 3,            // per attack
+  volleyTime: 1.3,
+  volleyGap: 0.75,       // the next path is shown during the gap
+  rest: 2.2,
+  strands: [1, 2, 2, 3], // interleaved sine waves, by Mk
+  pulseEvery: 0.1,
+  pulseSpeed: 300,
+  amplitude: 95,
+  wavelength: 300,
+  drift: 1.2,            // rad/s the wave slides along its path
 };
 
 // Titan: a miniboss robot, a humanoid torso on tank treads. It shows up once in

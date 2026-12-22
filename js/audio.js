@@ -125,6 +125,20 @@ export class Sfx {
         this.tone('sine', 90, 22, 3, 0.45);
         this.tone('sawtooth', 60, 18, 2.2, 0.12, 0.1);
         break;
+      case 'slurp':
+        // Cheese being hoovered up: a wet, wobbling climb.
+        for (let i = 0; i < 9; i++) this.tone('sawtooth', 90 + i * 38, 150 + i * 60, 0.2, 0.05, i * 0.26);
+        this.noise(2.4, 0.12, 500, 2600);
+        break;
+      case 'cheeseShot':
+        if (this.throttle(name, 0.09)) {
+          this.tone('sawtooth', 880, 220, 0.12, 0.045);
+          this.tone('sine', 330, 90, 0.14, 0.07);
+        }
+        break;
+      case 'splat':
+        if (this.throttle(name, 0.06)) this.noise(0.14, 0.12, 1400, 180);
+        break;
       case 'beep':
         this.tone('square', 1180, 1180, 0.09, 0.05);
         break;

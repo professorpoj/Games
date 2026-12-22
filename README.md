@@ -35,9 +35,9 @@ To run it locally: `python3 -m http.server` in this folder, then open http://loc
 | Pause button | P / Esc | Pause |
 
 - **Dumb bomb:** it leaves the ship with **the ship's own velocity** at the moment you let go (move right while dropping and it carries forward; climb and it's tossed up first), then **only gravity** acts on it (700 units/s², no air resistance), so it flies a true parabola, nose following its flight path. Mass doesn't change how fast it falls, but it hits hard: it explodes on contact with the ground, a vehicle, an enemy ship or the mothership, and the **damage scales radially from the impact point**: **3x the pulse** at ground zero (42 to ships and vehicles, 60 to the mothership) falling linearly to nothing 160 units out, measured to each target's nearest edge. The blast also shoves enemy ships away and kicks vehicles up on their suspension. It never hurts you. Tuning is `BOMB` (and `PULSE`) in `js/config.js`.
-- **Ammo:** missiles reload on their own, but pulses and bombs don't: each needs its own pickup. P and B drop separately at the same rate (Bulwarks drop each 40% of the time, and every mothership retreat drops one of each). The HUD shows your stock next to your lives (pink P pips, then amber B pips), and the buttons dim when empty. After you lose a ship you respawn with at least 2 pulses and 3 bombs.
+- **Ammo:** missiles reload on their own, but pulses and bombs don't: each needs its own pickup. P and B drop separately at the same rate (Bulwarks drop each 40% of the time, and every beaten mothership or Pizzaborg drops one of each). The HUD shows your stock next to your lives (pink P pips, then amber B pips), and the buttons dim when empty. After you lose a ship you respawn with at least 2 pulses and 3 bombs.
 - **Shield sounds:** raising the shield plays a rising energy-bubble sound (pitched higher for the purple and gold shields). An **alarm bell** rings through the **last 3 seconds** before a raised shield runs out, and stops the moment it drops (nothing rings while it recharges). On the 3-second shield levels (1, 5 and 9) that means it rings from the moment you raise a full shield.
-- **NUKE** from the yellow-green **N** pickup: a defeated boss (the mothership driven off, or the Titan destroyed) drops one **1 time in 2**. You can carry one (another N is worth 5,000 points). **Hold NUKE** and it drops like the dumb bomb, then goes off on the ground in a blinding flash with a mushroom cloud. It **annihilates the whole wave you're in**: every enemy ship, ground vehicle and bullet, plus anything still to come in that wave, and **it always kills a boss**: the mothership is destroyed outright (no retreat) and the Titan is torn apart with no self-destruct. Nothing scores and nothing drops (they were annihilated), and there's no wave bonus; you just move on to the next wave, which comes at full strength as usual. **The price: every wingman and every upgrade you've gathered is gone**: weapon power back to 1, no overdrive or lasers, no homing missiles, shield back to level 1. Your lives, score, pulses and bombs are kept. If you nuke the wave before a mothership, the mothership still arrives afterwards. Tuning is `NUKE` in `js/config.js`.
+- **NUKE** from the yellow-green **N** pickup: a defeated boss (the mothership driven off, Pizzaborg sliced or the Titan destroyed) drops one **1 time in 2**. You can carry one (another N is worth 5,000 points). **Hold NUKE** and it drops like the dumb bomb, then goes off on the ground in a blinding flash with a mushroom cloud. It **annihilates the whole wave you're in**: every enemy ship, ground vehicle and bullet, plus anything still to come in that wave, and **it always kills a boss**: the mothership is destroyed outright (no retreat) and the Titan is torn apart with no self-destruct. Nothing scores and nothing drops (they were annihilated), and there's no wave bonus; you just move on to the next wave, which comes at full strength as usual. **The price: every wingman and every upgrade you've gathered is gone**: weapon power back to 1, no overdrive or lasers, no homing missiles, shield back to level 1. Your lives, score, pulses and bombs are kept. If you nuke the wave before a boss, the boss still arrives afterwards. Tuning is `NUKE` in `js/config.js`.
 - **Shield levels** from cyan **S** pickups. You start at level 1, and **you keep your shield level when you lose a ship**. Each S raises it one level; each tier has four levels lasting **3, 5, 8, then 10 s** on a full meter, and the next tier starts again at 3 s but stops more:
 
   | Levels | Bubble | Stops |
@@ -46,7 +46,7 @@ To run it locally: `python3 -m http.server` in this folder, then open http://loc
   | 5–8 (3 / 5 / 8 / 10 s) | **purple** | + bombs and blasts: truck mortars, tank shells, train missiles |
   | 9–12 (3 / 5 / 8 / 10 s) | **gold** | + **the mothership's big laser beam** (it protects your wingmen too) |
 
-  A cyan shield lets bombs straight through, so dodge the crosshairs until you reach purple. The shield button, its ring, the bubble and the HUD meter all take the tier's colour, and the HUD shows `S<level> <seconds>s`. S drops are rare (any enemy at 20% of its normal drop chance, Bulwarks 30%, and every mothership retreat drops one). At level 12 an S is worth 3,000 points. Tuning is `SHIELD` in `js/config.js`.
+  A cyan shield lets bombs straight through, so dodge the crosshairs until you reach purple. The shield button, its ring, the bubble and the HUD meter all take the tier's colour, and the HUD shows `S<level> <seconds>s`. S drops are rare (any enemy at 20% of its normal drop chance, Bulwarks 30%, and every beaten mothership or Pizzaborg drops one). At level 12 an S is worth 3,000 points. Tuning is `SHIELD` in `js/config.js`.
 - **Ship looks** (pause menu, **SHIP** button with a live preview): Original, WW1 biplane or X-fighter (four wings crossing in an X with a pointed fuselage). Wingmen match. Purely visual: the hitbox, speed, guns and upgrades are the same, and the choice is remembered.
 - **Joystick mode:** the stick appears wherever your left thumb lands and follows it if you drag past the edge, so changing direction is always instant. It has a small dead zone and a gentle response curve for fine adjustments.
 - **Touch-drag mode** (switch it in the menu): the ship moves 1:1 with your finger, like a trackpad. This is the most precise option.
@@ -63,7 +63,7 @@ To run it locally: `python3 -m http.server` in this folder, then open http://loc
   - **Red** (U #8–14): **1.5×**.
   - **Hot neon pink laser** (U #15–16, the 4th tier): the two inner straight chains become continuous lasers (at most **2 lasers**). Each ramps to full power in 0.15 s when you press FIRE and stays on while you hold it, steadily melting everything in its path (enemies, vehicles, the mothership, shootable missiles) at **2×** the chain's damage rate, with molten sparks and embers where it cuts.
   - That's the upgrade cap: after it, U is worth 1,000 points. The HUD pips show each chain's tier (blue / orange / red / pink).
-- **Homing missiles** from the **extremely rare orange H** pickup: **one H always drops each time you drive off the mothership**, and any other destroyed enemy, ground vehicle or train car has just a **0.1% chance** (1 in 1,000) to drop one. The first H adds the MISSILE button (above SHIELD) firing 1 missile per salvo; each further H adds one more, up to **5 per salvo**. Missiles launch in a fan, accelerate, and home in on the nearest enemies (air units, ground vehicles or the mothership), switching to a new target if theirs is destroyed. After 5, an H is worth 5,000 points. The HUD shows `H#`.
+- **Homing missiles** from the **extremely rare orange H** pickup: **one H always drops each time you beat the mothership or Pizzaborg**, and any other destroyed enemy, ground vehicle or train car has just a **0.1% chance** (1 in 1,000) to drop one. The first H adds the MISSILE button (above SHIELD) firing 1 missile per salvo; each further H adds one more, up to **5 per salvo**. Missiles launch in a fan, accelerate, and home in on the nearest enemies (air units, ground vehicles or the mothership), switching to a new target if theirs is destroyed. After 5, an H is worth 5,000 points. The HUD shows `H#`.
 - **Wingmen** from rare green **W** pickups (Bulwarks drop one half the time). There are two wingmen, top and bottom, and each has its own level:
   - Levels 1–3: 1, 2, then 3 beams, **green** at 0.5× damage
   - Level 4: all beams turn **blue** (0.8×, matching your ship's blue)
@@ -88,9 +88,9 @@ To run it locally: `python3 -m http.server` in this folder, then open http://loc
 | Seeker | cyan diamond with an eye | 5 | Aims a laser sight at you, locks on (turns red), then fires a 3-needle burst |
 | Bulwark | large purple octagon | 32 | Flagship: alternates 5-way spread volleys with homing missiles you can shoot down |
 
-### New enemies (one after each mothership battle)
+### New enemies (one after each boss battle)
 
-Each one debuts on the wave right after a mothership fight (the wave banner says **NEW ENEMY**) and flies in **its own swarm**: 1 ship on its debut wave, +1 ship every wave after (the same +1 per wave growth as every swarm, up to 40). They never spawn as Mk II. Each attack is built on real physics. Tuning lives at the top of `js/ordnance.js` and in `js/enemies.js`.
+Each one debuts on the wave right after a boss fight (the wave banner says **NEW ENEMY**) and flies in **its own swarm**: 1 ship on its debut wave, +1 ship every wave after (the same +1 per wave growth as every swarm, up to 40). They never spawn as Mk II. Each attack is built on real physics. Tuning lives at the top of `js/ordnance.js` and in `js/enemies.js`.
 
 | Type (debut) | Shape / color | HP | Attack |
 |---|---|---|---|
@@ -152,28 +152,47 @@ Ships, enemies, bullets and the HUD keep their colours. The decor themes live in
 
 ### Mothership (boss)
 
-After every 5th wave a warning sounds and the **mothership** moves in on the right side of the screen. Its main weapon is a **big laser**:
+Boss battles come after every 5th wave and **alternate between two bosses, each with its own Mk count**: the mothership after waves 5, 15, 25..., and **Pizzaborg** (below) after waves 10, 20, 30... For the mothership, a warning sounds and it moves in on the right side of the screen. Its main weapon is a **big laser**:
 
 1. **Heat-up:** the emitter on its nose glows from red to white, a dashed red line and a shaded danger band show exactly where the beam will go, and the ship slides up or down to line up with you.
 2. **Lock:** about half a second before firing, the aim freezes and the line flashes white and red. That's your cue to move out of the band.
 3. **Fire:** a thick beam crosses the whole screen for a second. **Only a gold shield (level 9+) stops it**; otherwise you have to dodge. It also destroys wingmen and kills you if you touch the hull.
 
-It also launches small swarms from its hangar. Shoot the hull enough (its meter is at the top of the screen) and it **retreats** for a big bonus and drops pickups. It isn't destroyed. It comes back after the next 5 waves with more hull and new abilities:
+It also launches small swarms from its hangar. Shoot the hull enough (its meter is at the top of the screen) and it **retreats** for a big bonus and drops pickups. It isn't destroyed. It comes back 10 waves later with more hull and new abilities:
 
 | Visit | Adds |
 |---|---|
 | Mk 1 (after wave 5) | Heat-up laser, hangar swarms of Stingers; **antenna control towers** on top and bottom |
-| Mk 2 (after wave 10) | **Gun turrets** on top and bottom firing aimed spreads; some laser shots **sweep a cone** of 10° above to 10° below horizontal; Darters join the swarms |
-| Mk 3 (after wave 15) | **Rocket launchers** on top and bottom, each rippling 3 straight rockets at you (they launch slow, then accelerate; they can be shot down); Whirlers and Seekers join the swarms |
+| Mk 2 (after wave 15) | **Gun turrets** on top and bottom firing aimed spreads; some laser shots **sweep a cone** of 10° above to 10° below horizontal; Darters join the swarms |
+| Mk 3 (after wave 25) | **Rocket launchers** on top and bottom, each rippling 3 straight rockets at you (they launch slow, then accelerate; they can be shot down); Whirlers and Seekers join the swarms |
 | Mk 4+ | **Homing missile launchers** on top and bottom; fires the laser twice in a row |
 
 **Destructible fittings:** the towers, turrets and launchers are separate targets mounted on the front-facing top and bottom of the hull. Each has its own health (a small bar shows once it's damaged; tougher every visit, like the hull) and is worth points when destroyed: tower 1,500, turret 1,000, rocket launcher 1,500, homing launcher 2,000. A destroyed turret or launcher stops firing, and wrecks keep smoking. Bolts, lasers, bombs, the pulse and wingman bombs all damage them, and they're solid: flying into one kills you. Destroying them doesn't drain the hull meter; you still have to shoot the hull to drive the ship off. Everything is repaired when it comes back. Tuning is `MOTHERSHIP.parts` in `js/config.js`.
 
 Its laser also charges faster on every visit, and the sweep cone widens by 5° each way per visit (15° on Mk 3, 20° on Mk 4, … up to 40°). Tuning is under `MOTHERSHIP` in `js/config.js`.
 
+### Pizzaborg (boss)
+
+A cyborg pizza built like a **downtown neon pizza sign**, with a flickering PIZZA sign on top and a red eye that follows you. The neon sputters more as it takes damage. It shows up after waves 10, 20, 30... and fights in this order:
+
+1. **Toppings:** they fling off the spinning pie and attack until none are left. The pie takes no damage yet; hitting it just shakes toppings loose sooner, and shooting a topping knocks that one off. **Pepperoni** throws itself on a curving frisbee path (the arc is shown first), **mushrooms** float and puff rings of spores, **olives** bounce around under gravity, **peppers** (Mk 2+) fire aimed bursts, and **anchovies** (Mk 3+) swim after you.
+2. **Eating its cheese:** once you've shot down the toppings (or after 12 s), it swallows its own cheese, which was its armour. From here on it can be hurt.
+3. **Charge:** a slice slides open, the core heats up and a dashed line shows the wave that's coming.
+4. **Sine wave blaster:** three volleys of glowing, see-through cheese chunks that ride a sine wave across the screen, with the next wave shown between volleys. Any shield stops them. Then it rests, recharges and fires again until it's beaten.
+
+Beat it and it falls apart into slices, with a 5,000 x Mk bonus and the same pickups as the mothership.
+
+| | Mk 1 | Mk 2 | Mk 3 | Mk 4+ |
+|---|---|---|---|---|
+| Toppings | 10 | 14 | 18 | 22 |
+| Waves at once | 1 | 2 | 2 | 3 |
+| Health | 520 | 884 | 1,248 | 1,612 (+364 each Mk) |
+
+From Mk 2 the waves also fling off small falling chunks. Tuning is `PIZZABORG` in `js/config.js`.
+
 ### Titan mech (miniboss)
 
-Once in **each stretch between two mothership battles**, on one of the middle waves (the 2nd to 4th wave after a mothership; waves 7–9, 12–14, and so on), a **Titan** rolls in from the right edge: a humanoid robot torso on a tank chassis. Each appearance comes in a new colour: **aqua green**, then **blue**, then **orange**, then **red** (its final, powered-up form, with spiked armour and a blazing core). Later appearances stay red. Every colour has tougher armour, faster aim and fire, and bigger bursts.
+Once in **each stretch between two boss battles**, on one of the middle waves (the 2nd to 4th wave after a boss; waves 7–9, 12–14, and so on), a **Titan** rolls in from the right edge: a humanoid robot torso on a tank chassis. Each appearance comes in a new colour: **aqua green**, then **blue**, then **orange**, then **red** (its final, powered-up form, with spiked armour and a blazing core). Later appearances stay red. Every colour has tougher armour, faster aim and fire, and bigger bursts.
 
 - **Physics:** the chassis rides the real terrain on spring/damper suspension with scrolling treads, holding its own station on the right of the screen. The torso sits on a sprung waist joint that sways back when the treads accelerate and rocks with every shot's recoil.
 - **Both hands are guns that aim in every direction.** Each arm is a two-bone chain (bicep and forearm) solved with inverse kinematics so the gun hand points along its aim, and the arms swing at a limited rate, so fast moves can outrun them. The left hand fires bursts of needles; the right fires plasma spreads that lead your movement. Each hand glows before it fires.
@@ -228,8 +247,11 @@ js/player.js          ship movement, weapons, placeholder ship drawing
 js/enemies.js         enemy stats, attacks, placeholder drawing, attack warnings
 js/swarm.js           flocking and formation steering, slot assignment
 js/formations.js      geometric formation shapes
-js/director.js        wave building, difficulty ramp, mothership visits
-js/mothership.js      the boss: laser, hangar swarms, abilities per visit
+js/director.js        wave building, difficulty ramp, boss schedule
+js/mothership.js      the mothership boss: laser, hangar swarms, abilities per visit
+js/pizzaborg.js       the Pizzaborg boss: fight phases, sine wave blaster, neon drawing
+js/toppings.js        its toppings as enemies, plus the neon tube drawing
+js/cheese.js          the blaster's sine wave rounds and falling chunks
 js/robot.js           the Titan miniboss: treaded robot, IK arms, dismemberment, self-destruct
 js/vehicles.js        ground vehicles: suspension physics, driving AI, placeholder art
 js/projectiles.js     mortar / tank shell / wave-missile ordnance, blasts and warning markers

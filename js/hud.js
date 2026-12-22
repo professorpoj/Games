@@ -113,16 +113,17 @@ export function drawHud(ctx, g) {
     shadowText(ctx, destruct ? `SELF-DESTRUCT ${Math.max(1, Math.ceil(rb.timer))}` : `TITAN MECH · ${ROBOT.names[rb.tier]}`, W / 2, by + 10, destruct ? '#ff6b7f' : rb.color);
   }
 
-  // Mothership hull meter.
+  // Boss meter (mothership or Pizzaborg).
   const ms = g.mothership;
   if (ms && ms.state !== 'retreat') {
+    const meter = ms.meter;
     const bw = Math.min(320, W * 0.32), bx0 = W / 2 - bw / 2, by = T + 38;
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.fillRect(bx0 - 2, by - 2, bw + 4, 10);
-    ctx.fillStyle = ms.flash > 0 ? '#ffffff' : '#b46bff';
-    ctx.fillRect(bx0, by, (bw * ms.hp) / ms.maxHp, 6);
+    ctx.fillStyle = ms.flash > 0 ? '#ffffff' : ms.barColor;
+    ctx.fillRect(bx0, by, bw * Math.max(0, meter.fill), 6);
     ctx.font = `800 10px ${SANS}`;
-    shadowText(ctx, `MOTHERSHIP MK ${ms.visit}`, W / 2, by + 10, '#d8c8ff');
+    shadowText(ctx, meter.label, W / 2, by + 10, ms.labelColor);
   }
 
   // Center banner.

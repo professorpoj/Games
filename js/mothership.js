@@ -3,9 +3,9 @@
 // widens every visit), 3 = rocket launchers, 4+ = double laser shots and homing
 // missile launchers. Towers, turrets and launchers are destructible fittings on
 // the top and bottom of the hull. Hull HP grows every visit.
-import { GROUND_H, MOTHERSHIP as M, PLAYER, WINGMAN, SWARM_GROWTH, SHIELD } from './config.js';
+import { GROUND_H, MOTHERSHIP as M, PLAYER, WINGMAN, SHIELD } from './config.js';
 import { shapesFor } from './formations.js';
-import { Swarm } from './swarm.js';
+import { Swarm, swarmSize } from './swarm.js';
 import { TAU, rand, choose, clamp, damp, segDist2, shuffle, angleDiff } from './utils.js';
 
 const HULL = [[-1, 0], [-0.55, -0.75], [0.3, -1], [1, -0.6], [1, 0.6], [0.3, 1], [-0.55, 0.75]];
@@ -326,9 +326,8 @@ export class Mothership {
     const pool = ['drone', 'drone', 'drone'];
     if (this.visit >= 2) pool.push('darter', 'darter');
     if (this.visit >= 3) pool.push('spinner', 'sniper');
-    // Hangar swarms grow with the wave count too (+1 ship per wave).
-    const extra = Math.max(0, g.director.wave - 1) * SWARM_GROWTH.perWave;
-    const n = Math.min(5 + Math.floor(Math.random() * 3) + extra, SWARM_GROWTH.maxSize);
+    // Hangar swarms grow with the wave count too.
+    const n = swarmSize(5 + Math.floor(Math.random() * 3), g.director.wave);
     const members = Array.from({ length: n }, () => choose(pool));
     const origin = { x: this.x - M.rx * 0.2, y: this.y + M.ry * 0.55 };
     g.swarms.push(new Swarm(g, {

@@ -1,6 +1,6 @@
 // Wave director: builds each wave from a threat budget, unlocking tougher
 // enemy types and mixed swarms as waves progress.
-import { Swarm } from './swarm.js';
+import { Swarm, swarmSize } from './swarm.js';
 import { shapesFor } from './formations.js';
 import { ENEMY_TYPES } from './enemies.js';
 import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME } from './config.js';
@@ -94,7 +94,7 @@ export class Director {
     for (let i = 0; i < nSwarms; i++) {
       let tpl = weightedPick(available, (t) => t.weight);
       if (i === 0 && w % 5 === 0) tpl = TEMPLATES.find((t) => t.fortress);
-      // Composition is rolled from a wave-1 budget; size then grows +1 ship per wave (makeSpec).
+      // Composition is rolled from a fixed budget; the wave then sets the size (makeSpec).
       const budget = 9.4 * rand(0.85, 1.15);
       const delay = i === 0 ? 0 : Math.max(2.5, rand(3.5, 6.5) - Math.min(w * 0.15, 1.5));
       this.queue.push({ delay, spec: this.makeSpec(tpl.make(budget, w)) });
@@ -189,11 +189,10 @@ export class Director {
 
   makeSpec(t) {
     const { H } = this.game;
-    // Each wave adds one more ship to every swarm, drawn from the swarm's own types.
-    const base = t.members.slice();
-    const extra = Math.max(0, this.wave - 1) * SWARM_GROWTH.perWave;
-    for (let i = 0; i < extra && t.members.length < SWARM_GROWTH.maxSize; i++) t.members.push(choose(base));
-    const n = t.members.length;
+    // Trim or top up to this wave's size, drawing extra ships from the swarm's own types.
+    const base = t.members.slice(), n = swarmSize(base.length, this.wave);
+    t.members.length = Math.min(base.length, n);
+    while (t.members.length < n) t.members.push(choose(base));
     const shapes = shuffle(shapesFor(n)).slice(0, randInt(4, 6));
     const path = choose(t.paths);
     return {

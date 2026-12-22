@@ -227,7 +227,7 @@ export const PIZZABORG = {
 // a regular boss is beaten. Its Mk follows how far you've got, not how often you've met it.
 export const SUPREME = {
   ...BLASTER,
-  bonusChance: 1 / 3,    // after each boss battle...
+  bonusChance: 1 / 2,    // after each boss battle...
   bonusFrom: 2,          // ...from this one on (never after the very first)
   r: 92,                 // pie radius
   coreR: 27,             // metal core with the eye
@@ -293,8 +293,9 @@ export const CONTROLS = {
   dragSensitivity: 1.3,  // touch-drag mode: ship units moved per finger unit
 };
 
-// Every swarm gets this many extra ships per wave beyond wave 1 (wave 10 = +9).
-export const SWARM_GROWTH = { perWave: 1, maxSize: 40 };
+// Swarm size: every swarm starts `startCut` ships below its rolled size at wave 1 and
+// gains `perWave` ships each wave after that (wave 10 = 9 more than wave 1).
+export const SWARM_GROWTH = { startCut: 2, perWave: 1, maxSize: 40 };
 
 // Bullet density control: as enemy bullets pile up on screen, every enemy, vehicle
 // and the mothership holds its fire, so there's always a way through. Fire runs at

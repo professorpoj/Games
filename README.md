@@ -197,7 +197,7 @@ From Mk 2 the waves also fling off small falling chunks. Tuning is `PIZZABORG` i
 
 ### Pizzaborg Supreme (random bonus boss)
 
-The **whole pie**, with a flickering neon PIZZA sign on top. Each time you beat a boss, from the second boss on, there's a **1 in 3 chance** it rolls in for a bonus fight before the next wave. It has the same Mk as the boss you just beat, doesn't use up a boss slot, and never comes twice in a row. It pays its own 5,000 x Mk bonus and a second set of boss pickups.
+The **whole pie**, with a flickering neon PIZZA sign on top. Each time you beat a boss, from the second boss on, there's a **1 in 2 chance** it rolls in for a bonus fight before the next wave. It has the same Mk as the boss you just beat, doesn't use up a boss slot, and never comes twice in a row. It pays its own 5,000 x Mk bonus and a second set of boss pickups.
 
 It fights in the same order as the slice, but it flings its toppings off its spinning rim as they are: **pepperoni** throws itself on a curving frisbee path (the arc is shown first), **mushrooms** float and puff rings of spores, **olives** bounce around under gravity, **peppers** (Mk 2+) fire aimed bursts, and **anchovies** (Mk 3+) swim after you. Then a slice slides back and it fires the sine wave blaster from its core. Beaten, it falls apart into slices.
 
@@ -251,7 +251,7 @@ Each swarm follows a moving anchor point. It either flies straight across the sc
 
 When a ship is destroyed, the formation re-forms around the survivors. Bulwarks lead from behind their escorts.
 
-**Every swarm grows by one ship per wave** (wave 10 swarms have 9 more ships than wave 1, up to 40 per swarm), including the mothership's hangar swarms. New enemy types unlock as waves go up. Every 5th wave brings a flagship. Fire rate, bullet speed and enemy HP increase over time. **Bullet density is capped so there's always a way through:** once enemy bullets start piling up on screen (bullets within 160 units of your ship count triple), every enemy, vehicle and the mothership slows its fire, and no new attacks start until it thins out. Mk II specials respect it too: a swarm's coordinated special order includes at most 6 Mk II ships (fewer when the screen is busy), Darter mine trails are spaced so you can slip through, and Whirler spirals cut short when it's crowded. Tuning is `BULLET_DENSITY` in `js/config.js`.
+**Every swarm grows by one ship per wave** (wave 1 swarms have 6 to 9 ships, wave 10 swarms have 9 more, up to 40 per swarm), including the mothership's hangar swarms. Tuning is `SWARM_GROWTH` in `js/config.js`: `startCut` shrinks every swarm from wave 1 on. New enemy types unlock as waves go up. Every 5th wave brings a flagship. Fire rate, bullet speed and enemy HP increase over time. **Bullet density is capped so there's always a way through:** once enemy bullets start piling up on screen (bullets within 160 units of your ship count triple), every enemy, vehicle and the mothership slows its fire, and no new attacks start until it thins out. Mk II specials respect it too: a swarm's coordinated special order includes at most 6 Mk II ships (fewer when the screen is busy), Darter mine trails are spaced so you can slip through, and Whirler spirals cut short when it's crowded. Tuning is `BULLET_DENSITY` in `js/config.js`.
 
 ## Code layout
 

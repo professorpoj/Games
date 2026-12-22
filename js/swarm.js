@@ -3,12 +3,16 @@
 // steering into geometric formation slots, giving a bird-flock feel.
 import { buildFormation, SHAPES, shapesFor } from './formations.js';
 import { Enemy, ENEMY_TYPES } from './enemies.js';
-import { GROUND_H } from './config.js';
+import { GROUND_H, SWARM_GROWTH } from './config.js';
 import { TAU, rand, choose, clamp, damp, angleDiff } from './utils.js';
 
 const SLOT_GAIN = 4.2;   // position error -> desired velocity
 const STEER_GAIN = 7;    // velocity error -> acceleration (with per-type accel cap)
 const SPECIAL_ORDER_MAX = 6; // most Mk II ships one coordinated special order can include
+
+/** How many ships a swarm rolled at `rolled` flies with on this wave. */
+export const swarmSize = (rolled, wave) =>
+  clamp(rolled - SWARM_GROWTH.startCut + Math.max(0, wave - 1) * SWARM_GROWTH.perWave, 1, SWARM_GROWTH.maxSize);
 
 export class Swarm {
   constructor(game, spec) {

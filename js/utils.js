@@ -27,6 +27,17 @@ export function segDist2(px, py, ax, ay, bx, by) {
   return cx * cx + cy * cy;
 }
 
+/** Is (px,py) inside the polygon scaled by `scale`, or within r of its outline? */
+export function nearPoly(verts, px, py, r, scale = 1) {
+  let inside = false;
+  for (let i = 0, j = verts.length - 1; i < verts.length; j = i++) {
+    const ax = verts[i][0] * scale, ay = verts[i][1] * scale, bx = verts[j][0] * scale, by = verts[j][1] * scale;
+    if (segDist2(px, py, ax, ay, bx, by) < r * r) return true;
+    if (ay > py !== by > py && px < ((bx - ax) * (py - ay)) / (by - ay) + ax) inside = !inside;
+  }
+  return inside;
+}
+
 export function mulberry32(seed) {
   let a = seed >>> 0;
   return () => {

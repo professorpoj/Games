@@ -86,6 +86,11 @@ export class Mothership {
     this.done = true;
   }
 
+  /** Where homing missiles aim. */
+  get target() {
+    return { x: this.x - this.rx * 0.5, y: this.y };
+  }
+
   /** What the HUD bar shows. */
   get meter() {
     return { fill: this.hp / this.maxHp, label: `MOTHERSHIP MK ${this.visit}` };

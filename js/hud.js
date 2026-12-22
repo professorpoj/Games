@@ -113,7 +113,7 @@ export function drawHud(ctx, g) {
     shadowText(ctx, destruct ? `SELF-DESTRUCT ${Math.max(1, Math.ceil(rb.timer))}` : `TITAN MECH · ${ROBOT.names[rb.tier]}`, W / 2, by + 10, destruct ? '#ff6b7f' : rb.color);
   }
 
-  // Boss meter (mothership or Pizzaborg).
+  // Boss meter (the mothership or a pizza boss).
   const ms = g.mothership;
   if (ms && ms.state !== 'retreat') {
     const meter = ms.meter;

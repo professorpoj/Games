@@ -144,7 +144,7 @@ export function updateEnemy(e, dt, g) {
   let face = Math.hypot(e.vx, e.vy) > 70 ? Math.atan2(e.vy, e.vx) : Math.PI;
   let turnRate = 8;
 
-  // Types defined elsewhere (Pizzaborg's toppings) bring their own behaviour.
+  // Types defined elsewhere (the pizza bosses' toppings) bring their own behaviour.
   if (def.update) {
     def.update(e, dt, g);
     return;

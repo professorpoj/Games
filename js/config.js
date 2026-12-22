@@ -186,21 +186,8 @@ export const VEHICLES = {
   unlock: { truck: 2, tank: 4, train: 6 },  // first wave each type appears (guaranteed)
 };
 
-// Pizzaborg: takes every other boss slot (after waves 10, 20, 30...) with its own Mk
-// count. Its toppings fly off and attack until none are left; then it eats its cheese
-// (which armoured it until then), charges, and opens up with the sine wave blaster.
-export const PIZZABORG = {
-  r: 92,                 // pie radius
-  coreR: 27,             // metal core with the eye
-  baseHp: 520,
-  hpPerVisit: 0.7,       // +70% per Mk
-  bonus: 5000,           // x Mk, for the kill
-  toppings: [10, 14, 18, 22],   // aboard at the start, by Mk (last value repeats)
-  airborne: [5, 7, 9, 10],      // most in the air at once
-  launchEvery: [1.3, 1.1, 0.95, 0.8], // seconds between launches
-  knock: 22,             // damage to the pie that shakes a topping loose early
-  grace: 12,             // seconds it waits for the last toppings to be shot down
-  spin: 0.55,            // rad/s while it still has toppings
+// The sine wave blaster, shared by both pizza bosses.
+const BLASTER = {
   eatTime: 2.6,          // eating the cheese
   charge: 1.8,           // first charge, then a shorter recharge between attacks
   recharge: 1.2,
@@ -208,12 +195,53 @@ export const PIZZABORG = {
   volleyTime: 1.3,
   volleyGap: 0.75,       // the next path is shown during the gap
   rest: 2.2,
-  strands: [1, 2, 2, 3], // interleaved sine waves, by Mk
   pulseEvery: 0.1,
   pulseSpeed: 300,
   amplitude: 95,
   wavelength: 300,
   drift: 1.2,            // rad/s the wave slides along its path
+};
+
+// Pizzaborg: a single neon slice, point first. It takes every other boss slot (after
+// waves 10, 20, 30...) with its own Mk count. Its toppings detach and attack as ships
+// until none are left; then it eats its cheese (which armoured it until then),
+// charges, and fires the sine wave blaster from its tip. Lists are by Mk; the last
+// value repeats.
+export const PIZZABORG = {
+  ...BLASTER,
+  baseHp: 420,
+  hpPerVisit: 0.7,       // +70% per Mk
+  bonus: 5000,           // x Mk, for the kill
+  toppings: [6, 8, 10, 11],
+  airborne: [4, 5, 6, 7],           // most in the air at once
+  launchEvery: [1.5, 1.3, 1.1, 1],  // seconds between take-offs
+  liftTime: 0.5,         // seconds a topping powers up before it lifts off
+  knock: 22,             // damage to the slice that shakes a topping loose early
+  grace: 12,             // seconds it waits for the last toppings to be shot down
+  aimRate: 0.9,          // rad/s it swings its point toward you
+  aimMax: 0.7,           // furthest it tilts from level
+  strands: [1, 1, 2, 2], // interleaved sine waves
+};
+
+// Pizzaborg Supreme: the whole pie. A random bonus boss that can roll in right after
+// a regular boss is beaten. Its Mk follows how far you've got, not how often you've met it.
+export const SUPREME = {
+  ...BLASTER,
+  bonusChance: 1 / 3,    // after each boss battle...
+  bonusFrom: 2,          // ...from this one on (never after the very first)
+  r: 92,                 // pie radius
+  coreR: 27,             // metal core with the eye
+  baseHp: 520,
+  hpPerVisit: 0.7,
+  bonus: 5000,
+  toppings: [10, 14, 18, 22],
+  airborne: [5, 7, 9, 10],
+  launchEvery: [1.3, 1.1, 0.95, 0.8],
+  knock: 22,
+  grace: 12,
+  spin: 0.55,            // rad/s while it still has toppings
+  aimMax: 0.35,
+  strands: [1, 2, 2, 3],
 };
 
 // Titan: a miniboss robot, a humanoid torso on tank treads. It shows up once in

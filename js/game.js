@@ -11,6 +11,7 @@ import { Sprites } from './sprites.js';
 import { Director } from './director.js';
 import { Mothership } from './mothership.js';
 import { Pizzaborg } from './pizzaborg.js';
+import { Supreme } from './supreme.js';
 import { makeVehicle } from './vehicles.js';
 import { Robot } from './robot.js';
 import { HEAVY, updateHeavy, drawHeavy, drawHeavyWarnings, fizzle, blast } from './projectiles.js';
@@ -281,6 +282,13 @@ export class Game {
   startPizzaborg(visit) {
     this.mothership = new Pizzaborg(this, visit);
     this.showBanner('WARNING', visit === 1 ? 'PIZZABORG HAS BEEN DELIVERED' : `PIZZABORG REHEATED · MK ${visit}`);
+    this.sfx.play('alarm');
+  }
+
+  /** The whole pie: a random bonus boss right behind a regular one (see Director). */
+  startSupreme(visit) {
+    this.mothership = new Supreme(this, visit);
+    this.showBanner('BONUS BOSS', `PIZZABORG SUPREME · MK ${visit}`);
     this.sfx.play('alarm');
   }
 
@@ -697,7 +705,7 @@ export class Game {
       for (const part of v.parts) if (part.alive && part.ch.x > 0 && part.ch.x < this.W) add({ type: 'v', ref: part, v }, part.ch.x, part.ch.y);
     }
     const ms = this.mothership;
-    if (ms && ms.state === 'fight') add({ type: 'm', ref: ms }, ms.x - ms.rx * 0.5, ms.y);
+    if (ms && ms.state === 'fight') add({ type: 'm', ref: ms }, ms.target.x, ms.target.y);
     return list.sort((a, b) => a.d - b.d);
   }
 
@@ -706,7 +714,7 @@ export class Game {
     if (t.type === 'e') return t.ref.dead ? null : t.ref;
     if (t.type === 'v') return t.v.dead || t.v.dying || !t.ref.alive ? null : { x: t.ref.ch.x, y: t.ref.ch.y - t.ref.top / 2 };
     const ms = t.ref;
-    return ms === this.mothership && ms.state === 'fight' ? { x: ms.x - ms.rx * 0.5, y: ms.y } : null;
+    return ms === this.mothership && ms.state === 'fight' ? ms.target : null;
   }
 
   /** A fanned salvo; each missile takes one of the nearest targets. */

@@ -3,7 +3,7 @@
 import { Swarm } from './swarm.js';
 import { shapesFor } from './formations.js';
 import { ENEMY_TYPES } from './enemies.js';
-import { GROUND_H, VEHICLES, SWARM_GROWTH } from './config.js';
+import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME } from './config.js';
 import { rand, randInt, choose, clamp, weightedPick, shuffle } from './utils.js';
 
 const fill = (type, budget, min, max) =>
@@ -48,15 +48,18 @@ export class Director {
   reset(demo) {
     this.demo = demo;
     this.wave = 0;
-    this.visits = 0;
+    this.visits = 0;         // regular bosses met so far
+    this.bonusBoss = false;  // the boss due (or here) is the random bonus one
     this.robotGap = -1;
     this.robotWave = -1;
     this.queue = [];
     this.phase = 'break';
     this.timer = demo ? 0.3 : 1.6;
     this.game.bg?.setStage(0, false);
-    // ?wave=N in the URL starts a real game at wave N (handy for testing).
-    const start = parseInt(new URLSearchParams(location.search).get('wave'), 10);
+    // For testing: ?wave=N in the URL starts a real game at wave N, and ?bonus brings
+    // the bonus boss after every boss.
+    const params = new URLSearchParams(location.search), start = parseInt(params.get('wave'), 10);
+    this.alwaysBonus = params.has('bonus');
     if (!demo && start > 1) {
       this.wave = start - 1;
       this.visits = Math.floor((start - 1) / 5);
@@ -135,8 +138,9 @@ export class Director {
     };
   }
 
-  /** Name of the boss in the next slot (see Game.startBoss). */
+  /** Name of the boss that's due (see Game.startBoss). */
   get nextBoss() {
+    if (this.bonusBoss) return 'PIZZABORG SUPREME';
     return (this.visits + 1) % 2 ? 'MOTHERSHIP' : 'PIZZABORG';
   }
 
@@ -145,7 +149,8 @@ export class Director {
     this.queue = [];
     if (this.phase === 'boss' || this.phase === 'bossWarn') {
       // The boss is destroyed (or never makes it in): on to the next wave.
-      if (this.phase === 'bossWarn') this.visits++;
+      if (this.phase === 'bossWarn' && !this.bonusBoss) this.visits++;
+      this.bonusBoss = false;
       this.phase = 'break';
       this.timer = 4;
     } else if (this.phase === 'active') {
@@ -214,14 +219,18 @@ export class Director {
       this.timer -= dt;
       if (this.timer <= 0) {
         this.phase = 'boss';
-        g.startBoss(++this.visits);
+        // The bonus boss is the same Mk as the boss it follows.
+        if (this.bonusBoss) g.startSupreme(Math.ceil(this.visits / 2));
+        else g.startBoss(++this.visits);
       }
       return;
     }
     if (this.phase === 'boss') {
-      // Next wave starts once the boss has been beaten.
+      // Next wave starts once the boss has been beaten, unless a bonus boss turns up first.
       if (!g.mothership) {
-        this.phase = 'break';
+        const roll = this.alwaysBonus || (this.visits >= SUPREME.bonusFrom && Math.random() < SUPREME.bonusChance);
+        this.bonusBoss = !this.bonusBoss && roll;
+        this.phase = this.bonusBoss ? 'bossWarn' : 'break';
         this.timer = 3;
       }
       return;

@@ -293,6 +293,33 @@ export const CONTROLS = {
   dragSensitivity: 1.3,  // touch-drag mode: ship units moved per finger unit
 };
 
+// Hover tanks: three species in five strength tiers (lists run aqua, green, orange, red, gold).
+export const HOVER = {
+  colors: ['#2ee6d0', '#4be04b', '#ff9a2e', '#ff3b3b', '#ffd23f'],
+  // First wave of each species (guaranteed). A stronger tier arrives every `tierEvery`
+  // waves after that, also guaranteed; other waves roll `chance` per species.
+  debut: { hammerhead: 3, quaker: 7, shredder: 9 },
+  tierEvery: 5,
+  chance: 0.45,
+  most: [[1, 1], [10, 2], [20, 3]], // [from wave, most hover tanks in a wave]
+  replaces: 4,           // ordinary ships each one takes the place of, +1 per tier
+  r: 30,                 // size with armour on
+  coreSize: 0.6,         // size of the bare core
+  armourShare: 0.4,      // the armour comes off once this much of its HP is gone
+  coreMass: 0.5,         // mass without the armour (same thrust, so it moves quicker)
+  coreSpeed: 1.35,
+  thrust: 230,
+  life: 40,              // seconds before it pulls out
+  maxArea: 2,            // most shock wave / spinning laser attacks at once
+  hpMul: [1, 1.5, 2.1, 2.8, 3.6],
+  score: 800,            // x (tier + 1)
+  drop: [0.3, 0.35, 0.4, 0.45, 0.5],
+  hammerhead: { hp: 24, move: 120, every: [2.6, 2.2, 1.9, 1.6, 1.3], charge: 0.5, lock: 0.12, turn: [1.6, 1.9, 2.2, 2.6, 3], speed: [340, 370, 400, 430, 460], recoil: 110 },
+  // `reach` is the safe distance, `waves` how many it sends, `gap` seconds apart.
+  quaker: { hp: 30, move: 110, every: [4, 3.7, 3.4, 3.1, 2.8], charge: 1.1, reach: [125, 140, 155, 170, 185], waves: [1, 1, 2, 2, 3], gap: 0.6, speed: 230, width: 7 },
+  shredder: { hp: 28, move: 105, every: [4, 3.8, 3.6, 3.4, 3.2], charge: 1.3, reach: [115, 128, 141, 154, 167], beams: [2, 3, 3, 4, 5], live: [3, 3.3, 3.6, 3.9, 4.2], spin: [1.3, 1.4, 1.6, 1.7, 1.8], spool: 1.6, width: 6 },
+};
+
 // Swarm size: every swarm starts `startCut` ships below its rolled size at wave 1 and
 // gains `perWave` ships each wave after that (wave 10 = 9 more than wave 1).
 export const SWARM_GROWTH = { startCut: 2, perWave: 1, maxSize: 40 };

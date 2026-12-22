@@ -430,6 +430,7 @@ export function onEnemyDeath(e, g) {
   const m = maceHead(e);
   if (m) slingMace(g, m.x, m.y, (m.x - m.ox) * SIM_HZ, (m.y - m.oy) * SIM_HZ);
   e.chain = null;
+  e.def.onDeath?.(e, g);
 }
 
 // ---------------------------------------------------------------- deflector mirror

@@ -3,7 +3,7 @@
 import { Swarm, swarmSize } from './swarm.js';
 import { shapesFor } from './formations.js';
 import { ENEMY_TYPES } from './enemies.js';
-import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME } from './config.js';
+import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME, HOVER } from './config.js';
 import { rand, randInt, choose, clamp, weightedPick, shuffle } from './utils.js';
 
 const fill = (type, budget, min, max) =>
@@ -119,6 +119,7 @@ export class Director {
     if (!this.demo && w === this.robotWave) {
       this.queue.splice(Math.min(1, this.queue.length), 0, { delay: 4, robot: Math.min(gap - 1, 3) });
     } else this.addGroundUnits(w);
+    debut = this.addHoverTanks(w) || debut;
     this.phase = 'active';
     const sub = debut ? `NEW ENEMY: ${debut.toUpperCase()}` : w % 5 === 0 ? 'FLAGSHIP INBOUND' : '';
     if (!this.demo) this.game.showBanner(`WAVE ${w}`, sub);
@@ -187,6 +188,33 @@ export class Director {
     }
   }
 
+  /**
+   * Hover tanks: each species' debut and every new tier are guaranteed, other waves roll
+   * for them (except Titan waves, which are busy enough). Each one replaces some of the wave's ordinary ships rather than piling on.
+   * Returns the name of a species making its debut.
+   */
+  addHoverTanks(w) {
+    const must = [], picks = [], titan = this.queue.some((q) => q.robot !== undefined);
+    let debut = '';
+    for (const [species, from] of Object.entries(HOVER.debut)) {
+      if (w < from) continue;
+      const top = Math.min(Math.floor((w - from) / HOVER.tierEvery), HOVER.colors.length - 1);
+      const fresh = w === from + top * HOVER.tierEvery;
+      if (w === from) debut = ENEMY_TYPES[`${species}0`].name;
+      if (fresh) must.push({ species, tier: top });
+      else if (!titan && Math.random() < HOVER.chance) picks.push({ species, tier: Math.max(0, top - (Math.random() < 0.35 ? 1 : 0)) });
+    }
+    const most = HOVER.most.filter(([from]) => w >= from).pop()[1];
+    for (const hover of must.concat(shuffle(picks)).slice(0, most)) {
+      for (let i = 0; i < HOVER.replaces + hover.tier; i++) {
+        const big = this.queue.reduce((a, q) => (q.spec && q.spec.members.length > (a ? a.members.length : 3) ? q.spec : a), null);
+        big?.members.pop();
+      }
+      this.queue.splice(randInt(1, this.queue.length), 0, { delay: rand(2.5, 5), hover });
+    }
+    return debut;
+  }
+
   makeSpec(t) {
     const { H } = this.game;
     // Trim or top up to this wave's size, drawing extra ships from the swarm's own types.
@@ -251,6 +279,7 @@ export class Director {
       if (next.delay <= 0) {
         this.queue.shift();
         if (next.ground) g.spawnVehicle(next.ground);
+        else if (next.hover) g.spawnHoverTank(next.hover.species, next.hover.tier);
         else if ('robot' in next) g.spawnRobot(next.robot);
         else g.swarms.push(new Swarm(g, next.spec));
       }

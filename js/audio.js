@@ -153,6 +153,20 @@ export class Sfx {
       case 'charge':
         if (this.throttle(name, 0.15)) this.tone('sawtooth', 180, 720, 0.45, 0.02);
         break;
+      case 'blaster':
+        if (this.throttle(name, 0.05)) {
+          this.tone('sawtooth', 900, 140, 0.16, 0.05);
+          this.tone('square', 220, 60, 0.12, 0.04);
+        }
+        break;
+      case 'shockwave':
+        this.tone('sine', 130, 28, 0.55, 0.26);
+        this.noise(0.45, 0.14, 900, 80);
+        break;
+      case 'armourBreak':
+        this.noise(0.4, 0.22, 5000, 300);
+        for (const [f, d] of [[1250, 0], [840, 0.05], [1530, 0.11]]) this.tone('triangle', f, f * 0.6, 0.22, 0.07, d);
+        break;
       case 'snipe':
         if (this.throttle(name, 0.05)) this.tone('square', 1800, 500, 0.06, 0.035);
         break;

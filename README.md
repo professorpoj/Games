@@ -114,6 +114,24 @@ A **purple or gold** shield stops all of this ordnance (shells fizzle on the bub
 
 **Testing tip:** add `?wave=N` to the URL to start a game at wave N, for example `.../Games/?wave=6` to meet the train right away. Add `?bonus` to make the bonus boss follow every boss, for example `.../Games/?wave=10&bonus`.
 
+### Hover tanks
+
+Armoured gun platforms riding on repulsors, in three species. Each comes in five strength tiers, shown by colour: **aqua, green, orange, red, gold**. Higher tiers have more HP and attack harder and more often; orange adds ram spikes and gold adds horns.
+
+| Species | From wave | Attack | How to dodge |
+|---|---|---|---|
+| **Hammerhead** | 3 | Turns its cannon on you at a limited rate, glows, locks, then fires one laser blaster pulse. The recoil shoves it back. | Move once the gun glows: the aim locks just before the shot. |
+| **Quaker** | 7 | Parks, charges and sends out expanding shock waves (1 at aqua, up to 3 at gold). | Get outside the dashed circle: waves die out there. |
+| **Shredder** | 9 | Winds up a rotor of thin warning beams, then they become 2–5 spinning lasers for 3–4 seconds. | Stay outside the dashed circle, or fly between the beams. |
+
+- **Armour:** cracks glow as it wears down. Once **40% of the tank's HP** is gone, the plates blow off, tumble, bounce on the terrain and settle. What's left is a bare core **60% of the size**. It keeps attacking, and with half the mass on the same thrusters it's about a quarter faster.
+- **Movement:** they pick their own places to park, clear of you and each other, and never chase your X position. Left alone, one pulls out after about 40 seconds.
+- **Shields:** any shield stops all three attacks, but a shock wave still shoves the shielded ship outward. Without a shield, all three hit wingmen too.
+- **Fairness:** at most two area attacks (shock waves or spinning lasers) run at once.
+- **In waves:** each species' first wave is guaranteed, and so is its next tier every 5 waves after that. Other waves have a 45% chance per species, apart from Titan waves. The most in one wave is 1, then 2 from wave 10 and 3 from wave 20. Each hover tank **replaces 4 ordinary ships, plus 1 per tier**, so waves don't get more crowded.
+
+Every weapon works on them. Tuning is `HOVER` in `js/config.js`.
+
 ### Planets in the sky
 
 The sky has a slow celestial cycle, drawn behind the mountain silhouettes so the planets set and rise behind them:
@@ -274,6 +292,8 @@ js/supreme.js         the whole pie, the random bonus boss
 js/toppings.js        their toppings as enemies: attack ships, and the pie's flung toppings
 js/neon.js            neon tubes and the topping artwork
 js/cheese.js          the blaster's sine wave rounds and falling chunks
+js/hovertanks.js      hover tanks: three species, five tiers, armour that blows off
+js/debris.js          broken-off pieces that fall, bounce and settle (Titan parts, hover tank armour)
 js/robot.js           the Titan miniboss: treaded robot, IK arms, dismemberment, self-destruct
 js/vehicles.js        ground vehicles: suspension physics, driving AI, placeholder art
 js/projectiles.js     mortar / tank shell / wave-missile ordnance, blasts and warning markers

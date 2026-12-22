@@ -11,6 +11,7 @@ import { SCROLL_SPEED, ROBOT as R } from './config.js';
 import { TAU, rand, clamp, lerp, angleDiff, segDist2, hexToRgba } from './utils.js';
 import { Chassis, Vehicle, bodyPoly, wheel } from './vehicles.js';
 import { blast } from './projectiles.js';
+import { updateDebris } from './debris.js';
 
 const L1 = 30;                 // bicep length
 const L2 = 28;                 // forearm length
@@ -20,7 +21,6 @@ const SHOULDER_X = 34;         // torso-local shoulder position (x right, y down
 const SHOULDER_Y = -50;
 const WAIST_Y = -30;           // chassis-local height of the waist joint
 const PIECES = ['hand', 'forearm', 'bicep']; // knocked off in this order
-const DEBRIS_GRAVITY = 900;
 const DRIVE = { kp: 1.6, ka: 2.2, accel: 220, brake: 320, maxFwd: 180, maxBack: 180 };
 const DRIVE_FAST = { kp: 3, ka: 3, accel: 420, brake: 520, maxFwd: 320, maxBack: 320 };
 const METAL = '#3b4152';
@@ -306,7 +306,7 @@ export class Robot extends Vehicle {
     const g = this.game, p = g.player;
     this.updateCommon(dt);
     this.t += dt;
-    this.updateDebris(dt);
+    this.debris = updateDebris(this.game, this.debris, dt);
     if (this.phase === 'dying') {
       if ((this.timer -= dt) <= 0) this.dead = true;
       return;
@@ -451,58 +451,6 @@ export class Robot extends Vehicle {
     if (Math.random() < 0.5) g.particles.add('spark', c.x + rand(-20, 20), c.y + rand(-20, 20), rand(-120, 120), rand(-220, -40), rand(0.2, 0.5), 2, Math.random() < 0.5 ? '#ffd27a' : this.color);
     if (Math.random() < 0.25) g.particles.smoke(c.x + rand(-15, 15), c.y - 10, rand(-20, 20), rand(-70, -30), rand(4, 7), rand(0.6, 1), '#3a3550');
     if (this.timer <= 0) this.explode(pose);
-  }
-
-  /** Knocked-off pieces: rigid bodies under gravity that bounce, tip flat and settle. */
-  updateDebris(dt) {
-    const g = this.game;
-    for (const d of this.debris) {
-      d.t += dt;
-      if (d.rest) {
-        d.x -= SCROLL_SPEED * dt; // lying still on the ground as it scrolls past
-        d.y = g.bg.groundY(d.x, g.scroll) - this.reach(d);
-        continue;
-      }
-      d.vy += DEBRIS_GRAVITY * dt;
-      d.x += d.vx * dt;
-      d.y += d.vy * dt;
-      d.a += d.av * dt;
-      const gy = g.bg.groundY(d.x, g.scroll), h = this.reach(d);
-      if (d.y + h < gy) continue;
-      d.y = gy - h;
-      let rel = d.vx + SCROLL_SPEED; // speed over the ground, which slides left at the scroll speed
-      if (d.vy > 60) {
-        // Impact: bounce with some energy lost, scrub speed against the ground.
-        d.vy = -d.vy * (d.shape === 'ball' ? 0.45 : 0.3);
-        rel *= d.shape === 'ball' ? 0.85 : 0.5;
-        if (d.shape === 'rod') d.av = d.av * 0.45 + (Math.round(d.a / Math.PI) * Math.PI - d.a) * 6;
-        if (d.vy < -40) {
-          g.particles.add('spark', d.x, gy, rand(-80, 80), rand(-120, -40), 0.25, 1.5, '#ffd27a');
-          g.sfx.play('bounce');
-        }
-      } else {
-        // Resting contact: balls roll, rods slide and tip down flat.
-        d.vy = 0;
-        rel *= Math.exp(-(d.shape === 'ball' ? 1.2 : 6) * dt);
-        if (d.shape === 'rod') {
-          d.a += (Math.round(d.a / Math.PI) * Math.PI - d.a) * Math.min(1, dt * 8);
-          d.av = 0;
-        }
-        if (Math.abs(rel) < 8) {
-          d.rest = true;
-          if (d.shape === 'rod') d.a = Math.round(d.a / Math.PI) * Math.PI;
-        }
-      }
-      d.vx = rel - SCROLL_SPEED;
-      if (d.shape === 'ball') d.av = rel / d.r; // rolling without slipping
-    }
-    this.debris = this.debris.filter((d) => d.t < 7 && d.x > -120 && d.x < g.W + 400 && d.y < g.H + 100);
-  }
-
-  /** How far below its centre a piece of debris reaches. */
-  reach(d) {
-    if (d.shape === 'ball') return d.r;
-    return (Math.abs(Math.sin(d.a)) * d.len) / 2 + (Math.abs(Math.cos(d.a)) * d.thick) / 2;
   }
 
   // ------------------------------------------------------------ drawing

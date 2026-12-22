@@ -17,10 +17,12 @@ import { Robot } from './robot.js';
 import { HEAVY, updateHeavy, drawHeavy, drawHeavyWarnings, fizzle, blast } from './projectiles.js';
 import { updateEnemy, drawEnemy, drawTelegraph, ENHANCED_SCORE, armorHit, reflectBolt, maceHead, onEnemyDeath, MACE_R } from './enemies.js';
 import { ORDNANCE, ORDNANCE_R, updateOrdnance, applyWells, wellPull, drawOrdnance, splitFission } from './ordnance.js';
+import { spawnHoverTank, drawWreckage, drawBlaster } from './hovertanks.js';
+import { updateDebris } from './debris.js';
 import { Sfx } from './audio.js';
 import { drawHud, drawControls } from './hud.js';
 
-const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, rocket: 5, mortar: 6, shell: 5, wave: 6, ...ORDNANCE_R };
+const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, rocket: 5, mortar: 6, shell: 5, wave: 6, blaster: 6, ...ORDNANCE_R };
 const POWERUP_COLOR = { U: '#ffd23f', B: '#ffb347', P: '#ff5fd2', S: '#7df9ff', W: '#5dff7a', H: '#ff7b3a', N: '#d4ff2a' };
 const PLAYER_SHOT_R = { shot: 5, orange: 5, red: 5, wing: 4, wblue: 4, worange: 4, wred: 4, wbomb: 7, pmissile: 5, pbomb: 6, pnuke: 8 };
 const WING_BOLT_COLOR = { wing: '#5dff7a', wblue: '#4cc9f0', worange: '#ff9a2e', wred: '#ff3b3b' };
@@ -87,6 +89,7 @@ export class Game {
     this.swarms = [];
     this.enemies = [];
     this.vehicles = [];
+    this.wreckage = []; // armour blown off hover tanks
     this.pBullets = new Pool(() => ({}));
     this.eBullets = new Pool(() => ({}));
     this.powerups = new Pool(() => ({}));
@@ -174,6 +177,7 @@ export class Game {
     this.swarms.length = 0;
     this.enemies.length = 0;
     this.vehicles.length = 0;
+    this.wreckage.length = 0;
     this.pBullets.clear();
     this.eBullets.clear();
     this.powerups.clear();
@@ -237,6 +241,11 @@ export class Game {
 
   spawnVehicle(type) {
     this.vehicles.push(makeVehicle(this, type));
+  }
+
+  /** species: hammerhead, quaker or shredder. tier: 0 aqua, 1 green, 2 orange, 3 red, 4 gold. */
+  spawnHoverTank(species, tier) {
+    return spawnHoverTank(this, species, tier);
   }
 
   /** The Titan miniboss rolls in from the right. tier: 0 aqua, 1 blue, 2 orange, 3 red. */
@@ -652,6 +661,7 @@ export class Game {
       if (this.mothership.done) this.mothership = null;
     }
     this.updateEnemies(dt);
+    this.wreckage = updateDebris(this, this.wreckage, dt);
     this.updateBullets(dt);
     applyWells(this, dt);
     this.updatePowerups(dt);
@@ -680,6 +690,12 @@ export class Game {
     if (p.alive) {
       // Gravity wells drag the ship along like a current.
       [p.pullX, p.pullY] = wellPull(this, p.x, p.y);
+      // A shock wave caught on the shield shoves it too.
+      p.pullX += p.knockX;
+      p.pullY += p.knockY;
+      const fade = Math.exp(-5 * dt);
+      p.knockX *= fade;
+      p.knockY *= fade;
       p.update(dt, this.input);
       return;
     }
@@ -1167,6 +1183,32 @@ export class Game {
     }
   }
 
+  /** Hover tank shock waves and spinning lasers: any shield stops them, but a wave still shoves you. */
+  collideAreaAttacks() {
+    const p = this.player;
+    for (const e of this.enemies) {
+      if (e.dead || !e.def.hurts) continue;
+      if (!p.shieldOn) {
+        for (const w of p.wings) if (w.level && w.invuln <= 0 && e.def.hurts(e, w.x, w.y, WINGMAN.hitRadius)) this.wingmanDown(w);
+        if (e.def.hurts(e, p.x, p.y, PLAYER.hitRadius)) return this.killPlayer();
+        continue;
+      }
+      const hit = e.def.hurts(e, p.x, p.y, SHIELD.radius);
+      if (!hit || hit.wave?.hit) continue;
+      const a = hit.wave ? Math.atan2(-hit.ny, -hit.nx) : Math.atan2(e.y - p.y, e.x - p.x);
+      if (hit.wave) {
+        hit.wave.hit = true;
+        p.knockX += hit.nx * 420;
+        p.knockY += hit.ny * 420;
+      } else if (Math.random() > 0.3) continue;
+      for (let i = 0; i < (hit.wave ? 8 : 1); i++) {
+        const b = a + rand(-0.7, 0.7);
+        this.particles.add('spark', p.x + Math.cos(b) * SHIELD.radius, p.y + Math.sin(b) * SHIELD.radius, Math.cos(b) * 160, Math.sin(b) * 160, 0.2, 2, p.shieldColor);
+      }
+      this.sfx.play('deflect');
+    }
+  }
+
   /** Wingmen die exactly like the ship: any enemy bullet or enemy body. */
   collideWingmen() {
     const p = this.player, hr = WINGMAN.hitRadius;
@@ -1318,7 +1360,10 @@ export class Game {
     }
 
     if (p.alive && p.shieldOn) this.shieldBlock();
-    if (p.alive && p.invuln <= 0 && p.entry <= 0) this.collideWingmen();
+    if (p.alive && p.invuln <= 0 && p.entry <= 0) {
+      this.collideWingmen();
+      this.collideAreaAttacks();
+    }
     if (ms && ms.state !== 'retreat') {
       for (const w of p.wings) if (w.level && w.invuln <= 0 && (ms.hits(w.x, w.y, WINGMAN.hitRadius, 0.9) || ms.partAt(w.x, w.y, WINGMAN.hitRadius))) this.wingmanDown(w);
     }
@@ -1384,6 +1429,7 @@ export class Game {
 
     const ms = this.mothership;
     for (const v of this.vehicles) v.draw(ctx, alpha, t);
+    drawWreckage(ctx, this.wreckage);
     if (ms) ms.draw(ctx, L(ms.px, ms.x), L(ms.py, ms.y), t);
     for (const e of this.enemies) drawTelegraph(ctx, e, L(e.px, e.x), L(e.py, e.y), t);
 
@@ -1591,6 +1637,10 @@ export class Game {
       }
       if (ORDNANCE.has(b.kind)) {
         drawOrdnance(ctx, b, x, y, this.time, this.sprites);
+        continue;
+      }
+      if (b.kind === 'blaster') {
+        drawBlaster(ctx, b, x, y, this.sprites);
         continue;
       }
       if (b.kind === 'needle' || b.kind === 'missile' || b.kind === 'rocket') {

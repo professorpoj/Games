@@ -29,6 +29,7 @@ export class Player {
     this.laser = 0;       // neon laser output, ramps 0..1 while FIRE is held
     this.tilt = 0;
     this.pullX = this.pullY = 0;
+    this.knockX = this.knockY = 0;
     this.invuln = 0;
     this.entry = 0;
     this.fireCd = 0;
@@ -55,6 +56,7 @@ export class Player {
     this.fireCd = 0;
     this.tilt = 0;
     this.pullX = this.pullY = 0;
+    this.knockX = this.knockY = 0;
     this.shieldOn = false;
     for (const w of this.wings) {
       w.x = w.px = this.x;

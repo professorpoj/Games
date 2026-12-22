@@ -47,6 +47,7 @@ To run it locally: `python3 -m http.server` in this folder, then open http://loc
   | 9–12 (3 / 5 / 8 / 10 s) | **gold** | + **the mothership's big laser beam** (it protects your wingmen too) |
 
   A cyan shield lets bombs straight through, so dodge the crosshairs until you reach purple. The shield button, its ring, the bubble and the HUD meter all take the tier's colour, and the HUD shows `S<level> <seconds>s`. S drops are rare (any enemy at 20% of its normal drop chance, Bulwarks 30%, and every mothership retreat drops one). At level 12 an S is worth 3,000 points. Tuning is `SHIELD` in `js/config.js`.
+- **Ship looks** (pause menu, **SHIP** button with a live preview): Original, WW1 biplane or X-fighter (four wings crossing in an X with a pointed fuselage). Wingmen match. Purely visual: the hitbox, speed, guns and upgrades are the same, and the choice is remembered.
 - **Joystick mode:** the stick appears wherever your left thumb lands and follows it if you drag past the edge, so changing direction is always instant. It has a small dead zone and a gentle response curve for fine adjustments.
 - **Touch-drag mode** (switch it in the menu): the ship moves 1:1 with your finger, like a trackpad. This is the most precise option.
 - **Auto-fire** can be turned on in the menu.

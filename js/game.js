@@ -4,7 +4,7 @@ import {
 } from './config.js';
 import { Pool, compact, clamp, rand, damp, segDist2, TAU } from './utils.js';
 import { Input } from './input.js';
-import { Player, drawPlayer } from './player.js';
+import { Player, drawPlayer, SHIP_SKINS } from './player.js';
 import { Background } from './background.js';
 import { Particles } from './particles.js';
 import { Sprites } from './sprites.js';
@@ -64,7 +64,8 @@ export class Game {
 
     const saved = load();
     this.hiScore = saved.hiScore || 0;
-    this.settings = { mode: 'stick', autoFire: false, sound: true, ...(saved.settings || {}) };
+    this.settings = { mode: 'stick', autoFire: false, sound: true, ship: SHIP_SKINS[0], ...(saved.settings || {}) };
+    if (!SHIP_SKINS.includes(this.settings.ship)) this.settings.ship = SHIP_SKINS[0];
 
     this.sfx = new Sfx();
     this.sfx.enabled = this.settings.sound;
@@ -118,6 +119,7 @@ export class Game {
   toggleSetting(key) {
     const s = this.settings;
     if (key === 'mode') s.mode = s.mode === 'stick' ? 'drag' : 'stick';
+    else if (key === 'ship') s.ship = SHIP_SKINS[(SHIP_SKINS.indexOf(s.ship) + 1) % SHIP_SKINS.length];
     else s[key] = !s[key];
     this.input.mode = s.mode;
     this.sfx.enabled = s.sound;

@@ -357,14 +357,137 @@ export class Player {
 
 const HULL = [[26, 0], [8, -6], [-4, -8], [-12, -17], [-19, -16], [-13, -5], [-15, 0], [-13, 5], [-19, 16], [-12, 17], [-4, 8], [8, 6]];
 
-const HERO_COLORS = { hull: '#c9f2ff', edge: '#4cc9f0', cockpit: '#1b3a5c' };
+export const HERO_COLORS = { hull: '#c9f2ff', edge: '#4cc9f0', cockpit: '#1b3a5c' };
 const WING_COLORS = { hull: '#9dffb0', edge: '#2fd05a', cockpit: '#0f3d1e' };
 
-/** Arrowhead hull with engine flame, facing right. */
-function drawShip(ctx, x, y, tilt, vx, t, scale, colors) {
+/** Ship looks, picked in the pause menu. Purely visual: hitbox, speed and guns never change. */
+export const SHIP_SKINS = ['original', 'biplane', 'xfighter'];
+
+function fillPoly(ctx, pts, fill, stroke, lw = 1.2) {
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+  }
+}
+
+/** WW1-era biplane from the side: stacked wings, struts and wires, open cockpit, spinning prop. */
+function drawBiplane(ctx, tilt, t, c) {
+  ctx.rotate(tilt * 0.3); // noses up into a climb and down into a dive
+  // Landing gear.
+  ctx.strokeStyle = c.edge;
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(3, 5);
+  ctx.lineTo(6, 12);
+  ctx.moveTo(9, 5);
+  ctx.lineTo(6, 12);
+  ctx.moveTo(-17, 2);
+  ctx.lineTo(-19, 6);
+  ctx.stroke();
+  ctx.fillStyle = c.cockpit;
+  ctx.beginPath();
+  ctx.arc(6, 13, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // Tail fin and tailplane.
+  fillPoly(ctx, [[-14, -2], [-17, -10], [-22, -10], [-22, 1], [-17, 1]], c.hull, c.edge);
+  fillPoly(ctx, [[-13, -1.5], [-22, -2.5], [-22, 0], [-13, 0.5]], c.edge);
+  // Fuselage, fabric ribs and engine cowl.
+  fillPoly(ctx, [[13, -5], [2, -5.5], [-20, -2], [-20, 1], [-2, 5.5], [13, 5]], c.hull, c.edge);
+  ctx.strokeStyle = c.edge;
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  for (const [x, y0, y1] of [[-7, -4, 4], [-12, -3.2, 2.8]]) {
+    ctx.moveTo(x, y0);
+    ctx.lineTo(x, y1);
+  }
+  ctx.stroke();
+  fillPoly(ctx, [[17, -4], [12, -5.6], [12, 5.6], [17, 4]], c.edge);
+  // Pilot in the open cockpit, scarf in the wind.
+  ctx.fillStyle = c.cockpit;
+  ctx.beginPath();
+  ctx.arc(-3.5, -7.5, 2.7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#ff5c5c';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-5, -6);
+  ctx.quadraticCurveTo(-9, -8 + Math.sin(t * 22) * 1.5, -13, -6.5 + Math.sin(t * 22 + 1.5) * 2);
+  ctx.stroke();
+  // Struts and crossed rigging wires between the wings.
+  ctx.strokeStyle = c.edge;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  for (const x of [1, 10]) {
+    ctx.moveTo(x + 1, -13);
+    ctx.lineTo(x - 1, 5);
+  }
+  ctx.stroke();
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  ctx.moveTo(2, -13);
+  ctx.lineTo(9, 5);
+  ctx.moveTo(11, -13);
+  ctx.lineTo(0, 5);
+  ctx.stroke();
+  // The two stacked wings; the upper one sits slightly forward.
+  fillPoly(ctx, [[15, -13], [12, -15.5], [-3, -14.5], [-4, -13]], c.hull, c.edge);
+  fillPoly(ctx, [[12, 5.5], [9, 3], [-5, 4], [-6, 5.5]], c.hull, c.edge);
+  // Propeller: a shimmering disc with one blade sweeping through it.
+  const spin = Math.cos(t * 45);
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(19.5, 0, 1.8, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(19.5, -12 * spin);
+  ctx.lineTo(19.5, 12 * spin);
+  ctx.stroke();
+  fillPoly(ctx, [[17, -2.2], [21.5, 0], [17, 2.2]], c.cockpit);
+}
+
+/** X-shaped fighter: four blade wings crossing in an X, with a needle fuselage running out of it. */
+function drawXFighter(ctx, tilt, c) {
+  ctx.rotate(tilt * 0.16);
+  // Banking closes the X a little.
+  const k = 1 - Math.abs(tilt) * 0.3;
+  for (const s of [-1, 1]) {
+    fillPoly(ctx, [[-1, 0], [-8, 0], [-19, 16 * s * k], [-13, 16 * s * k]], c.hull, c.edge); // aft blades
+    fillPoly(ctx, [[-7, 0], [1, 0], [10, 14 * s * k], [5, 14 * s * k]], c.hull, c.edge);     // forward blades
+    fillPoly(ctx, [[-19, 16 * s * k], [-13, 16 * s * k], [-15, 12.5 * s * k], [-18, 14 * s * k]], c.edge);
+    fillPoly(ctx, [[10, 14 * s * k], [5, 14 * s * k], [4, 11 * s * k], [8, 11 * s * k]], c.edge);
+  }
+  // Pointed fuselage from the centre of the X.
+  fillPoly(ctx, [[24, 0], [8, -3.2], [-6, -4.6], [-14, -3], [-14, 3], [-6, 4.6], [8, 3.2]], c.hull, c.edge, 1.5);
+  ctx.strokeStyle = c.edge;
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(23, 0);
+  ctx.lineTo(9, 0);
+  ctx.moveTo(-9, -4);
+  ctx.lineTo(-9, 4);
+  ctx.stroke();
+  fillPoly(ctx, [[9, 0], [4, -2.2], [-3, -2.2], [-6, 0], [-3, 2.2], [4, 2.2]], c.cockpit);
+}
+
+/** A ship facing right, in the chosen look. The original is an arrowhead hull with an engine flame. */
+export function drawShip(ctx, x, y, tilt, vx, t, scale, colors, skin = 'original') {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
+  if (skin === 'biplane') {
+    drawBiplane(ctx, tilt, t, colors);
+    ctx.restore();
+    return;
+  }
 
   // Engine flame grows when pushing forward, shrinks when braking.
   const thrust = 1 + clamp(vx / PLAYER.speed, -0.6, 0.9);
@@ -383,6 +506,11 @@ function drawShip(ctx, x, y, tilt, vx, t, scale, colors) {
   ctx.lineTo(-13, 2.5);
   ctx.fill();
   ctx.globalCompositeOperation = 'source-over';
+  if (skin === 'xfighter') {
+    drawXFighter(ctx, tilt, colors);
+    ctx.restore();
+    return;
+  }
 
   // Fake banking: rotate a touch and squash vertically with vertical speed.
   ctx.rotate(tilt * 0.16);
@@ -406,15 +534,16 @@ function drawShip(ctx, x, y, tilt, vx, t, scale, colors) {
   ctx.restore();
 }
 
-/** Placeholder hero ship (pale blue) plus its small green wingmen. */
+/** The hero ship (pale blue) plus its small green wingmen, all in the chosen look. */
 export function drawPlayer(ctx, x, y, p, t, alpha) {
+  const skin = p.game.settings.ship;
   const blinking = (inv) => inv > 0 && Math.floor(t * 18) % 2;
   p.wings.forEach((w, i) => {
     if (!w.level) return;
     ctx.globalAlpha = blinking(Math.max(w.invuln, p.invuln)) ? 0.35 : 1;
-    drawShip(ctx, w.px + (w.x - w.px) * alpha, w.py + (w.y - w.py) * alpha, p.tilt, p.vx, t + i, 0.55, WING_COLORS);
+    drawShip(ctx, w.px + (w.x - w.px) * alpha, w.py + (w.y - w.py) * alpha, p.tilt, p.vx, t + i, 0.55, WING_COLORS, skin);
   });
   ctx.globalAlpha = blinking(p.invuln) ? 0.35 : 1;
-  drawShip(ctx, x, y, p.tilt, p.vx, t, 1, HERO_COLORS);
+  drawShip(ctx, x, y, p.tilt, p.vx, t, 1, HERO_COLORS, skin);
   ctx.globalAlpha = 1;
 }

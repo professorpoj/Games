@@ -1,5 +1,6 @@
 import { Game } from './game.js';
 import { DT, MAX_STEPS_PER_FRAME } from './config.js';
+import { drawShip, HERO_COLORS } from './player.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -13,6 +14,7 @@ function refreshUI() {
     mode: `CONTROLS: ${s.mode === 'stick' ? 'JOYSTICK' : 'TOUCH-DRAG'}`,
     autoFire: `AUTO-FIRE: ${s.autoFire ? 'ON' : 'OFF'}`,
     sound: `SOUND: ${s.sound ? 'ON' : 'OFF'}`,
+    ship: `SHIP: ${{ original: 'ORIGINAL', biplane: 'WW1 BIPLANE', xfighter: 'X-FIGHTER' }[s.ship]}`,
   };
   for (const el of document.querySelectorAll('[data-setting]')) el.textContent = labels[el.dataset.setting];
   const binds = { hi: game.hiScore, score: game.score, wave: game.director.wave };
@@ -94,6 +96,14 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) game.pause();
 });
 
+/** Pause menu: a live preview of the chosen ship look (the menu can cover the real one). */
+const preview = $('ship-preview');
+function drawPreview(now) {
+  const c = preview.getContext('2d');
+  c.clearRect(0, 0, preview.width, preview.height);
+  drawShip(c, preview.width / 2 + 6, preview.height / 2, 0, 0, now / 1000, 3, HERO_COLORS, game.settings.ship);
+}
+
 // Fixed-timestep loop with render interpolation: identical game feel at 60/90/120 Hz.
 let last = performance.now();
 let acc = 0;
@@ -112,6 +122,7 @@ function frame(now) {
     if (steps === MAX_STEPS_PER_FRAME || game.state === 'paused') acc = 0;
   }
   game.render(game.state === 'paused' ? 1 : acc / DT);
+  if (game.state === 'paused') drawPreview(now);
   requestAnimationFrame(frame);
 }
 

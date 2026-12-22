@@ -105,6 +105,8 @@ button.primary {
 }
 button.primary:active { background: #8fe3ff; }
 button[hidden] { display: none; }
+.ship-row { align-items: center; }
+#ship-preview { width: 96px; height: 56px; }
 
 .row {
   display: flex;

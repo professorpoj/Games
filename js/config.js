@@ -293,6 +293,11 @@ export const CONTROLS = {
   dragSensitivity: 1.3,  // touch-drag mode: ship units moved per finger unit
 };
 
+// Shared high scores. `url` is the address of a Firebase Realtime Database that uses the
+// rules in firebase-rules.json (see the README). It isn't a secret. While it's empty,
+// scores are kept on the player's own device and sent once an address is added.
+export const LEADERBOARD = { url: '' };
+
 // Hover tanks: three species in five strength tiers (lists run aqua, green, orange, red, gold).
 export const HOVER = {
   colors: ['#2ee6d0', '#4be04b', '#ff9a2e', '#ff3b3b', '#ffd23f'],

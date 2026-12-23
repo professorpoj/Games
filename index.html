@@ -28,6 +28,7 @@
         <button data-setting="autoFire"></button>
         <button data-setting="sound"></button>
         <button data-action="fullscreen">FULLSCREEN</button>
+        <button data-action="scores">LEADERBOARD</button>
       </div>
       <p class="help touch-help">Left thumb: move &middot; Right thumb: FIRE &middot; SHIELD blocks bullets &middot; PULSE hits every enemy &middot; BOMB drops a heavy bomb &middot; NUKE (hold) wipes out the wave but costs all your upgrades &middot; MISSILE fires homing missiles (once collected)</p>
       <p class="help key-help">WASD / Arrows move &middot; Space fire &middot; V shield &middot; X pulse &middot; B bomb &middot; N nuke (hold) &middot; M missiles &middot; P pause</p>
@@ -57,12 +58,29 @@
   </div>
 
   <div id="gameover" class="overlay hidden">
+    <div class="panel split">
+      <div class="side">
+        <h2>GAME OVER</h2>
+        <p class="stats">SCORE <strong data-bind="score">0</strong> &middot; WAVE <strong data-bind="wave">0</strong></p>
+        <form id="name-form" autocomplete="off">
+          <label for="name">ENTER YOUR NAME</label>
+          <div class="row">
+            <input id="name" type="text" maxlength="10" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="NAME">
+            <button type="submit">POST</button>
+          </div>
+        </form>
+        <p id="post-note" class="note" role="status"></p>
+        <button class="primary" data-action="restart">PLAY AGAIN</button>
+        <button data-action="menu">MAIN MENU</button>
+      </div>
+      <div class="board"></div>
+    </div>
+  </div>
+
+  <div id="scores" class="overlay hidden">
     <div class="panel">
-      <h2>GAME OVER</h2>
-      <p class="stats">SCORE <strong data-bind="score">0</strong> &middot; WAVE <strong data-bind="wave">0</strong></p>
-      <p class="best">BEST <span data-bind="hi">0</span></p>
-      <button class="primary" data-action="restart">PLAY AGAIN</button>
-      <button data-action="menu">MAIN MENU</button>
+      <div class="board"></div>
+      <button data-action="menu">BACK</button>
     </div>
   </div>
 

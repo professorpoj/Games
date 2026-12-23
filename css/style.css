@@ -126,6 +126,54 @@ button[hidden] { display: none; }
 body.touch .key-help { display: none; }
 body:not(.touch) .touch-help { display: none; }
 
+/* Leaderboard: beside the game over menu, and on its own from the title. */
+.panel.split { flex-direction: row; align-items: center; gap: clamp(20px, 5vw, 56px); }
+.side { display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 2.2vh, 14px); }
+.side h2 { white-space: nowrap; }
+form[hidden] { display: none; }
+form button { color: #1a1206; background: var(--gold); border-color: transparent; }
+form button:active { background: #ffe88f; }
+form label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.15em; color: var(--accent); }
+input {
+  width: 11.5em;
+  font: 700 17px ui-monospace, Menlo, Consolas, monospace; /* under 16px, iPhones zoom in on focus */
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+  color: #fff;
+  background: rgba(8, 3, 18, 0.7);
+  border: 1.5px solid var(--accent);
+  border-radius: 10px;
+  padding: 7px 4px;
+  -webkit-user-select: text; /* iPhones can't type into unselectable boxes */
+  user-select: text;
+}
+input::placeholder { color: rgba(255, 255, 255, 0.35); }
+.note { margin: 0; font-size: 12px; opacity: 0.8; }
+.note:empty { display: none; }
+.board { width: min(340px, 44vw); }
+.board h3 { margin: 0 0 6px; font-size: clamp(13px, 4.4vh, 18px); letter-spacing: 0.18em; color: var(--gold); }
+.board ol { margin: 4px 0 0; padding: 0; list-style: none; }
+.board li {
+  display: grid;
+  grid-template-columns: 1.6em 1fr auto 6.2em;
+  gap: 8px;
+  padding: clamp(2px, 0.8vh, 5px) 8px;
+  font: 600 clamp(12px, 3.7vh, 16px) ui-monospace, Menlo, Consolas, monospace;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.board .rank, .board .wave { opacity: 0.55; }
+.board .rank, .board .pts { text-align: right; }
+.board .who { white-space: pre; }
+.board li:first-child { color: var(--gold); }
+.board li.me { background: rgba(76, 201, 240, 0.22); border-radius: 6px; }
+/* Phone keyboard up: keep the name box in the strip of screen left above it. */
+@media (pointer: coarse) {
+  #gameover:has(input:focus) { align-items: flex-start; }
+  #gameover:has(input:focus) :is(h2, .stats, .board) { display: none; }
+}
+
 #rotate {
   position: fixed;
   inset: 0;

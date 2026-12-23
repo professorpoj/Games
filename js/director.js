@@ -60,6 +60,7 @@ export class Director {
     // the bonus boss after every boss.
     const params = new URLSearchParams(location.search), start = parseInt(params.get('wave'), 10);
     this.alwaysBonus = params.has('bonus');
+    this.practice = start > 1 || this.alwaysBonus; // test links don't count for the leaderboard
     if (!demo && start > 1) {
       this.wave = start - 1;
       this.visits = Math.floor((start - 1) / 5);

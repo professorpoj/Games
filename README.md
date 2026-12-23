@@ -21,6 +21,21 @@ Tips for phones:
 
 To run it locally: `python3 -m http.server` in this folder, then open http://localhost:8000. ES modules need a web server; opening `index.html` directly won't work. Add `?debug` to the URL to show FPS and entity counts.
 
+## Leaderboard
+
+At game over, players type a name (**10 characters at most**) and tap POST. The top 10 shows beside it, and behind **LEADERBOARD** on the title screen. Each name keeps its best score and the wave it reached. The game remembers the last name used on that phone.
+
+- Names are capitals, numbers, spaces and `- _ !`. Two people using the same name share one row, so agree on names.
+- A score posted with no signal is saved on the phone and sent the next time the leaderboard opens.
+- Runs from test links (`?wave=N`, `?bonus`) can't be posted.
+- It runs in the browser with no sign-in, so someone technical could post a made-up score. That's fine among friends. To remove a row, delete it under **scores** in the Firebase console.
+
+**Connecting it (once, free):** scores are shared through a Firebase Realtime Database. Until its address is filled in, each phone keeps its own list and uploads it once connected.
+
+1. At https://console.firebase.google.com, open or create a project. Under **Build → Realtime Database**, click **Create Database**, pick a location and choose **locked mode**.
+2. On its **Rules** tab, replace everything with the contents of `firebase-rules.json` and click **Publish**.
+3. Copy the address from the **Data** tab (like `https://something-default-rtdb.firebaseio.com`) into `LEADERBOARD.url` in `js/config.js`. It isn't a secret: the rules are what protect it.
+
 ## Controls
 
 | Touch (landscape) | Keyboard | Action |
@@ -294,6 +309,7 @@ js/neon.js            neon tubes and the topping artwork
 js/cheese.js          the blaster's sine wave rounds and falling chunks
 js/hovertanks.js      hover tanks: three species, five tiers, armour that blows off
 js/debris.js          broken-off pieces that fall, bounce and settle (Titan parts, hover tank armour)
+js/leaderboard.js     shared high scores (firebase-rules.json is its database's rules)
 js/robot.js           the Titan miniboss: treaded robot, IK arms, dismemberment, self-destruct
 js/vehicles.js        ground vehicles: suspension physics, driving AI, placeholder art
 js/projectiles.js     mortar / tank shell / wave-missile ordnance, blasts and warning markers

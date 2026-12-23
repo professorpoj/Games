@@ -1,12 +1,15 @@
 import { Game } from './game.js';
 import { DT, MAX_STEPS_PER_FRAME } from './config.js';
 import { drawShip, HERO_COLORS } from './player.js';
+import { tidyName, lastName, record, top, shared } from './leaderboard.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
 const game = new Game(canvas, $('safe-probe'));
-const screens = { title: $('title'), paused: $('pause'), gameover: $('gameover') };
+const screens = { title: $('title'), paused: $('pause'), gameover: $('gameover'), scores: $('scores') };
 const isTouch = () => game.input.showTouch;
+
+let run = { score: 0, wave: 0 }; // the run that just ended (the game carries on behind the menu)
 
 function refreshUI() {
   const s = game.settings;
@@ -17,7 +20,7 @@ function refreshUI() {
     ship: `SHIP: ${{ original: 'ORIGINAL', biplane: 'WW1 BIPLANE', xfighter: 'X-FIGHTER' }[s.ship]}`,
   };
   for (const el of document.querySelectorAll('[data-setting]')) el.textContent = labels[el.dataset.setting];
-  const binds = { hi: game.hiScore, score: game.score, wave: game.director.wave };
+  const binds = { hi: game.hiScore, score: run.score, wave: run.wave };
   for (const el of document.querySelectorAll('[data-bind]')) el.textContent = binds[el.dataset.bind];
   document.body.classList.toggle('touch', isTouch());
   const fsOk = document.fullscreenEnabled || document.webkitFullscreenEnabled;
@@ -26,10 +29,81 @@ function refreshUI() {
 
 function showScreen(state) {
   for (const [k, el] of Object.entries(screens)) el.classList.toggle('hidden', k !== state);
+  if (state === 'gameover') askName();
+  if (state === 'gameover' || state === 'scores') showBoard();
   refreshUI();
 }
 game.onStateChange = showScreen;
 game.onTouchDetected = refreshUI;
+
+// ---------------------------------------------------------------- leaderboard
+
+const form = $('name-form'), nameBox = $('name'), note = $('post-note');
+let posted = ''; // name just posted, picked out on the board
+
+function askName() {
+  const { practice, wave } = game.director;
+  run = { score: game.score, wave };
+  posted = '';
+  form.hidden = practice || run.score <= 0;
+  note.textContent = practice ? "Test links don't count for the leaderboard" : '';
+  nameBox.value = lastName();
+}
+
+nameBox.addEventListener('input', (e) => {
+  if (!e.isComposing) nameBox.value = tidyName(nameBox.value);
+});
+nameBox.addEventListener('compositionend', () => (nameBox.value = tidyName(nameBox.value)));
+for (const ev of ['keydown', 'keyup']) nameBox.addEventListener(ev, (e) => e.stopPropagation()); // typing isn't flying
+
+// Pressing a button mustn't drop focus first: the layout would shift and the tap would miss it.
+screens.gameover.addEventListener('mousedown', (e) => e.target.closest('button') && e.preventDefault());
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = tidyName(nameBox.value).trim();
+  if (!name) {
+    nameBox.focus();
+    return;
+  }
+  nameBox.blur(); // puts the phone's keyboard away
+  form.hidden = true;
+  posted = name;
+  note.textContent = 'Posting...';
+  record(name, run.score, run.wave);
+  showBoard();
+});
+
+/** Draws the top scores into every .board. Names go in as text, never as HTML. */
+let boardCall = 0;
+async function showBoard() {
+  const boards = [...document.querySelectorAll('.board')], call = ++boardCall;
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+  const paint = (status, list) => {
+    for (const b of boards) {
+      b.replaceChildren(el('h3', '', 'LEADERBOARD'), el('p', 'note', status));
+      if (!list.length) continue;
+      const ol = el('ol', '', '');
+      list.forEach((r, i) => {
+        const li = el('li', r.name === (posted || lastName()) ? 'me' : '', '');
+        li.append(el('span', 'rank', `${i + 1}`), el('span', 'who', r.name), el('span', 'wave', `W${r.wave}`), el('span', 'pts', Number(r.score).toLocaleString('en-US')));
+        ol.append(li);
+      });
+      b.append(ol);
+    }
+  };
+  paint('Loading...', []);
+  const { online, waiting, list } = await top();
+  if (call !== boardCall) return; // a newer one is on its way
+  if (posted) {
+    const row = list.find((r) => r.name === posted);
+    note.textContent = waiting ? "Saved. It'll post when you're back online"
+      : row?.score > run.score ? `${posted} already has ${row.score.toLocaleString('en-US')}`
+      : row ? '' : 'Saved, but not in the top 10';
+  }
+  paint(online ? (list.length ? '' : 'No scores yet. Be the first!')
+    : shared ? "Can't reach the leaderboard. Scores on this phone:" : 'Scores on this phone', list);
+}
 
 function requestFullscreen() {
   const el = document.documentElement;
@@ -71,6 +145,9 @@ document.addEventListener('click', (e) => {
       break;
     case 'menu':
       game.toTitle();
+      break;
+    case 'scores':
+      showScreen('scores');
       break;
     case 'fullscreen':
       toggleFullscreen();

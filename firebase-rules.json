@@ -1,0 +1,16 @@
+{
+  "rules": {
+    "scores": {
+      ".read": true,
+      ".indexOn": "score",
+      "$name": {
+        ".write": "newData.exists() && (!data.exists() || newData.child('score').val() > data.child('score').val())",
+        ".validate": "$name.matches(/^[A-Z0-9_!-][A-Z0-9 _!-]*$/) && $name.length <= 10 && newData.hasChildren(['score', 'wave', 'at'])",
+        "score": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() < 100000000 && newData.val() % 1 == 0" },
+        "wave": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() < 1000 && newData.val() % 1 == 0" },
+        "at": { ".validate": "newData.val() == now" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

@@ -81,8 +81,8 @@ export const WINGMAN = {
 // NUKE: a defeated boss (mothership driven off, Titan destroyed) drops an N one
 // time in two. Hold NUKE to drop it: it annihilates the whole wave, any boss
 // included, with no score and no pickups, and you move on to the next wave. The
-// price: every wingman and upgrade you had (weapon power, homing missiles,
-// shield level). Lives, score, pulses and bombs are kept.
+// price: every wingman, and its EMP burns out the ship's neon lasers, back to the
+// full red blaster. Every other upgrade is kept.
 export const NUKE = {
   dropChance: 1 / 2,
   max: 1,                // you can carry one at a time

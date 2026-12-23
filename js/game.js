@@ -472,14 +472,15 @@ export class Game {
     const p = this.player;
     this.nukes--;
     this.firePlayer(p.x - 4, p.y + 10, p.vx, p.vy, 0, 'pnuke').t = 0;
-    this.showBanner('NUKE AWAY', 'ALL WINGMEN AND UPGRADES WILL BE LOST');
+    this.showBanner('NUKE AWAY', 'EMP WILL DESTROY WINGMEN AND LASERS');
     this.sfx.play('nukeDrop');
   }
 
   /**
    * NUKE detonation. Everything in the current wave is annihilated, any boss
    * included: nothing scores and nothing drops, and the game moves on to the next
-   * wave at full strength. The price: every wingman and upgrade you had.
+   * wave at full strength. The price: every wingman, and the EMP
+   * knocks the ship's neon lasers back to the full red blaster. Other upgrades stay.
    */
   detonateNuke(x, y) {
     const p = this.player, d = this.director, P = this.particles;
@@ -528,17 +529,20 @@ export class Game {
     this.eBullets.clear();
     this.pBullets.clear();
     this.pulse = null;
-    // The price: wingmen and every upgrade are gone.
+    // The price: the wingmen, and the EMP fries the ship's lasers.
+    const lost = [];
+    if (p.wings.some((w) => w.level)) lost.push('WINGMEN');
     for (const w of p.wings) if (w.level) P.explosion(w.x, w.y, '#5dff7a', 1);
     p.clearWings();
-    p.power = 1;
-    p.overdrive = 0;
-    p.laser = 0;
-    p.homing = 0;
-    p.missileCd = 0;
-    p.shieldLevel = 1;
+    if (p.burnOutLasers()) {
+      lost.push('LASERS');
+      for (let i = 0; i < 18; i++) {
+        const a = rand(TAU), v = rand(80, 300);
+        P.add('spark', p.x + 12, p.y, Math.cos(a) * v, Math.sin(a) * v, rand(0.3, 0.7), 2, i % 2 ? NEON : '#bfefff');
+      }
+    }
     d.annihilate();
-    this.showBanner(boss ? `${boss} DESTROYED` : `WAVE ${d.wave} ANNIHILATED`, 'ALL WINGMEN AND UPGRADES LOST');
+    this.showBanner(boss ? `${boss} DESTROYED` : `WAVE ${d.wave} ANNIHILATED`, lost.length ? `EMP: ${lost.join(' AND ')} LOST` : 'SHIP UPGRADES INTACT');
   }
 
   /** Let go of a dumb bomb: it keeps the ship's velocity at the moment of release. */

@@ -100,6 +100,14 @@ export class Player {
     }
   }
 
+  /** A nuke's EMP burns out the neon lasers, leaving every chain red. True if there were any. */
+  burnOutLasers() {
+    const red = OVERDRIVE.chains * 2, had = this.overdrive > red;
+    this.overdrive = Math.min(this.overdrive, red);
+    if (had) this.laser = 0;
+    return had;
+  }
+
   /** 0 cyan (stops shots), 1 purple (+ bombs and blasts), 2 gold (+ the mothership beam). */
   get shieldTier() {
     return Math.floor((this.shieldLevel - 1) / SHIELD.durations.length);

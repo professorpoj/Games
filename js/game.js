@@ -530,19 +530,18 @@ export class Game {
     this.pBullets.clear();
     this.pulse = null;
     // The price: the wingmen, and the EMP fries the ship's lasers.
-    const lost = [];
-    if (p.wings.some((w) => w.level)) lost.push('WINGMEN');
+    let news = p.wings.some((w) => w.level) ? 'NUKE EMP: WINGMEN LOST' : 'SHIP UPGRADES INTACT';
     for (const w of p.wings) if (w.level) P.explosion(w.x, w.y, '#5dff7a', 1);
     p.clearWings();
     if (p.burnOutLasers()) {
-      lost.push('LASERS');
+      news = 'NUKE EMP: LASER MODULES KILLED';
       for (let i = 0; i < 18; i++) {
         const a = rand(TAU), v = rand(80, 300);
         P.add('spark', p.x + 12, p.y, Math.cos(a) * v, Math.sin(a) * v, rand(0.3, 0.7), 2, i % 2 ? NEON : '#bfefff');
       }
     }
     d.annihilate();
-    this.showBanner(boss ? `${boss} DESTROYED` : `WAVE ${d.wave} ANNIHILATED`, lost.length ? `EMP: ${lost.join(' AND ')} LOST` : 'SHIP UPGRADES INTACT');
+    this.showBanner(boss ? `${boss} DESTROYED` : `WAVE ${d.wave} ANNIHILATED`, news);
   }
 
   /** Let go of a dumb bomb: it keeps the ship's velocity at the moment of release. */

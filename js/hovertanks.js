@@ -160,6 +160,7 @@ function fly(e, dt, g, maxV) {
   const a = Math.max(1, (Math.hypot(ax, ay) * mass) / C.thrust);
   ax /= a;
   ay /= a;
+  e.burn = Math.min(1, (Math.hypot(ax, ay) * mass) / C.thrust); // share of full thrust
   e.vx += ax * dt;
   e.vy += ay * dt;
   // It leans into its thrust, on a springy gimbal that recoil and blasts can kick.

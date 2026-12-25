@@ -14,9 +14,10 @@ const EVERY = 1 / 30;  // how often the voices are updated (seconds)
 const IDLE_OFF = 1.5;  // a voice is unplugged after this long in silence
 
 /**
- * [oscillators (type, Hz, level), noise (filter type, Hz, Q, level) or null, tone filter Hz,
- *  beat: how fast the engine note throbs at rest and how deep, overall volume].
- * The beat is what makes a piston engine or a pair of tracks sound like one.
+ * [oscillators (type, Hz, level), noise (filter type, Hz, Q, level; or a list of those) or null,
+ *  tone filter Hz, beat: how fast the engine note throbs at rest and how deep, overall volume].
+ * The beat is what makes a piston engine or a pair of tracks sound like one. A `rough` voice has
+ * no beat: it flickers at random up to that speed, like burning gas.
  */
 const VOICES = {
   truck: { osc: [['sawtooth', 58, 0.45], ['square', 87, 0.2], ['sawtooth', 233, 0.22]], noise: ['bandpass', 1100, 0.8, 0.5], tone: 1500, beat: [19, 0.45], vol: 0.2 },
@@ -24,7 +25,8 @@ const VOICES = {
   train: { osc: [['sawtooth', 41, 0.35], ['triangle', 82, 0.4], ['square', 246, 0.14]], noise: ['bandpass', 760, 0.7, 1.1], tone: 1300, beat: [6.5, 0.85], vol: 0.28 },
   robot: { osc: [['sawtooth', 29, 0.5], ['square', 58.4, 0.25], ['sawtooth', 146, 0.35]], noise: ['bandpass', 520, 1, 1.2], tone: 1050, beat: [8, 0.65], vol: 0.27 },
   dog: { osc: [['triangle', 420, 0.4], ['sawtooth', 210, 0.22]], noise: ['bandpass', 1700, 1.6, 0.5], tone: 2200, beat: [8, 0.7], vol: 0.12 },
-  hover: { osc: [['sine', 310, 0.42], ['triangle', 466, 0.2], ['sine', 74, 0.4]], noise: ['bandpass', 1400, 1.4, 0.7], tone: 2100, beat: [5.5, 0.22], vol: 0.15 },
+  // Plasma boosters: a deep roar, the jet's own rush and a hot sizzle on top. No motor in it.
+  hover: { osc: [['sine', 46, 0.35]], noise: [['lowpass', 300, 0.5, 1.5], ['bandpass', 760, 0.6, 1.5], ['bandpass', 3400, 0.9, 0.55]], tone: 4200, beat: [11, 0.5], rough: true, vol: 0.13 },
   jet: { osc: [['sawtooth', 92, 0.12]], noise: ['bandpass', 1150, 0.7, 1.4], tone: 3000, beat: [27, 0.25], vol: 0.12 },
   rotor: { osc: [['sawtooth', 640, 0.16], ['sine', 1280, 0.3], ['triangle', 320, 0.4]], noise: ['bandpass', 1900, 1.2, 0.6], tone: 3200, beat: [17, 0.35], vol: 0.09 }, // yours: the emerald shield
   burner: { osc: [['sawtooth', 62, 0.4], ['sawtooth', 93, 0.25]], noise: ['bandpass', 900, 0.5, 1.6], tone: 2800, beat: [33, 0.3], vol: 0.16 }, // yours: the THROTTLE
@@ -47,26 +49,41 @@ function build(sfx, name) {
     o.start();
     return [o, f];
   });
-  let hiss = null;
-  if (V.noise) {
-    const [type, f, q, level] = V.noise, src = c.createBufferSource(), k = c.createGain();
-    hiss = c.createBiquadFilter();
+  const loop = (rate = 1) => {
+    const src = c.createBufferSource();
     src.buffer = sfx.noiseBuf;
     src.loop = true;
-    hiss.type = type;
-    hiss.frequency.value = f;
-    hiss.Q.value = q;
-    k.gain.value = level;
-    src.connect(hiss).connect(k).connect(tone);
+    src.playbackRate.value = rate;
     src.start(0, Math.random());
+    return src;
+  };
+  const layers = !V.noise ? [] : Array.isArray(V.noise[0]) ? V.noise : [V.noise];
+  const hiss = layers.map(([type, f, q, level]) => {
+    const filter = c.createBiquadFilter(), k = c.createGain();
+    filter.type = type;
+    filter.frequency.value = f;
+    filter.Q.value = q;
+    k.gain.value = level;
+    loop().connect(filter).connect(k).connect(tone);
+    return [filter, f];
+  });
+  const depth = c.createGain();
+  let lfo;
+  if (V.rough) {
+    // Slowed-down noise with only its slow wander left in, brought back up to full swing.
+    lfo = c.createBiquadFilter();
+    lfo.type = 'lowpass';
+    depth.gain.value = V.beat[1] * 13;
+    loop(0.1).connect(lfo);
+  } else {
+    lfo = c.createOscillator();
+    lfo.type = name === 'train' || name === 'dog' ? 'sawtooth' : 'sine';
+    depth.gain.value = V.beat[1] / 2;
+    lfo.start();
   }
-  const lfo = c.createOscillator(), depth = c.createGain();
-  lfo.type = name === 'train' || name === 'dog' ? 'sawtooth' : 'sine';
   lfo.frequency.value = V.beat[0];
-  depth.gain.value = V.beat[1] / 2;
   throb.gain.value = 1 - V.beat[1] / 2;
   lfo.connect(depth).connect(throb.gain);
-  lfo.start();
   tone.connect(throb).connect(out).connect(pan);
   return { V, out, pan, tone, hiss, lfo, oscs, plugged: false, quiet: 0 };
 }
@@ -101,7 +118,7 @@ export class Engines {
     for (const [o, f] of v.oscs) o.frequency.setTargetAtTime(f * revs, t, 0.09);
     v.lfo.frequency.setTargetAtTime(V.beat[0] * revs, t, 0.09);
     v.tone.frequency.setTargetAtTime(V.tone * (0.55 + 0.75 * load), t, 0.09);
-    if (v.hiss) v.hiss.frequency.setTargetAtTime(V.noise[1] * (0.7 + 0.5 * revs), t, 0.09);
+    for (const [filter, f] of v.hiss) filter.frequency.setTargetAtTime(f * (0.7 + 0.5 * revs), t, 0.09);
     if (v.pan.pan) v.pan.pan.setTargetAtTime(pan, t, 0.1);
   }
 
@@ -150,9 +167,9 @@ export class Engines {
       if (e.dead) continue;
       if (e.throttle !== undefined && e.squad) add('jet', e.x, 0.25 + 0.75 * e.throttle, 0.75 + 0.5 * e.throttle, e.throttle);
       else if (e.def.species) {
-        const v = Math.hypot(e.vx, e.vy);
-        add('hover', e.x, 0.4 + 0.6 * clamp(v / 260, 0, 1), clamp(0.8 + v / 420, 0.8, 1.7), 0.5 + 0.5 * clamp(v / 260, 0, 1));
-        if (e.aim !== undefined) servo(e, e.aim, e.x, 0.75);
+        // Boosters: they roar with the thrust they're really putting out.
+        const burn = e.burn || 0;
+        add('hover', e.x, 0.45 + 0.55 * burn, 0.75 + 0.75 * burn, 0.3 + 0.7 * burn);
       }
     }
     const ms = g.mothership;

@@ -166,7 +166,7 @@ export class Sfx {
     if (!this.ctx || this.ctx.state !== 'running') return;
     if (!this.enabled) level = 0;
     if (level > 0 && !this.laserGain) this.laserGain = laserVoice(this.ctx, this.out);
-    if (this.laserGain) this.laserGain.gain.setTargetAtTime(level * 0.08, this.ctx.currentTime, 0.03);
+    if (this.laserGain) this.laserGain.gain.setTargetAtTime(level * 0.035, this.ctx.currentTime, 0.03);
   }
 
   play(name, arg = 0) {

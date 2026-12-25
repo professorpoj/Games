@@ -482,7 +482,7 @@ export const EEL = {
 
 // The Crystal Golem: a wild card that fights everyone, you and the enemy alike (see golem.js).
 export const GOLEM = {
-  gap: [30, 60],         // seconds between visits: at least the first, plus a random wait averaging the second
+  gap: [60, 120],        // seconds between visits: at least the first, plus a random wait averaging the second
   hp: 85,                // x difficulty HP
   score: 3000,
   life: [20, 27],        // seconds before it loses interest and sprints off

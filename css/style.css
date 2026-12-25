@@ -121,8 +121,8 @@ button[hidden] { display: none; }
   font-size: clamp(10px, 3vh, 13px);
   opacity: 0.75;
 }
-.best { font-size: clamp(20px, 7.5vh, 34px); font-weight: 900; line-height: 1.3; color: var(--gold); opacity: 1; letter-spacing: 0.06em; }
-#best-name { color: #fff; white-space: pre; }
+.best { font-size: clamp(20px, 7.5vh, 34px); font-weight: 900; line-height: 1.3; color: #fff200; opacity: 1; letter-spacing: 0.06em; }
+#best-name { white-space: pre; }
 #best-name:not(:empty) { margin-left: 0.35em; }
 .stats { font-size: clamp(13px, 4.5vh, 18px); opacity: 1; }
 body.touch .key-help { display: none; }

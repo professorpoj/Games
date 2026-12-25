@@ -811,14 +811,16 @@ export class Game {
       if (input.consumeBomb()) this.dropBomb();
       if (input.consumeAir()) this.callAirSupport();
       if (input.consumeThrottle()) this.throttle.toggle();
-      // NUKE needs a deliberate hold, so it can't go off by accident.
-      if (input.nukeHeld && this.nukes > 0 && this.player.alive && this.player.entry <= 0) {
+      // NUKE needs a deliberate hold, so it can't go off by accident. One at a time: the next needs
+      // a fresh press, and waits until the last one has gone off.
+      const falling = this.pBullets.list.some((b) => b.kind === 'pnuke' && !b.dead);
+      if (input.nukeHeld && this.nukes > 0 && !falling && this.player.alive && this.player.entry <= 0) {
         this.nukeHold += dt;
         if (this.nukeHold >= NUKE.hold) {
-          this.nukeHold = 0;
+          this.nukeHold = -Infinity; // until the button is let go
           this.dropNuke();
         }
-      } else this.nukeHold = 0;
+      } else if (!input.nukeHeld || this.nukeHold > 0) this.nukeHold = 0;
       if (input.consumeShield()) this.player.toggleShield();
     } else {
       input.consumePulse();
@@ -1255,9 +1257,9 @@ export class Game {
         if (lvl === 1) msg = `${side} WINGMAN!`;
         else if (lvl <= R) msg = `${side} WINGMAN x${lvl} BEAMS`;
         else if (lvl === R + 1) msg = `${side} WINGMAN BLUE BEAMS`;
-        else if (lvl <= R + 4) msg = `${side} WINGMAN ORANGE ${lvl - R - 1}/3`;
-        else if (lvl <= R + 7) msg = `${side} WINGMAN RED ${lvl - R - 4}/3`;
-        else if (lvl < B) msg = `${side} WINGMAN LASER ${lvl - R - 7}/2`;
+        else if (lvl === R + 2) msg = `${side} WINGMAN ORANGE BEAMS`;
+        else if (lvl === R + 3) msg = `${side} WINGMAN RED BEAMS`;
+        else if (lvl < B) msg = `${side} WINGMAN LASER ${lvl - R - 3}/2`;
         else if (lvl === B) msg = `${side} WINGMAN BOMBS!`;
         else msg = lvl === WINGMAN.maxLevel ? `${side} BOMBS MAX` : `${side} BOMB RATE UP`;
         this.particles.text(p.x, p.y - 26, msg, '#5dff7a', 14);
@@ -1295,7 +1297,7 @@ export class Game {
     } else if (u.kind === 'N') {
       if (this.nukes < NUKE.max) {
         this.nukes++;
-        this.particles.text(p.x, p.y - 26, 'NUKE! HOLD NUKE TO DROP', POWERUP_COLOR.N, 15);
+        this.particles.text(p.x, p.y - 26, this.nukes > 1 ? `NUKES x${this.nukes}` : 'NUKE! HOLD NUKE TO DROP', POWERUP_COLOR.N, 15);
       } else {
         this.score += NUKE.bonus;
         this.particles.text(p.x, p.y - 26, `+${NUKE.bonus}`, POWERUP_COLOR.N, 14);

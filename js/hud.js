@@ -1,5 +1,5 @@
 import { CONTROLS, PLAYER, SHIELD, OVERDRIVE, HOMING, ROBOT, NUKE, PLATOON, PULSE, BOMB, TIER_UP, THROTTLE, AIR } from './config.js';
-import { TAU, hexToRgba } from './utils.js';
+import { TAU, clamp, hexToRgba } from './utils.js';
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -34,8 +34,12 @@ export function drawHud(ctx, g) {
   ctx.fillStyle = '#c9f2ff';
   for (let i = 0; i < g.lives; i++) miniShip(ctx, L + 8 + i * 22, T + 40, 1);
   let bx = L + Math.max(g.lives, 1) * 22 + 14;
-  for (const [n, letter, color] of [[g.pulses, 'P', PULSE.tiers[g.pulseTier].color], [g.bombs, 'B', BOMB.tiers[g.bombTier].color], [g.nukes, 'N', '#d4ff2a'], [g.airs, 'A', AIR.tiers[g.airTier].color]]) {
-    for (let i = 0; i < n; i++, bx += 18) {
+  const stock = [[g.pulses, 'P', PULSE.tiers[g.pulseTier].color], [g.bombs, 'B', BOMB.tiers[g.bombTier].color], [g.nukes, 'N', '#d4ff2a'], [g.airs, 'A', AIR.tiers[g.airTier].color]];
+  // One dot each, or a dot and a number when the row would run into the boss's bar.
+  const brief = stock.reduce((x, [n]) => x + (n ? n * 18 + 8 : 0), bx) > W / 2 - 170;
+  ctx.textBaseline = 'middle';
+  for (const [n, letter, color] of stock) {
+    for (let i = 0; i < (brief ? Math.min(n, 1) : n); i++, bx += 18) {
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.arc(bx + 7, T + 40, 6.5, 0, TAU);
@@ -43,8 +47,13 @@ export function drawHud(ctx, g) {
       ctx.fillStyle = '#1a0614';
       ctx.font = `800 9px ${SANS}`;
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
       ctx.fillText(letter, bx + 7, T + 40.5);
+    }
+    if (brief && n > 1) {
+      ctx.textAlign = 'left';
+      ctx.font = `800 12px ${SANS}`;
+      shadowText(ctx, `x${n}`, bx - 1, T + 41, color);
+      bx += 17;
     }
     if (n) bx += 8;
   }
@@ -228,12 +237,12 @@ function drawThrottleButton(ctx, b, th) {
 function drawNukeButton(ctx, b, g) {
   const base = ctx.globalAlpha, t = g.time;
   ctx.globalAlpha = base * (0.75 + Math.sin(t * 5) * 0.25);
-  drawButton(ctx, b, 'HOLD', b.down);
+  drawButton(ctx, b, g.nukes > 1 ? `HOLD x${g.nukes}` : 'HOLD', b.down);
   ctx.globalAlpha = base;
   ctx.strokeStyle = b.color;
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.arc(b.x, b.y, b.r + 6, -Math.PI / 2, -Math.PI / 2 + Math.min(1, g.nukeHold / NUKE.hold) * TAU);
+  ctx.arc(b.x, b.y, b.r + 6, -Math.PI / 2, -Math.PI / 2 + clamp(g.nukeHold / NUKE.hold, 0, 1) * TAU);
   ctx.stroke();
 }
 

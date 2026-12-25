@@ -48,20 +48,19 @@ export const OVERDRIVE = {
 // Wingmen from rare green "W" pickups. Each wingman has its own level:
 // 1-3   = 1, 2, 3 beams (green, 0.5x)
 // 4     = all beams blue (0.8x, matching the ship's blue)
-// 5-7   = beams turn orange (1x) one at a time
-// 8-10  = beams turn red (1.5x) one at a time
-// 11-12 = two beams become neon lasers (2x, continuous)
-// 13    = bombs; 14-16 = faster bombs. After that Ws give points.
+// 5     = all beams orange (1x)
+// 6     = all beams red (1.5x)
+// 7-8   = two beams become neon lasers (2x, continuous)
+// 9     = bombs; 10-12 = faster bombs. After that Ws give points.
 // A W always upgrades the weaker wingman (rebuilding a lost one first);
 // when they're equal, upgrades alternate between them.
 export const WINGMAN = {
   maxRounds: 3,          // levels 1-3: beams per shot
   mul: [0.5, 0.8, 1, 1.5], // beam damage by tier: green, blue, orange, red (x the ship's original blue)
   laserMul: 2,           // wingman neon laser: 2x the beam's damage rate, continuous
-  beamOrder: [1, 0, 2],  // colour upgrade order: centre beam, then top, then bottom
-  laserBeams: [0, 2],    // the two outer beams become lasers
-  bombLevel: 13,         // bombs unlock after both lasers
-  maxLevel: 16,          // per wingman; once both are maxed, Ws give points
+  laserBeams: [0, 2],    // the two outer beams become lasers, one level each after red
+  bombLevel: 9,          // bombs unlock after both lasers
+  maxLevel: 12,          // per wingman; once both are maxed, Ws give points
   hitRadius: 5,          // wingmen can be shot down or rammed, like your ship
   hitLevelLoss: 3,       // levels a wingman loses when hit or when your ship dies (lost below level 1)
   spawnInvuln: 1.5,      // brief protection when a wingman (re)joins
@@ -100,10 +99,10 @@ export const REAR = {
 // full red blaster. Every other upgrade is kept.
 export const NUKE = {
   dropChance: 1 / 2,
-  max: 1,                // you can carry one at a time
+  max: 5,                // most you can carry
   hold: 0.6,             // seconds NUKE must be held before it drops (no accidents)
   fuse: 1.6,             // airbursts after this long if it hasn't hit the ground
-  bonus: 5000,           // points for an N while already carrying one
+  bonus: 5000,           // points for an N while carrying the most you can
   // The cloud it leaves, seen from a ship strafing away (see fallout.js).
   after: {
     time: 30,            // seconds until it has faded into the distance

@@ -2,6 +2,8 @@
 // each day. Add to the top as things change. Each entry is [name, what it means for you].
 export const CHANGELOG = [
   ['December 25, 2026', [
+    ['Wingman lasers sooner', 'Wingmen now get their neon lasers at levels 7 and 8 instead of 11 and 12, and their bombs at 9.'],
+    ['Carry more nukes', 'You can stock up to 5.'],
     ['Hover tank sound', 'Hover tanks now roar on plasma boosters.'],
     ['Quieter laser', 'Your laser beam is less than half as loud.'],
     ['Crystal Golem', 'The yellow golem is back, and it turns up half as often.'],

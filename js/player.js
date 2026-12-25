@@ -216,13 +216,10 @@ export class Player {
   wingBeamTier(w, i) {
     const lvl = w.level, R = WINGMAN.maxRounds;
     if (lvl <= R) return 0;
-    const lasers = clamp(lvl - (R + 7), 0, WINGMAN.laserBeams.length);
+    const lasers = clamp(lvl - (R + 3), 0, WINGMAN.laserBeams.length);
     const li = WINGMAN.laserBeams.indexOf(i);
     if (li >= 0 && li < lasers) return 4;
-    const pos = WINGMAN.beamOrder.indexOf(i);
-    if (pos < clamp(lvl - (R + 4), 0, R)) return 3;
-    if (pos < clamp(lvl - (R + 1), 0, R)) return 2;
-    return 1;
+    return Math.min(3, lvl - R);
   }
 
   /**

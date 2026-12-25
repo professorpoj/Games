@@ -2,6 +2,7 @@ import { Game } from './game.js';
 import { DT, MAX_STEPS_PER_FRAME } from './config.js';
 import { drawShip, HERO_COLORS } from './player.js';
 import { tidyName, lastName, record, top, shared } from './leaderboard.js';
+import { autoUpdate } from './update.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -29,10 +30,14 @@ function refreshUI() {
   for (const el of document.querySelectorAll('[data-action="fullscreen"]')) el.hidden = !fsOk;
 }
 
+const tag = $('tag'), tagline = tag.textContent;
+const checkForUpdate = autoUpdate(() => !screens.title.classList.contains('hidden'), (text) => (tag.textContent = text || tagline));
+
 function showScreen(state) {
   for (const [k, el] of Object.entries(screens)) el.classList.toggle('hidden', k !== state);
   if (state === 'gameover') askName();
   if (state === 'gameover' || state === 'scores') showBoard();
+  if (state === 'title') checkForUpdate();
   refreshUI();
 }
 game.onStateChange = showScreen;

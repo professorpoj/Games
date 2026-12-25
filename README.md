@@ -21,6 +21,10 @@ Tips for phones:
 
 To run it locally: `python3 -m http.server` in this folder, then open http://localhost:8000. ES modules need a web server; opening `index.html` directly won't work. Add `?debug` to the URL to show FPS and entity counts.
 
+## Updates
+
+Phones update themselves. Whenever the title screen shows (and every 5 minutes while it stays up), the game compares its own files with the ones on the site. If anything changed, it says so and reloads. It never does this during a run, while paused, at game over or while reading the leaderboard. There's no version number to change: pushing is enough. Settings, best score and unsent scores are kept. The code is `js/update.js`.
+
 ## Leaderboard
 
 At game over, players type a name (**10 characters at most**) and tap POST. The top 10 shows beside it, and behind **LEADERBOARD** on the title screen. Each name keeps its best score and the wave it reached. The game remembers the last name used on that phone.
@@ -358,6 +362,7 @@ js/cheese.js          the blaster's sine wave rounds and falling chunks
 js/hovertanks.js      hover tanks: three species, five tiers, armour that blows off
 js/debris.js          broken-off pieces that fall, bounce, settle and wreck vehicles
 js/leaderboard.js     shared high scores (firebase-rules.json is its database's rules)
+js/update.js          reloads the title screen when the site has a newer version
 js/whale.js           the Space Whale: jointed body, inhale, spout and breach
 js/asteroids.js       falling asteroids that hit everything
 js/orbs.js            the ruby shield's spinning orbs

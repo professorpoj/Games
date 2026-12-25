@@ -220,7 +220,7 @@ export class Sfx {
       case 'shieldUp': {
         // An energy bubble forming: a rising sweep, a shimmering fifth over it and an
         // airy whoosh. Pitched up for each better shield (arg = tier).
-        const k = [1, 1.26, 1.5, 1.78][arg] || 1;
+        const k = [1, 1.26, 1.5, 1.78, 2][arg] || 1;
         this.tone('sine', 220 * k, 880 * k, 0.32, 0.15);
         this.tone('triangle', 330 * k, 1320 * k, 0.3, 0.07, 0.03);
         this.tone('sine', 1760 * k, 2640 * k, 0.22, 0.04, 0.14);

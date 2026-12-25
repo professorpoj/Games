@@ -27,6 +27,7 @@ import { Squad } from './platoon.js';
 import { updateDebris, crashDebris, throwChunks } from './debris.js';
 import { Asteroids } from './asteroids.js';
 import { Orbs } from './orbs.js';
+import { Rotor } from './rotor.js';
 import { AirSupport } from './airsupport.js';
 import { Sfx } from './audio.js';
 import { drawHud, drawControls } from './hud.js';
@@ -101,6 +102,7 @@ export class Game {
     this.wreckage = []; // hull chunks, armour plates and boulders
     this.rocks = new Asteroids(this);
     this.orbs = new Orbs(this);
+    this.rotor = new Rotor(this);
     this.ally = null; // the air support fighter, while it's here
     this.pBullets = new Pool(() => ({}));
     this.eBullets = new Pool(() => ({}));
@@ -191,6 +193,7 @@ export class Game {
     this.wreckage.length = 0;
     this.rocks.reset();
     this.orbs.reset();
+    this.rotor.reset();
     this.ally = null;
     this.airs = 0;
     this.pBullets.clear();
@@ -526,6 +529,8 @@ export class Game {
     p.rear = Math.max(0, p.rear - REAR.deathLoss);
     this.bombTier = Math.max(0, this.bombTier - TIER_UP.deathLoss);
     p.homingTier = Math.max(0, p.homingTier - TIER_UP.deathLoss);
+    // The shield drops a whole tier, to the same step of the one below.
+    if (p.shieldTier > 0) p.shieldLevel -= SHIELD.deathLoss * SHIELD.durations.length;
     this.chain = 0;
     if (this.lives <= 0) this.gameOverTimer = 2;
   }
@@ -761,6 +766,7 @@ export class Game {
     crashDebris(this, this.wreckage);
     this.rocks.update(dt);
     this.orbs.update(dt);
+    this.rotor.update(dt);
     if (this.ally) {
       this.ally.update(dt);
       if (this.ally.done) this.ally = null;
@@ -1192,7 +1198,7 @@ export class Game {
         p.shieldLevel++;
         const tier = p.shieldTier, newTier = (p.shieldLevel - 1) % SHIELD.durations.length === 0;
         const msg = !newTier ? `SHIELD ${p.shieldDuration}s`
-          : ['', 'PURPLE SHIELD: BLOCKS BOMBS', 'GOLD SHIELD: BLOCKS THE MOTHERSHIP BEAM', 'RUBY SHIELD: SPINNING ORBS'][tier];
+          : ['', 'PURPLE SHIELD: BLOCKS BOMBS', 'GOLD SHIELD: BLOCKS THE MOTHERSHIP BEAM', 'RUBY SHIELD: SPINNING ORBS', 'EMERALD SHIELD: LASER ROTOR'][tier];
         this.particles.text(p.x, p.y - 26, msg, p.shieldColor, 14);
       } else {
         this.score += SHIELD.bonus;
@@ -1295,6 +1301,13 @@ export class Game {
     for (const w of p.wings) if (w.level) this.shieldBubble(w.x, w.y, SHIELD.wingRadius);
   }
 
+  /** An enemy round destroyed by the shield or its rotor. */
+  dropRound(b) {
+    b.dead = true;
+    if (HEAVY.has(b.kind)) fizzle(this, b);
+    else this.sfx.play('deflect');
+  }
+
   shieldBubble(x, y, R) {
     const tier = this.player.shieldTier, color = this.player.shieldColor;
     for (const b of this.eBullets.list) {
@@ -1303,14 +1316,10 @@ export class Game {
       if (tier < 1 && HEAVY.has(b.kind)) continue;
       const rr = R + b.r;
       if (segDist2(x, y, b.px, b.py, b.x, b.y) < rr * rr) {
-        b.dead = true;
-        if (HEAVY.has(b.kind)) {
-          fizzle(this, b);
-          continue;
-        }
+        this.dropRound(b);
+        if (HEAVY.has(b.kind)) continue;
         const a = Math.atan2(b.y - y, b.x - x);
         this.particles.add('spark', x + Math.cos(a) * R, y + Math.sin(a) * R, Math.cos(a) * 160, Math.sin(a) * 160, 0.2, 2, color);
-        this.sfx.play('deflect');
       }
     }
   }
@@ -1680,6 +1689,7 @@ export class Game {
     if (ally) ally.draw(ctx, L(ally.px, ally.x), L(ally.py, ally.y), t);
     if (p.alive) drawPlayer(ctx, L(p.px, p.x), L(p.py, p.y), p, t, alpha);
 
+    this.rotor.draw(ctx, L);
     if (p.alive && p.shieldOn) this.drawShield(ctx, L, t);
     this.orbs.draw(ctx, L, this.sprites);
     this.drawEnemyBullets(ctx, L);

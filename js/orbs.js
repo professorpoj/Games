@@ -19,10 +19,10 @@ export class Orbs {
     this.reach = 0;
   }
 
-  /** How many the current shield level brings (none below the ruby tier). */
+  /** How many the current shield level brings: ruby tier only (the next one has the rotor). */
   get count() {
     const n = this.game.player.shieldLevel - SHIELD.orbsFrom;
-    return n < 0 ? 0 : C.count[Math.min(n, C.count.length - 1)];
+    return n < 0 || n >= C.count.length ? 0 : C.count[Math.min(n, C.count.length - 1)];
   }
 
   update(dt) {

@@ -6,7 +6,7 @@
 // the ground, loudness follows how hard they're working (so a tank that's just cruising drops
 // to a murmur), and it comes from where they are on the screen. A servo is silent unless its
 // turret or arm is actually turning.
-import { SCROLL_SPEED } from './config.js';
+import { SCROLL_SPEED, ROTOR } from './config.js';
 import { panner } from './audio.js';
 import { clamp, angleDiff } from './utils.js';
 
@@ -26,6 +26,7 @@ const VOICES = {
   dog: { osc: [['triangle', 420, 0.4], ['sawtooth', 210, 0.22]], noise: ['bandpass', 1700, 1.6, 0.5], tone: 2200, beat: [8, 0.7], vol: 0.12 },
   hover: { osc: [['sine', 310, 0.42], ['triangle', 466, 0.2], ['sine', 74, 0.4]], noise: ['bandpass', 1400, 1.4, 0.7], tone: 2100, beat: [5.5, 0.22], vol: 0.15 },
   jet: { osc: [['sawtooth', 92, 0.12]], noise: ['bandpass', 1150, 0.7, 1.4], tone: 3000, beat: [27, 0.25], vol: 0.12 },
+  rotor: { osc: [['sawtooth', 640, 0.16], ['sine', 1280, 0.3], ['triangle', 320, 0.4]], noise: ['bandpass', 1900, 1.2, 0.6], tone: 3200, beat: [17, 0.35], vol: 0.09 }, // yours: the emerald shield
   servo: { osc: [['triangle', 330, 0.5], ['sawtooth', 165, 0.14], ['sine', 990, 0.1]], noise: null, tone: 1700, beat: [31, 0.18], vol: 0.085 },
 };
 
@@ -159,6 +160,11 @@ export class Engines {
         const at = ms.partPos(part);
         servo(part, Math.atan2(p.y - at.y, p.x - at.x), at.x, 0.9);
       }
+    }
+
+    if (g.rotor.omega) {
+      const k = g.rotor.omega / ROTOR.speed;
+      add('rotor', g.player.x, k * 0.8, 0.35 + 0.65 * k, k); // it winds up and runs down like a turbine
     }
 
     for (const kind of Object.keys(VOICES)) {

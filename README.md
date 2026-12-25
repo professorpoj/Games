@@ -70,7 +70,7 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted name
 - **Engine sounds:** trucks, tanks, trains, hover tanks, robot dogs, the Titan and the troopers' jetpacks each have their own engine note. Revs follow their real speed, they get louder as they work harder, and in stereo they come from where they are on the screen. **Servos** whir when a turret or a robot arm is actually turning to a new target, and stop when it does. There's one voice per kind of machine, so a crowd doesn't become a roar. Tuning is `VOICES` in `js/engines.js`.
 - **Shield sounds:** raising the shield plays a rising energy-bubble sound (pitched higher for the purple and gold shields). An **alarm bell** rings through the **last 3 seconds** before a raised shield runs out, and stops the moment it drops (nothing rings while it recharges). On the 3-second shield levels (1, 5 and 9) that means it rings from the moment you raise a full shield.
 - **NUKE** from the yellow-green **N** pickup: a defeated boss (the mothership driven off, either pizza boss beaten or the Titan destroyed) drops one **1 time in 2**. You can carry one (another N is worth 5,000 points). **Hold NUKE** and it drops like the dumb bomb, then goes off on the ground in a blinding flash with a mushroom cloud. It **annihilates the whole wave you're in**: every enemy ship, ground vehicle and bullet, plus anything still to come in that wave, and **it always kills a boss**: the mothership is destroyed outright (no retreat) and the Titan is torn apart with no self-destruct. Nothing scores and nothing drops (they were annihilated), and there's no wave bonus; you just move on to the next wave, which comes at full strength as usual. **The price: every wingman is gone, and the EMP burns out your neon lasers**, dropping the ship back to the full red blaster, so you need more **U** pickups to earn the lasers again. Everything else is kept: weapon power, orange and red beams, homing missiles, shield level, lives, score, pulses and bombs. If you nuke the wave before a boss, the boss still arrives afterwards. Tuning is `NUKE` in `js/config.js`.
-- **Shield levels** from cyan **S** pickups. You start at level 1, and **you keep your shield level when you lose a ship**. Each S raises it one level; each tier has four levels lasting **3, 5, 8, then 10 s** on a full meter, and the next tier starts again at 3 s but stops more:
+- **Shield levels** from cyan **S** pickups. You start at level 1, and **losing a ship costs one shield tier** (four levels: S18 becomes S14, for example). A cyan shield can't drop any lower. Each S raises it one level; each tier has four levels lasting **3, 5, 8, then 10 s** on a full meter, and the next tier starts again at 3 s but stops more:
 
   | Levels | Bubble | Stops |
   |---|---|---|
@@ -78,10 +78,13 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted name
   | 5–8 (3 / 5 / 8 / 10 s) | **purple** | + bombs and blasts: truck mortars, tank shells, train missiles |
   | 9–12 (3 / 5 / 8 / 10 s) | **gold** | + **the mothership's big laser beam** (it protects your wingmen too) |
   | 13–16 (3 / 5 / 8 / 10 s) | **ruby** | The same as gold, and **spinning orbs** (2 / 3 / 4 / 5 of them) smash whatever comes near |
+  | 17–20 (3 / 5 / 8 / 10 s) | **emerald** | The same as gold, and a **laser rotor** instead of the orbs: 6 / 8 / 10 / 12 laser columns turning round the ship |
 
   The orbs are heavy balls on springy energy tethers. They swing out as they spin up, lag behind sharp turns, and hit harder the faster they meet their target. Light ships get batted away. They damage ships, vehicles, bosses and asteroids, and fly off when the shield drops. Tuning is `ORBS`.
 
-  A cyan shield lets bombs straight through, so dodge the crosshairs until you reach purple. The shield button, its ring, the bubble and the HUD meter all take the tier's colour, and the HUD shows `S<level> <seconds>s`. S drops are rare (any enemy at 20% of its normal drop chance, Bulwarks 30%, and every beaten boss drops one). At level 16 an S is worth 3,000 points. Tuning is `SHIELD` in `js/config.js`.
+  **The laser rotor** looks like the front of a jet engine's compressor: every column is swept back against the way it spins. It's a real spinning mass, so it winds up when you raise the shield, the columns stretch out as it gains speed, whatever it cuts slows it down, and it runs down when the shield drops. The columns burn through ships, vehicles, bosses and asteroids, erase every enemy round they touch, and drag light ships round with them. Tuning is `ROTOR`.
+
+  A cyan shield lets bombs straight through, so dodge the crosshairs until you reach purple. The shield button, its ring, the bubble and the HUD meter all take the tier's colour, and the HUD shows `S<level> <seconds>s`. S drops are rare (any enemy at 20% of its normal drop chance, Bulwarks 30%, and every beaten boss drops one). At level 20 an S is worth 3,000 points. Tuning is `SHIELD` in `js/config.js`.
 - **Ship looks** (pause menu, **SHIP** button with a live preview): Original, WW1 biplane or X-fighter (four wings crossing in an X with a pointed fuselage). Wingmen match. Purely visual: the hitbox, speed, guns and upgrades are the same, and the choice is remembered.
 - **Joystick:** the stick appears wherever your left thumb lands and follows it if you drag past the edge, so changing direction is always instant. It has a small dead zone and a gentle response curve for fine adjustments.
 - **Auto-fire** can be turned on in the menu.
@@ -434,6 +437,7 @@ js/engines.js         engine, jet and servo sounds of the enemy machines
 js/missiles.js        homing missiles: thrust, steering, sonic booms and shock cones
 js/asteroids.js       falling asteroids that hit everything
 js/orbs.js            the ruby shield's spinning orbs
+js/rotor.js           the emerald shield's laser rotor
 js/airsupport.js      the allied fighter from A pickups
 js/platoon.js         jetpack troopers: flight, squad tactics, rifles and grenades
 js/robot.js           the Titan miniboss: treaded robot, IK arms, dismemberment, self-destruct

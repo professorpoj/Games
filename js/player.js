@@ -37,7 +37,7 @@ export class Player {
     this.rear = 0;          // rear gun level from R pickups (see REAR)
     this.shield = 1;        // meter, 0..1
     this.shieldOn = false;
-    this.shieldLevel = 1;   // 1-16 from S pickups (see SHIELD)
+    this.shieldLevel = 1;   // 1-20 from S pickups (see SHIELD)
     this.shieldAlarm = false; // low-shield bell is ringing
     this.bellCd = 0;
     // [0] flies above the ship, [1] below.

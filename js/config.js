@@ -141,9 +141,10 @@ export const TIER_UP = { left: 3, deathLoss: 1, names: ['', 'II', 'III'] };
 //   ruby   (levels 13-16): blocks the same, and spinning orbs smash what comes near (see ORBS)
 export const SHIELD = {
   durations: [3, 5, 8, 10], // seconds a full meter lasts, by level within a tier
-  colors: ['#7df9ff', '#c77dff', '#ffd23f', '#ff5470'],
-  names: ['CYAN', 'PURPLE', 'GOLD', 'RUBY'],
-  maxLevel: 16,
+  colors: ['#7df9ff', '#c77dff', '#ffd23f', '#ff5470', '#2bff86'],
+  names: ['CYAN', 'PURPLE', 'GOLD', 'RUBY', 'EMERALD'],
+  maxLevel: 20,
+  deathLoss: 1,          // tiers lost with a ship (four levels each); cyan is the floor
   orbsFrom: 13,          // level the spinning orbs start at
   bonus: 3000,           // points for an S once the shield is maxed
   dropMul: 0.2,          // S drop chance = enemy drop chance x this
@@ -167,6 +168,20 @@ export const ORBS = {
   damage: 5,             // at 400 units/s
   again: 0.18,           // seconds before the same orb can hit the same target again
   shove: 260,            // how hard they knock ships away (light ones fly furthest)
+};
+// The emerald shield's rotor: swept-back laser columns turning round the ship (see rotor.js).
+export const ROTOR = {
+  columns: [6, 8, 10, 12],    // at shield levels 17, 18, 19, 20
+  reach: [96, 106, 116, 126], // from the ship to the tips
+  speed: 6.5,            // rad/s once spooled up
+  spool: 0.45,           // seconds: how slowly it gathers speed
+  runDown: 0.18,         // and how fast it runs down when the shield drops
+  sweep: 0.95,           // radians the tips trail behind the roots
+  width: 5,              // half width of a column
+  burn: 120,             // damage per second while a column is touching something
+  fling: 900,            // how hard it drags light ships round with it (units/s²)
+  load: 1.6,             // each thing it's cutting slows it by this much (rad/s²)...
+  maxDrag: 7,            // ...up to this
 };
 
 // Air support from orange "A" pickups: carry them, and press AIR to call in an allied fighter

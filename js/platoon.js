@@ -12,7 +12,7 @@ import { PLATOON as C, GROUND_H, SCROLL_SPEED } from './config.js';
 import { Enemy, ENEMY_TYPES } from './enemies.js';
 import { lobGrenade } from './projectiles.js';
 import { addWreckage } from './debris.js';
-import { cached, trace } from './neon.js';
+import { armour, cached, limb, trace } from './neon.js';
 import { TAU, rand, clamp, angleDiff, hexToRgba } from './utils.js';
 
 const GOLD = '#ffd23f';
@@ -296,18 +296,7 @@ function runaway(g, d, dt) {
 
 const PLATE = '#76825a', LIT = '#a3b080', DARK = '#1d2318', EDGE = 'rgba(226,234,208,0.8)', METAL = '#4a5260';
 
-function plate(ctx, pts, fill, hot, line = EDGE) {
-  ctx.lineJoin = 'round';
-  trace(ctx, pts);
-  ctx.fillStyle = hot ? '#ffffff' : fill;
-  ctx.fill();
-  ctx.strokeStyle = DARK;
-  ctx.lineWidth = 2.6;
-  ctx.stroke();
-  ctx.strokeStyle = line;
-  ctx.lineWidth = 0.9;
-  ctx.stroke();
-}
+const plate = (ctx, pts, fill, hot, line = EDGE) => armour(ctx, pts, hot ? '#ffffff' : fill, line, DARK);
 
 /** Pack, torso and helmet: everything that doesn't move on its own. */
 function paintBody(ctx, trim, hot, out) {
@@ -359,21 +348,13 @@ function paintBody(ctx, trim, hot, out) {
 }
 
 /** Two armoured segments from a to c, bending at b. */
-function limb(ctx, a, b, c, w, fill) {
-  ctx.lineCap = ctx.lineJoin = 'round';
-  for (const [lw, col] of [[w + 2.6, DARK], [w + 0.9, EDGE], [w - 0.6, fill]]) {
-    trace(ctx, [a, b, c], false);
-    ctx.lineWidth = lw;
-    ctx.strokeStyle = col;
-    ctx.stroke();
-  }
-}
+const joint = (ctx, a, b, c, w, fill) => limb(ctx, [a, b, c], w, fill, EDGE, DARK);
 
 function leg(ctx, x, swing, fill, hot) {
   // Hip, knee, ankle: the shin trails further than the thigh.
   const a = Math.PI / 2 - swing * 0.8, b = a + 0.45 - swing * 0.5 + 0.1;
   const kx = x + Math.cos(a) * 11, ky = 9 + Math.sin(a) * 11, fx = kx + Math.cos(b) * 11, fy = ky + Math.sin(b) * 11;
-  limb(ctx, [x, 9], [kx, ky], [fx, fy], 5.5, hot ? '#ffffff' : fill);
+  joint(ctx, [x, 9], [kx, ky], [fx, fy], 5.5, hot ? '#ffffff' : fill);
   ctx.save();
   ctx.translate(kx, ky);
   ctx.rotate(a - Math.PI / 2);
@@ -422,8 +403,8 @@ function drawFigure(ctx, s, hot, t) {
   ctx.translate(-s.kick * 3.5, 0);
   cached(ctx, `rifle|${trim}|${hot}`, [-10, -10, 32, 13], (k) => paintRifle(k, trim, hot));
   // The near arm holds the grip, the far hand the barrel (unless it's busy throwing).
-  if (s.throwing === null) limb(ctx, [2, 1], [9, 6], [17, 2.5], 3.6, hot ? '#ffffff' : '#59633f');
-  limb(ctx, [-1, -1], [-1, 7], [5, 3.6], 4.2, hot ? '#ffffff' : PLATE);
+  if (s.throwing === null) joint(ctx, [2, 1], [9, 6], [17, 2.5], 3.6, hot ? '#ffffff' : '#59633f');
+  joint(ctx, [-1, -1], [-1, 7], [5, 3.6], 4.2, hot ? '#ffffff' : PLATE);
   ctx.restore();
   plate(ctx, [[-5, -14.5], [3, -15], [5.5, -10], [3, -5.5], [-4.5, -6]], LIT, hot); // shoulder pad
   ctx.fillStyle = trim;
@@ -434,7 +415,7 @@ function drawFigure(ctx, s, hot, t) {
 function throwArm(ctx, s, hot) {
   const k = s.throwing, a = -2.6 + (k > 0.75 ? (k - 0.75) * 4 * 1.9 : -Math.sin(k * 2) * 0.25);
   const ex = Math.cos(a) * 9 - 1, ey = -10 + Math.sin(a) * 9, hx = ex + Math.cos(a - 0.5) * 10, hy = ey + Math.sin(a - 0.5) * 10;
-  limb(ctx, [-1, -10], [ex, ey], [hx, hy], 4, hot ? '#ffffff' : '#59633f');
+  joint(ctx, [-1, -10], [ex, ey], [hx, hy], 4, hot ? '#ffffff' : '#59633f');
   ctx.fillStyle = '#3c4630';
   ctx.strokeStyle = EDGE;
   ctx.lineWidth = 1.2;

@@ -17,6 +17,31 @@ export function trace(ctx, pts, close = true) {
   if (close) ctx.closePath();
 }
 
+/** An armour plate: dark outline, then a thin light edge on top. */
+export function armour(ctx, pts, fill, edge, dark) {
+  ctx.lineJoin = 'round';
+  trace(ctx, pts);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = dark;
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+}
+
+/** An armoured arm or leg along `pts`, drawn the same way. */
+export function limb(ctx, pts, w, fill, edge, dark) {
+  ctx.lineCap = ctx.lineJoin = 'round';
+  for (const [lw, col] of [[w + 2.6, dark], [w + 0.9, edge], [w - 0.6, fill]]) {
+    trace(ctx, pts, false);
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = col;
+    ctx.stroke();
+  }
+}
+
 export const ngon = (n, r, rot = 0, cx = 0, cy = 0) =>
   Array.from({ length: n }, (_, i) => [cx + Math.cos(rot + (i / n) * TAU) * r, cy + Math.sin(rot + (i / n) * TAU) * r]);
 

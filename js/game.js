@@ -14,6 +14,7 @@ import { Pizzaborg } from './pizzaborg.js';
 import { Supreme } from './supreme.js';
 import { Whale } from './whale.js';
 import { makeVehicle } from './vehicles.js';
+import { Pack } from './dogs.js';
 import { Robot } from './robot.js';
 import { HEAVY, FUSED, updateHeavy, drawHeavy, drawHeavyWarnings, fizzle, blast } from './projectiles.js';
 import { updateEnemy, drawEnemy, drawTelegraph, ENHANCED_SCORE, armorHit, reflectBolt, maceHead, onEnemyDeath, MACE_R } from './enemies.js';
@@ -73,13 +74,12 @@ export class Game {
 
     const saved = load();
     this.hiScore = saved.hiScore || 0;
-    this.settings = { mode: 'stick', autoFire: false, sound: true, ship: SHIP_SKINS[0], ...(saved.settings || {}) };
+    this.settings = { autoFire: false, sound: true, ship: SHIP_SKINS[0], ...(saved.settings || {}) };
     if (!SHIP_SKINS.includes(this.settings.ship)) this.settings.ship = SHIP_SKINS[0];
 
     this.sfx = new Sfx();
     this.sfx.enabled = this.settings.sound;
     this.input = new Input(this);
-    this.input.mode = this.settings.mode;
     this.bg = new Background();
     this.particles = new Particles();
     this.sprites = new Sprites();
@@ -131,10 +131,8 @@ export class Game {
 
   toggleSetting(key) {
     const s = this.settings;
-    if (key === 'mode') s.mode = s.mode === 'stick' ? 'drag' : 'stick';
-    else if (key === 'ship') s.ship = SHIP_SKINS[(SHIP_SKINS.indexOf(s.ship) + 1) % SHIP_SKINS.length];
+    if (key === 'ship') s.ship = SHIP_SKINS[(SHIP_SKINS.indexOf(s.ship) + 1) % SHIP_SKINS.length];
     else s[key] = !s[key];
-    this.input.mode = s.mode;
     this.sfx.enabled = s.sound;
     this.persist();
   }
@@ -279,6 +277,12 @@ export class Game {
     return s;
   }
 
+  /** `n` robot dogs sprint in from the right. tier: the Titan's colours, 0 aqua to 3 red. */
+  spawnPack(n, tier) {
+    this.sfx.play('bark');
+    return new Pack(this, n, tier);
+  }
+
   /** The Titan miniboss rolls in from the right. tier: 0 aqua, 1 blue, 2 orange, 3 red. */
   spawnRobot(tier) {
     const r = new Robot(this, tier);
@@ -291,10 +295,11 @@ export class Game {
   /** Called by vehicles when destroyed (v = null for a single train car). */
   onVehicleDestroyed(v, score, x, y) {
     if (this.player.alive) this.addScore(score, x, y);
-    this.shake = Math.max(this.shake, v ? 12 : 6);
-    this.sfx.play('bigExplode');
+    const small = !v || v.kind === 'dog';
+    this.shake = Math.max(this.shake, small ? 6 : 12);
+    this.sfx.play(v?.kind === 'dog' ? 'explode' : 'bigExplode');
     if (Math.random() < HOMING.dropChance) this.spawnPowerup('H', x + 15, y - 30);
-    if (!v) return;
+    if (!v || v.kind === 'dog') return; // a pack drops something for the last one (see dogs.js)
     if (v.kind === 'robot') {
       this.dropMinibossLoot(x, y);
     } else if (v.kind === 'tank') {

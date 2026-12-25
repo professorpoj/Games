@@ -54,7 +54,7 @@ export class Chassis {
     let F = 0, T = 0;
     for (const w of this.wheels) {
       w.py = w.y;
-      const free = this.y + w.lx * s + this.rest;
+      const free = this.y + w.lx * s + this.rest + (w.lift || 0); // `lift`: a leg pushing off or tucked up (see dogs.js)
       const contact = groundY(this.x + w.lx * co) - w.r;
       const comp = free - contact;
       if (comp > 0) {

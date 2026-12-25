@@ -46,7 +46,7 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted name
 
 | Touch (landscape) | Keyboard | Action |
 |---|---|---|
-| Left half: floating joystick (or touch-drag mode) | WASD / arrows | Move in any direction |
+| Left half: floating joystick | WASD / arrows | Move in any direction |
 | **FIRE** (hold) | Space / , / . | Shoot |
 | **SHIELD** (tap on / tap off) | V / E | Bubble that destroys the enemy rounds touching it. How long it lasts and what it stops depend on its level (see **Shield levels** below). It recharges 5x slower than it drains |
 | **MISSILE** (appears once you have an H; hold to keep firing) | M / Q | Fires a salvo of homing missiles, one per H level, each chasing one of the nearest enemies. Reloads in 1.6 s |
@@ -73,8 +73,7 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted name
 
   A cyan shield lets bombs straight through, so dodge the crosshairs until you reach purple. The shield button, its ring, the bubble and the HUD meter all take the tier's colour, and the HUD shows `S<level> <seconds>s`. S drops are rare (any enemy at 20% of its normal drop chance, Bulwarks 30%, and every beaten boss drops one). At level 16 an S is worth 3,000 points. Tuning is `SHIELD` in `js/config.js`.
 - **Ship looks** (pause menu, **SHIP** button with a live preview): Original, WW1 biplane or X-fighter (four wings crossing in an X with a pointed fuselage). Wingmen match. Purely visual: the hitbox, speed, guns and upgrades are the same, and the choice is remembered.
-- **Joystick mode:** the stick appears wherever your left thumb lands and follows it if you drag past the edge, so changing direction is always instant. It has a small dead zone and a gentle response curve for fine adjustments.
-- **Touch-drag mode** (switch it in the menu): the ship moves 1:1 with your finger, like a trackpad. This is the most precise option.
+- **Joystick:** the stick appears wherever your left thumb lands and follows it if you drag past the edge, so changing direction is always instant. It has a small dead zone and a gentle response curve for fine adjustments.
 - **Auto-fire** can be turned on in the menu.
 
 ## Mechanics
@@ -146,6 +145,25 @@ Fast ground units race in from off-screen left (a blinking **!** chevron at the 
 | Missile train (red) | 6 | A locomotive pulling 3 launcher cars (4 from wave 10) on spring couplings that bunch up and stretch apart. Each car fires **wave-path missiles**: they pop up, lock a heading, then snake toward you along a sine wave that slowly homes. Dotted lines preview the path ahead. Missiles can be shot down. Destroying a launcher car disables it; destroying the locomotive (20 HP, half its old toughness) blows up the whole train, car by car. |
 
 A **purple or gold** shield stops all of this ordnance (shells fizzle on the bubble); a cyan one lets it through. Both the pulse and the dumb bomb damage vehicles. Tuning is under `VEHICLES` in `js/config.js`.
+
+### Robot dogs
+
+Packs of robot dogs, built like cheetahs, with a gun turret on their backs. They **sprint in from the right** (a blinking double chevron marks the spot), dig their paws in, skid round in a cloud of dust and fall in at your speed. Then the turrets go to work: a thin laser sight shows where one is aiming and turns bright when it locks, followed by a **short burst**.
+
+| From wave | Dogs in the pack | | Waves | Colour (same as the Titan) | HP | Shots per burst |
+|---|---|---|---|---|---|---|
+| 5 | 2 | | 5–10 | aqua | x1 | 3 |
+| 9 | 3 | | 11–15 | blue | x1.25 | 3 |
+| 14 | 4 | | 16–20 | orange | x1.5 | 4 |
+| 20 | 5 | | 21+ | red | x1.8 | 5 |
+| 30 | 6 | | | | | |
+
+- **They really gallop.** The legs are springs that push off in turn, and a gyro keeps the back level. A paw on the ground stays put on it, so the stride always matches the speed. Flat out, all four paws are in the air almost half the time.
+- **Hits matter:** a hard one trips a dog, so it loses its aim and drops back. One that's destroyed goes **head over heels** and can bowl into the dogs behind it.
+- **Fairness:** only one turret fires at a time (two from 3 dogs, three from 6). They run in their own spots in the right 40% of the screen and never chase your X position.
+- **In waves:** each new size and colour is guaranteed once, and other waves have a 45% chance. Never on Titan waves or with a train. Each dog replaces two ordinary ships. Destroying the whole pack earns a bonus and sometimes a **U** or a **W**. After about 40 seconds they sprint off ahead.
+
+Any shield stops their shots. Tuning is `DOGS`.
 
 **Testing tips** (these runs can't be posted to the leaderboard):
 
@@ -380,6 +398,7 @@ js/orbs.js            the ruby shield's spinning orbs
 js/airsupport.js      the allied fighter from A pickups
 js/platoon.js         jetpack troopers: flight, squad tactics, rifles and grenades
 js/robot.js           the Titan miniboss: treaded robot, IK arms, dismemberment, self-destruct
+js/dogs.js            robot dog packs: gallop, skid, turrets
 js/vehicles.js        ground vehicles: suspension physics, driving AI, placeholder art
 js/projectiles.js     mortar / tank shell / wave-missile ordnance, blasts and warning markers
 js/ordnance.js        new-enemy physics ordnance: bouncing balls, fission cores, gravity wells, flail maces

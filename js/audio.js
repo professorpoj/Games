@@ -218,6 +218,17 @@ export class Sfx {
           this.noise(0.05, 0.05, 5000, 1500);
         }
         break;
+      case 'bark': // two quick robotic yelps
+        if (this.throttle(name, 0.5)) {
+          for (const at of [0, 0.17]) {
+            this.tone('square', 760, 240, 0.1, 0.07, at);
+            this.tone('sawtooth', 380, 130, 0.12, 0.08, at);
+          }
+        }
+        break;
+      case 'skid':
+        if (this.throttle(name, 0.08)) this.noise(0.4, 0.09, 1800, 300);
+        break;
       case 'lob':
         if (this.throttle(name, 0.06)) {
           this.tone('sine', 260, 520, 0.12, 0.09);

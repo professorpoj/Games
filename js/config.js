@@ -365,7 +365,6 @@ export const CONTROLS = {
   stickRadius: 62,       // logical units the knob can travel
   deadZone: 0.08,
   curve: 1.15,           // >1 gives finer control near the center
-  dragSensitivity: 1.3,  // touch-drag mode: ship units moved per finger unit
 };
 
 // Shared high scores. `url` is the address of a Firebase Realtime Database that uses the
@@ -397,7 +396,7 @@ export const DEBRIS = {
   minSpeed: 90,          // gentler contact than this does nothing
   bounce: 0.35,
   breakAt: 1.1,          // mass x closing speed / 100 that shatters a chunk
-  vehicleMass: { truck: 4, tank: 14, train: 20, robot: 16 },
+  vehicleMass: { dog: 1.8, truck: 4, tank: 14, train: 20, robot: 16 },
   max: 70,               // most pieces lying around at once
 };
 
@@ -426,6 +425,36 @@ export const HOVER = {
   // `reach` is the safe distance, `waves` how many it sends, `gap` seconds apart.
   quaker: { hp: 30, move: 110, every: [4, 3.7, 3.4, 3.1, 2.8], charge: 1.1, reach: [125, 140, 155, 170, 185], waves: [1, 1, 2, 2, 3], gap: 0.6, speed: 230, width: 7 },
   shredder: { hp: 28, move: 105, every: [4, 3.8, 3.6, 3.4, 3.2], charge: 1.3, reach: [115, 128, 141, 154, 167], beams: [2, 3, 3, 4, 5], live: [3, 3.3, 3.6, 3.9, 4.2], spin: [1.3, 1.4, 1.6, 1.7, 1.8], spool: 1.6, width: 6 },
+};
+
+// Packs of robot dogs with gun turrets on their backs (see dogs.js). Colours, HP steps and the
+// waves each colour appears on are the Titan's (ROBOT). Lists are per colour.
+export const DOGS = {
+  size: [[5, 2], [9, 3], [14, 4], [20, 5], [30, 6]], // [from wave, dogs in the pack]
+  chance: 0.45,          // of a pack joining a wave (each new size and colour is guaranteed once)
+  replaces: 2,           // ordinary ships each dog takes the place of
+  hp: 26,                // x difficulty HP x ROBOT.hpMul
+  mass: 1.4,             // of a wreck, when it bowls into something (see DEBRIS)
+  score: 400,            // x (colour + 1)
+  packBonus: 300,        // x dogs x (colour + 1), for the whole pack
+  packDrop: 0.35,        // chance the last one leaves a U or a W
+  life: 42,              // seconds before they sprint off ahead
+  charge: 430,           // ground speed they sprint in at, toward you
+  grip: 1150,            // how hard their paws can brake and turn them round (units/s^2)
+  beat: 0.24,            // of a stride between the back legs pushing off and the front ones
+  spring: [6, 9],        // how far each pair of legs pushes off and tucks up, at your speed and flat out
+  gyro: [500, 30],       // how firmly it levels its back, and how well that's damped
+  spacing: 82,
+  guns: [1, 1, 2, 2, 2, 3], // most turrets firing at once, by dogs left
+  aim: [0.55, 0.5, 0.45, 0.4], // the laser sight shows this long before a burst
+  lock: 0.15,            // and holds still for the last bit
+  turn: [2.4, 2.8, 3.3, 4],
+  burst: [3, 3, 4, 5],
+  gap: 0.085,
+  speed: [300, 320, 340, 360],
+  every: [2.2, 3.2],
+  jitter: 0.02,
+  recoil: 14,
 };
 
 // Space force platoon: troopers on jetpacks with automatic blaster rifles and grenades. They

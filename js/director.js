@@ -3,7 +3,7 @@
 import { Swarm, swarmSize } from './swarm.js';
 import { shapesFor } from './formations.js';
 import { ENEMY_TYPES } from './enemies.js';
-import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME, HOVER, WHALE, PLATOON } from './config.js';
+import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME, HOVER, WHALE, PLATOON, DOGS, ROBOT } from './config.js';
 import { rand, randInt, choose, clamp, weightedPick, shuffle } from './utils.js';
 
 const fill = (type, budget, min, max) =>
@@ -53,6 +53,7 @@ export class Director {
     this.robotGap = -1;
     this.robotWave = -1;
     this.squadSeen = 0;      // biggest trooper squad met so far
+    this.packSeen = 0;       // and the newest size and colour of robot dog pack
     this.queue = [];
     this.phase = 'break';
     this.timer = demo ? 0.3 : 1.6;
@@ -130,7 +131,10 @@ export class Director {
     if (platoon) this.queue.push({ delay: 5, squad: B.count, boss: true });
     else if (!this.demo && w === this.robotWave) {
       this.queue.splice(Math.min(1, this.queue.length), 0, { delay: 4, robot: Math.min(gap - 1, 3) });
-    } else this.addGroundUnits(w);
+    } else {
+      debut = this.addPack(w) || debut;
+      this.addGroundUnits(w);
+    }
     if (!platoon) debut = [this.addHoverTanks(w), this.addSquad(w)].find(Boolean) || debut;
     this.phase = 'active';
     const sub = debut ? `NEW ENEMY: ${debut.toUpperCase()}` : w % 5 === 0 ? 'FLAGSHIP INBOUND' : '';
@@ -176,7 +180,7 @@ export class Director {
   /** Whether another vehicle of this type fits beside the ones already in the attack zone. */
   vehicleFits(type) {
     const g = this.game;
-    const len = { truck: 72, tank: 122, train: 380 }[type];
+    const len = typeof type === 'number' ? type * DOGS.spacing : { truck: 72, tank: 122, train: 380 }[type]; // a number: a pack of dogs
     let used = 0;
     for (const v of g.vehicles) if (!v.retreating) used += v.backLen + v.frontLen + 30;
     return used === 0 || used + len <= g.W * (1 - VEHICLES.zone);
@@ -195,7 +199,9 @@ export class Director {
     if (w >= 9 && Math.random() < 0.4) picks.push(choose(['truck', 'tank']));
     shuffle(picks);
     // Debuts go first so the cap never drops them.
-    for (const type of must.concat(picks).slice(0, w >= 8 ? 3 : 2)) {
+    // A pack of dogs takes up most of the road: one more vehicle at most, and no train.
+    const pack = this.queue.some((q) => q.pack), all = must.concat(picks).filter((type) => !pack || type !== 'train');
+    for (const type of all.slice(0, pack ? 1 : w >= 8 ? 3 : 2)) {
       const at = randInt(0, this.queue.length);
       this.queue.splice(at, 0, { delay: rand(2.5, 5), ground: type });
     }
@@ -237,6 +243,20 @@ export class Director {
     this.thin(n * PLATOON.replaces);
     this.queue.splice(randInt(1, this.queue.length), 0, { delay: rand(2.5, 5), squad: n });
     return first ? ENEMY_TYPES.trooper.name : '';
+  }
+
+  /**
+   * A pack of robot dogs in the Titan's colour for this stretch of waves. Each new size and
+   * colour is guaranteed on the first wave that has the road free. They replace ordinary ships.
+   */
+  addPack(w) {
+    const n = DOGS.size.filter(([from]) => w >= from).pop()?.[1] || 0;
+    const tier = clamp(Math.floor((w - 1) / 5) - 1, 0, ROBOT.colors.length - 1), kind = n * 10 + tier, first = !this.packSeen;
+    if (!n || w === VEHICLES.unlock.train || (kind <= this.packSeen && Math.random() > DOGS.chance)) return '';
+    this.packSeen = Math.max(this.packSeen, kind);
+    this.thin(n * DOGS.replaces);
+    this.queue.splice(randInt(1, this.queue.length), 0, { delay: rand(2.5, 5), pack: n, tier });
+    return first && w === DOGS.size[0][0] ? 'Robot dogs' : '';
   }
 
   /** Take `n` ordinary ships out of the wave, always from its biggest swarm. */
@@ -295,9 +315,10 @@ export class Director {
       return;
     }
     if (this.queue.length) {
-      if (this.queue[0].ground && !this.vehicleFits(this.queue[0].ground)) {
+      const road = this.queue[0].ground || this.queue[0].pack;
+      if (road && !this.vehicleFits(road)) {
         // No room in the vehicles' attack zone yet: let a queued swarm go first, or wait.
-        const i = this.queue.findIndex((q) => !q.ground);
+        const i = this.queue.findIndex((q) => !q.ground && !q.pack);
         if (i > 0) this.queue.unshift(...this.queue.splice(i, 1));
         else {
           this.queue[0].delay = Math.max(this.queue[0].delay, 0.5);
@@ -312,6 +333,7 @@ export class Director {
         this.queue.shift();
         if (next.ground) g.spawnVehicle(next.ground);
         else if (next.hover) g.spawnHoverTank(next.hover.species, next.hover.tier);
+        else if (next.pack) g.spawnPack(next.pack, next.tier);
         else if (next.squad) g.spawnSquad(next.squad, next.boss);
         else if ('robot' in next) g.spawnRobot(next.robot);
         else g.swarms.push(new Swarm(g, next.spec));

@@ -104,6 +104,13 @@ export const NUKE = {
   hold: 0.6,             // seconds NUKE must be held before it drops (no accidents)
   fuse: 1.6,             // airbursts after this long if it hasn't hit the ground
   bonus: 5000,           // points for an N while already carrying one
+  // The cloud it leaves, seen from a ship strafing away (see fallout.js).
+  after: {
+    time: 30,            // seconds until it has faded into the distance
+    drift: 0.115,        // how fast it gets farther away (x its first distance, a second)
+    strafe: 5,           // seconds the ships stay banked over
+    flakes: 90,          // flakes of fallout in the air at once
+  },
 };
 
 // PULSE button: a shockwave that sweeps the whole screen, hitting every enemy once.

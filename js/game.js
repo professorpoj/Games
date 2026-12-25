@@ -30,6 +30,7 @@ import { Orbs } from './orbs.js';
 import { Rotor } from './rotor.js';
 import { Air } from './air.js';
 import { Throttle } from './throttle.js';
+import { Fallout } from './fallout.js';
 import { Golem, Wildcard, flyShard, drawShard } from './golem.js';
 import { AirSupport } from './airsupport.js';
 import { Sfx } from './audio.js';
@@ -108,6 +109,7 @@ export class Game {
     this.rotor = new Rotor(this);
     this.air = new Air(this);
     this.throttle = new Throttle(this);
+    this.fallout = this.bg.fallout = new Fallout(this);
     this.wildcard = new Wildcard(this);
     this.ally = null; // the air support fighter, while it's here
     this.pBullets = new Pool(() => ({}));
@@ -203,6 +205,7 @@ export class Game {
     this.air.reset();
     this.throttle.reset();
     this.wildcard.reset();
+    this.fallout.reset();
     this.vacuum = null; // a NUKE's fireball, about to collapse
     this.ally = null;
     this.airs = 0;
@@ -609,6 +612,7 @@ export class Game {
     this.timeScale = 0.35;
     this.shake = 30;
     this.sfx.play('nuke');
+    this.fallout.start(x);
     P.add('glow', x, y, 0, 0, 1.4, 260, '#ffffff');
     P.add('glow', x, y, 0, 0, 2.2, 180, '#ffd27a');
     P.ring(x, y, '#ffffff', 10, this.W * 0.7, 0.8, 4);
@@ -820,6 +824,7 @@ export class Game {
     this.air.update(dt);
     this.engines.update(dt);
     this.particles.update(dt);
+    this.fallout.update(dt);
     this.bg.tick(dt, this.scroll);
 
     compact(this.enemies);
@@ -1770,6 +1775,7 @@ export class Game {
       ctx.stroke();
     }
 
+    this.fallout.drawFlakes(ctx);
     this.bg.renderForeground(ctx, L(this.prevScroll, this.scroll), t);
 
     ctx.setTransform(s, 0, 0, s, this.ox, this.oy);

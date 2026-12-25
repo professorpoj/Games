@@ -14,7 +14,7 @@ const FAR = 0.07, MID = 0.17; // scroll factors: behind the far ridges (0.1), an
 
 // ---------------------------------------------------------------- sprites
 
-function canvas(w, h, k = 1) {
+export function canvas(w, h, k = 1) {
   const c = document.createElement('canvas');
   c.width = Math.ceil(w * k);
   c.height = Math.ceil(h * k);
@@ -29,7 +29,7 @@ const keep = (key, make) => store.get(key) || store.set(key, make()).get(key);
 const alpha = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
 
 /** A soft round glow. */
-const soft = (color) => keep(`soft${color}`, () => {
+export const soft = (color) => keep(`soft${color}`, () => {
   const [c, g] = canvas(64, 64), q = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   q.addColorStop(0, alpha(color, 1));
   q.addColorStop(0.4, alpha(color, 0.42));
@@ -40,7 +40,7 @@ const soft = (color) => keep(`soft${color}`, () => {
 });
 
 /** A lump of cloud, smoke or dust lit from the upper left. Four shapes of each. */
-const billow = (light, dark, i) => keep(`billow${light}${dark}${i}`, () => {
+export const billow = (light, dark, i) => keep(`billow${light}${dark}${i}`, () => {
   const [c, g] = canvas(96, 96);
   for (let n = 0; n < 34; n++) {
     const a = rand(TAU), d = Math.sqrt(Math.random()) * 28, r = rand(8, 19), x = 48 + Math.cos(a) * d, y = 48 + Math.sin(a) * d;
@@ -58,7 +58,7 @@ const billow = (light, dark, i) => keep(`billow${light}${dark}${i}`, () => {
 });
 
 /** Draw a sprite centred on a point, `r` across to its edge. */
-const stamp = (ctx, img, x, y, r) => ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
+export const stamp = (ctx, img, x, y, r) => ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
 
 /**
  * Smoke and gas are all overlap and no detail, so they're drawn on a small canvas and scaled
@@ -66,7 +66,7 @@ const stamp = (ctx, img, x, y, r) => ctx.drawImage(img, x - r, y - r, r * 2, r *
  */
 const SMALL = 0.28;
 let hazeCanvas = null;
-function haze(ctx, [x, y, w, h], mode, paint) {
+export function haze(ctx, [x, y, w, h], mode, paint) {
   const cw = Math.ceil(w * SMALL), ch = Math.ceil(h * SMALL);
   if (!hazeCanvas || hazeCanvas[0].width < cw || hazeCanvas[0].height < ch) hazeCanvas = canvas(Math.max(cw, hazeCanvas?.[0].width || 0), Math.max(ch, hazeCanvas?.[0].height || 0));
   const [c, g] = hazeCanvas;

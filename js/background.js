@@ -566,6 +566,9 @@ export class Background {
     set.layers.forEach((L, i) => {
       // Weather comes in behind the far ridges, and between them and the mesas.
       if (i < 2) this.weather.draw(ctx, scroll, i === 0);
+      // A NUKE's cloud: close by at first, then behind the mesas as it falls away.
+      if (i === 1) this.fallout?.draw(ctx, this.W, this.H, false);
+      if (i === 2) this.fallout?.draw(ctx, this.W, this.H, true);
       const w = L.canvas.width / s; // exact logical width of the tile bitmap
       const off = (((scroll * L.factor) % w) + w) % w;
       for (let x = -off; x < this.W; x += w) {

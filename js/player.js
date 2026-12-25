@@ -570,15 +570,29 @@ function drawRearGuns(ctx, x, y, p) {
 }
 
 export function drawPlayer(ctx, x, y, p, t, alpha) {
-  const skin = p.game.settings.ship;
+  const skin = p.game.settings.ship, bank = p.game.fallout.bank;
+  // Strafing away from a NUKE: every ship rolls up onto one wing with its nose swung out.
+  const banked = (sx, sy, paint) => {
+    if (bank < 0.01) return paint();
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(-0.24 * bank);
+    ctx.transform(1, 0, -0.55 * bank, 1 - 0.3 * bank, 0, 0);
+    ctx.translate(-sx, -sy);
+    paint();
+    ctx.restore();
+  };
   const blinking = (inv) => inv > 0 && Math.floor(t * 18) % 2;
   p.wings.forEach((w, i) => {
     if (!w.level) return;
     ctx.globalAlpha = blinking(Math.max(w.invuln, p.invuln)) ? 0.35 : 1;
-    drawShip(ctx, w.px + (w.x - w.px) * alpha, w.py + (w.y - w.py) * alpha, p.tilt, p.vx, t + i, 0.55, WING_COLORS, skin);
+    const wx = w.px + (w.x - w.px) * alpha, wy = w.py + (w.y - w.py) * alpha;
+    banked(wx, wy, () => drawShip(ctx, wx, wy, p.tilt, p.vx, t + i, 0.55, WING_COLORS, skin));
   });
   ctx.globalAlpha = blinking(p.invuln) ? 0.35 : 1;
-  drawShip(ctx, x, y, p.tilt, p.vx, t, 1, HERO_COLORS, skin);
-  drawRearGuns(ctx, x, y, p);
+  banked(x, y, () => {
+    drawShip(ctx, x, y, p.tilt, p.vx, t, 1, HERO_COLORS, skin);
+    drawRearGuns(ctx, x, y, p);
+  });
   ctx.globalAlpha = 1;
 }

@@ -314,7 +314,7 @@ export class Player {
     this.missileCd = Math.max(0, this.missileCd - dt);
     this.bombCd = Math.max(0, this.bombCd - dt);
     if (input.missile && this.homing > 0 && this.missileCd <= 0 && this.entry <= 0) {
-      this.game.fireHomingSalvo(this.x + 6, this.y, this.homing);
+      this.game.fireHomingSalvo(this.x + 6, this.y, this.homing, this.homingTier);
       this.missileCd = HOMING.cooldown;
     }
 

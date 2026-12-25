@@ -1,6 +1,6 @@
 import {
   VIEW_H, MIN_ASPECT, MAX_ASPECT, MAX_DPR, SCROLL_SPEED, PLAYER,
-  ENEMY_BULLET_CAP, BULLET_DENSITY, EXTRA_LIFE_EVERY, ROBOT, NUKE, PULSE, BOMB, CHAIN_WINDOW, WINGMAN, SHIELD, OVERDRIVE, U_DROP_RATE, HOMING, REAR, AIR, WHALE,
+  ENEMY_BULLET_CAP, BULLET_DENSITY, EXTRA_LIFE_EVERY, ROBOT, NUKE, PULSE, BOMB, CHAIN_WINDOW, WINGMAN, SHIELD, OVERDRIVE, U_DROP_RATE, HOMING, TIER_UP, REAR, AIR, WHALE,
 } from './config.js';
 import { Pool, compact, clamp, rand, damp, segDist2, TAU } from './utils.js';
 import { Input } from './input.js';
@@ -196,6 +196,7 @@ export class Game {
     this.lives = PLAYER.startLives;
     this.pulses = PLAYER.startPulses;
     this.bombs = PLAYER.startBombs;
+    this.bombTier = 0;
     this.nukes = 0;
     this.nukeHold = 0;
     this.whiteout = 0;
@@ -213,6 +214,7 @@ export class Game {
     this.player.laser = 0;
     this.player.clearWings();
     this.player.homing = 0;
+    this.player.homingTier = 0;
     this.player.rear = 0;
     this.player.missileCd = 0;
     this.player.bombCd = 0;
@@ -513,6 +515,8 @@ export class Game {
     for (const w of p.wings) if (w.level) this.wingmanHit(w);
     p.losePowerLevels(PLAYER.deathPowerLoss);
     p.rear = Math.max(0, p.rear - REAR.deathLoss);
+    this.bombTier = Math.max(0, this.bombTier - TIER_UP.deathLoss);
+    p.homingTier = Math.max(0, p.homingTier - TIER_UP.deathLoss);
     this.chain = 0;
     if (this.lives <= 0) this.gameOverTimer = 2;
   }
@@ -624,25 +628,27 @@ export class Game {
     if (!p.alive || p.entry > 0 || p.bombCd > 0 || this.bombs <= 0) return;
     this.bombs--;
     p.bombCd = BOMB.interval;
-    this.firePlayer(p.x - 4, p.y + 9, p.vx, p.vy, 0, 'pbomb');
+    const b = this.firePlayer(p.x - 4, p.y + 9, p.vx, p.vy, 0, 'pbomb');
+    b.tier = this.bombTier;
+    b.r *= BOMB.tiers[b.tier].size;
     this.sfx.play('bombDrop');
   }
 
   /**
    * Dumb bomb impact. Damage scales linearly with distance from the impact point
-   * (measured to each target's nearest edge): BOMB.mul x the pulse at 0, nothing
-   * at BOMB.radius. The blast also shoves enemy ships and rocks vehicles.
+   * (measured to each target's nearest edge): the tier's `mul` x the pulse at 0, nothing
+   * at its `radius`. The blast also shoves enemy ships and rocks vehicles.
    */
-  bombBlast(x, y) {
-    const R = BOMB.radius, M = BOMB.mul;
+  bombBlast(x, y, tier = 0) {
+    const T = BOMB.tiers[tier], R = T.radius, M = T.mul;
     const scale = (d) => Math.max(0, 1 - d / R);
     for (const e of this.enemies) {
       if (e.dead) continue;
       const dx = e.x - x, dy = e.y - y, dist = Math.hypot(dx, dy) || 1;
       const k = scale(Math.max(0, dist - e.r));
       if (k <= 0) continue;
-      e.vx += (dx / dist) * BOMB.knockback * k;
-      e.vy += (dy / dist) * BOMB.knockback * k;
+      e.vx += (dx / dist) * T.knockback * k;
+      e.vy += (dy / dist) * T.knockback * k;
       this.damageEnemy(e, PULSE.damage * M * k, e.x, e.y);
     }
     for (const v of this.vehicles) {
@@ -670,16 +676,17 @@ export class Game {
       if (k > 0) ms.damage(PULSE.bossDamage * M * k, x, y);
       ms.blastParts(x, y, R, PULSE.bossDamage * M);
     }
-    this.rocks.blast(x, y, R, PULSE.damage * M, BOMB.knockback);
+    this.rocks.blast(x, y, R, PULSE.damage * M, T.knockback);
     // Fireball plus a ring showing the full damage radius, and dirt thrown up.
-    blast(this, x, y, 72, '#ffb347', false);
-    this.particles.ring(x, y, '#ffe2a8', 10, R, 0.45, 3);
-    for (let i = 0; i < 18; i++) {
-      const a = -Math.PI / 2 + rand(-1.1, 1.1), s = rand(180, 520);
+    blast(this, x, y, 72 * T.size, T.color, false);
+    this.particles.ring(x, y, tier ? T.color : '#ffe2a8', 10, R, 0.45, 3 + tier);
+    if (tier) this.particles.ring(x, y, '#ffffff', 6, R * 0.6, 0.35, 2);
+    for (let i = 0; i < 18 + tier * 8; i++) {
+      const a = -Math.PI / 2 + rand(-1.1, 1.1), s = rand(180, 520) * T.size;
       this.particles.add('debris', x, y, Math.cos(a) * s, Math.sin(a) * s, rand(0.6, 1.1), rand(3, 6), '#5a4650');
     }
-    this.shake = Math.max(this.shake, 16);
-    this.flash = Math.max(this.flash, 0.18);
+    this.shake = Math.max(this.shake, 16 + tier * 4);
+    this.flash = Math.max(this.flash, 0.18 + tier * 0.05);
   }
 
   clearEnemyBullets(sparkle) {
@@ -825,11 +832,12 @@ export class Game {
   }
 
   /** A fanned salvo; each missile takes one of the nearest targets. */
-  fireHomingSalvo(x, y, n) {
+  fireHomingSalvo(x, y, n, tier = 0) {
     const targets = this.targetsByDistance(x, y);
     for (let i = 0; i < n; i++) {
       const a = (i - (n - 1) / 2) * 0.5;
-      const b = this.firePlayer(x, y + (i - (n - 1) / 2) * 6, Math.cos(a) * 260, Math.sin(a) * 260, HOMING.damage, 'pmissile');
+      const b = this.firePlayer(x, y + (i - (n - 1) / 2) * 6, Math.cos(a) * 260, Math.sin(a) * 260, HOMING.tiers[tier].damage, 'pmissile');
+      b.tier = tier;
       b.tgt = targets.length ? targets[i % targets.length] : null;
       b.t = 0;
       b.life = HOMING.life;
@@ -840,6 +848,7 @@ export class Game {
   }
 
   steerMissile(b, dt) {
+    const T = HOMING.tiers[b.tier];
     b.t += dt;
     let pos = this.targetPos(b.tgt);
     if (!pos) {
@@ -851,12 +860,12 @@ export class Game {
       const want = Math.atan2(pos.y - b.y, pos.x - b.x);
       let d = want - b.ang;
       d = Math.atan2(Math.sin(d), Math.cos(d));
-      b.ang += clamp(d, -HOMING.turn * dt, HOMING.turn * dt);
+      b.ang += clamp(d, -T.turn * dt, T.turn * dt);
     }
-    const sp = Math.min(HOMING.speed, 260 + b.t * 900);
+    const sp = Math.min(T.speed, 260 + b.t * 900);
     b.vx = Math.cos(b.ang) * sp;
     b.vy = Math.sin(b.ang) * sp;
-    if (Math.random() < 0.7) this.particles.add('glow', b.x - b.vx * 0.02, b.y - b.vy * 0.02, 0, 0, 0.18, 5, '#ffb03b');
+    if (Math.random() < 0.7) this.particles.add('glow', b.x - b.vx * 0.02, b.y - b.vy * 0.02, 0, 0, 0.18, 5 * T.size, T.color);
     if (Math.random() < 0.35) this.particles.smoke(b.x, b.y, rand(-10, 10), rand(-10, 10), 2, 0.6, '#c9c2d6');
     if ((b.life -= dt) <= 0) {
       b.dead = true;
@@ -866,8 +875,16 @@ export class Game {
 
   missileBurst(b) {
     if (b.kind !== 'pmissile') return;
-    this.particles.explosion(b.x, b.y, '#ffb03b', 0.7);
-    this.particles.ring(b.x, b.y, '#ffd27a', 4, 26, 0.25, 3);
+    const T = HOMING.tiers[b.tier], R = T.splash, dmg = b.dmg / 2;
+    this.particles.explosion(b.x, b.y, T.color, 0.7 * T.size);
+    this.particles.ring(b.x, b.y, b.tier ? T.color : '#ffd27a', 4, R || 26, 0.25, 3);
+    if (!R) return;
+    // Upgraded warheads catch whatever is close to the one they hit, too.
+    for (const e of this.enemies) if (!e.dead && Math.hypot(e.x - b.x, e.y - b.y) < R + e.r) this.damageEnemy(e, dmg, e.x, e.y);
+    for (const v of this.vehicles) {
+      const part = v.dead ? null : v.hitTest(b.x, b.y, R);
+      if (part) v.damage(part, dmg, b.x, b.y);
+    }
   }
 
   /** Neon laser chains: continuous damage to everything along each beam. */
@@ -1038,7 +1055,7 @@ export class Game {
         }
         if (b.y + b.r >= gy) {
           b.dead = true;
-          this.bombBlast(b.x, gy);
+          this.bombBlast(b.x, gy, b.tier);
         } else if (b.x < -60 || b.x > W + 60) b.dead = true;
         continue;
       }
@@ -1126,11 +1143,11 @@ export class Game {
     if (u.kind === 'H') {
       if (p.homing < HOMING.max) {
         p.homing++;
-        this.particles.text(p.x, p.y - 26, p.homing === 1 ? 'HOMING MISSILES!' : `HOMING MISSILES x${p.homing}`, POWERUP_COLOR.H, 15);
-      } else {
-        this.score += HOMING.bonus;
-        this.particles.text(p.x, p.y - 26, `+${HOMING.bonus}`, POWERUP_COLOR.H, 14);
-      }
+        this.particles.text(p.x, p.y - 26, p.homing === 1 ? 'HOMING MISSILES!' : `HOMING MISSILES x${p.homing}`, HOMING.tiers[p.homingTier].color, 15);
+      } else if (p.homingTier < HOMING.tiers.length - 1) {
+        p.homing = TIER_UP.left;
+        this.tierUp('MISSILES', HOMING.tiers[++p.homingTier].color, p.homingTier);
+      } else this.maxedOut(HOMING.bonus, HOMING.tiers[p.homingTier].color);
     } else if (u.kind === 'U') {
       if (p.power < PLAYER.maxPower) {
         p.power++;
@@ -1205,9 +1222,28 @@ export class Game {
       this.pulses = Math.min(this.pulses + 1, PLAYER.maxAmmo);
       this.particles.text(p.x, p.y - 26, 'PULSE +1', '#ff5fd2', 14);
     } else {
-      this.bombs = Math.min(this.bombs + 1, PLAYER.maxAmmo);
-      this.particles.text(p.x, p.y - 26, 'BOMB +1', '#ffb347', 14);
+      const T = BOMB.tiers;
+      if (this.bombs < PLAYER.maxAmmo) {
+        this.bombs++;
+        this.particles.text(p.x, p.y - 26, 'BOMB +1', T[this.bombTier].color, 14);
+      } else if (this.bombTier < T.length - 1) {
+        this.bombs = TIER_UP.left;
+        this.tierUp('BOMBS', T[++this.bombTier].color, this.bombTier);
+      } else this.maxedOut(BOMB.bonus, T[this.bombTier].color);
     }
+  }
+
+  /** Bombs or missiles just moved up to `tier` (see TIER_UP). */
+  tierUp(what, color, tier) {
+    const p = this.player;
+    this.particles.text(p.x, p.y - 30, `${what} POWER TIER ${tier + 1}`, color, 18);
+    this.particles.ring(p.x, p.y, color, 8, 90, 0.5, 4);
+    this.sfx.play('extra');
+  }
+
+  maxedOut(points, color) {
+    this.score += points;
+    this.particles.text(this.player.x, this.player.y - 26, `+${points}`, color, 14);
   }
 
   updatePulse(dt) {
@@ -1390,7 +1426,7 @@ export class Game {
   /** Wingman and dumb bombs explode on contact. Returns true if `b` was one. */
   detonate(b) {
     if (b.kind === 'wbomb') this.wingBlast(b.x, b.y);
-    else if (b.kind === 'pbomb') this.bombBlast(b.x, b.y);
+    else if (b.kind === 'pbomb') this.bombBlast(b.x, b.y, b.tier);
     else return false;
     return true;
   }
@@ -1584,17 +1620,19 @@ export class Game {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(b.ang);
-        const fl = 8 + Math.random() * 6;
-        ctx.drawImage(this.sprites.glow('#ffb03b', 4), -8 - fl, -4, fl + 4, 8);
+        const T = HOMING.tiers[b.tier], fl = 8 + Math.random() * 6;
+        ctx.scale(T.size, T.size);
+        ctx.drawImage(this.sprites.glow(T.color, 4), -8 - fl, -4, fl + 4, 8);
         ctx.globalCompositeOperation = 'source-over';
         ctx.fillStyle = '#eaf6ff';
         ctx.fillRect(-7, -2, 12, 4);
-        ctx.fillStyle = '#ff7b3a';
+        ctx.fillStyle = b.tier ? T.color : '#ff7b3a';
         ctx.beginPath();
         ctx.moveTo(5, -2);
         ctx.lineTo(9, 0);
         ctx.lineTo(5, 2);
         ctx.fill();
+        for (let i = 0; i < b.tier; i++) ctx.fillRect(1.5 - i * 3.5, -2, 1.8, 4); // a stripe per tier
         ctx.fillStyle = '#9aa3b8';
         ctx.fillRect(-7, -4, 3, 8);
         ctx.restore();
@@ -1634,6 +1672,10 @@ export class Game {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(Math.atan2(b.vy, b.vx));
+        const T = BOMB.tiers[b.tier];
+        ctx.scale(T.size, T.size);
+        if (b.tier) ctx.drawImage(this.sprites.glow(T.color, 8), -20, -20, 40, 40);
+        ctx.globalCompositeOperation = 'source-over';
         ctx.fillStyle = '#3b3f4a';
         ctx.strokeStyle = '#d7dbe6';
         ctx.lineWidth = 1.2;
@@ -1641,8 +1683,9 @@ export class Game {
         ctx.ellipse(0, 0, 9, 4.5, 0, 0, TAU);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#ffb347';
+        ctx.fillStyle = T.color;
         ctx.fillRect(-12, -5, 4, 10);
+        for (let i = 0; i < b.tier; i++) ctx.fillRect(1.5 - i * 4, -4.2, 2, 8.4); // a stripe per tier
         ctx.fillStyle = '#ff5c5c';
         ctx.beginPath();
         ctx.arc(8, 0, 2, 0, TAU);

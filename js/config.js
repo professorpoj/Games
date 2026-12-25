@@ -115,11 +115,20 @@ export const PULSE = { damage: 14, vehicleDamage: 14, bossDamage: 20 };
 // falls off linearly from `mul` x the pulse's at the impact point to 0 at `radius`.
 export const BOMB = {
   gravity: 700,          // units/s^2, the same for any mass without air drag
-  mul: 3,
-  radius: 160,
   interval: 0.35,        // shortest gap between drops (stops a double tap wasting a bomb)
-  knockback: 380,        // blast impulse on enemy ships at the impact point (units/s)
+  // One entry per power tier (see TIER_UP). knockback: blast impulse on enemy ships at the
+  // impact point (units/s). size: how big the bomb and its fireball are drawn.
+  tiers: [
+    { mul: 3, radius: 160, knockback: 380, size: 1, color: '#ffb347' },
+    { mul: 4.5, radius: 195, knockback: 470, size: 1.3, color: '#ff4a3d' },
+    { mul: 6.5, radius: 235, knockback: 580, size: 1.65, color: '#b07cff' },
+  ],
+  bonus: 2000,           // points for a B once it's all maxed out
 };
+
+// Bomb and missile power tiers. With `max` on board, the next pickup moves up a tier and the
+// stock drops to `left` (so an upgrade uses up three pickups). Losing a ship costs one tier.
+export const TIER_UP = { left: 3, deathLoss: 1, names: ['', 'II', 'III'] };
 
 // Tap SHIELD to raise a bubble that destroys enemy bullets touching it.
 // It drains while up and recharges 5x slower than it drains.
@@ -353,9 +362,13 @@ export const ROBOT = {
 export const HOMING = {
   max: 5,
   cooldown: 1.6,         // seconds between salvos
-  damage: 5,
-  speed: 620,            // top speed (they launch slower and accelerate)
-  turn: 7,               // turn rate, radians/s
+  // One entry per power tier (see TIER_UP). speed: top speed (they launch slower and
+  // accelerate). turn: radians/s. splash: radius that takes half the damage as well.
+  tiers: [
+    { damage: 5, speed: 620, turn: 7, splash: 0, size: 1, color: '#ffb03b' },
+    { damage: 10, speed: 680, turn: 8.5, splash: 55, size: 1.25, color: '#ff4a3d' },
+    { damage: 18, speed: 740, turn: 10, splash: 85, size: 1.5, color: '#b07cff' },
+  ],
   life: 4,
   bonus: 5000,           // points for an H once maxed
   dropChance: 0.001,     // any destroyed enemy (or vehicle / train car) has a 0.1% chance to drop an H

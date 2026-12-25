@@ -1,4 +1,4 @@
-import { CONTROLS, PLAYER, SHIELD, OVERDRIVE, HOMING, ROBOT, NUKE, PLATOON } from './config.js';
+import { CONTROLS, PLAYER, SHIELD, OVERDRIVE, HOMING, ROBOT, NUKE, PLATOON, BOMB, TIER_UP } from './config.js';
 import { TAU, hexToRgba } from './utils.js';
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -34,7 +34,7 @@ export function drawHud(ctx, g) {
   ctx.fillStyle = '#c9f2ff';
   for (let i = 0; i < g.lives; i++) miniShip(ctx, L + 8 + i * 22, T + 40, 1);
   let bx = L + Math.max(g.lives, 1) * 22 + 14;
-  for (const [n, letter, color] of [[g.pulses, 'P', '#ff5fd2'], [g.bombs, 'B', '#ffb347'], [g.nukes, 'N', '#d4ff2a'], [g.airs, 'A', '#ff9a2e']]) {
+  for (const [n, letter, color] of [[g.pulses, 'P', '#ff5fd2'], [g.bombs, 'B', BOMB.tiers[g.bombTier].color], [g.nukes, 'N', '#d4ff2a'], [g.airs, 'A', '#ff9a2e']]) {
     for (let i = 0; i < n; i++, bx += 18) {
       ctx.fillStyle = color;
       ctx.beginPath();
@@ -71,11 +71,12 @@ export function drawHud(ctx, g) {
   }
   if (g.player.homing > 0) {
     ctx.font = `800 11px ${SANS}`;
-    shadowText(ctx, `H${g.player.homing}`, L + PLAYER.maxPower * 11 + 62, T + 51, '#ff7b3a');
+    const { homing, homingTier: k } = g.player;
+    shadowText(ctx, `H${homing} ${TIER_UP.names[k]}`, L + PLAYER.maxPower * 11 + 62, T + 51, k ? HOMING.tiers[k].color : '#ff7b3a');
   }
   if (g.player.rear > 0) {
     ctx.font = `800 11px ${SANS}`;
-    shadowText(ctx, `R${g.player.rear}`, L + PLAYER.maxPower * 11 + 84, T + 51, '#e4ecff');
+    shadowText(ctx, `R${g.player.rear}`, L + PLAYER.maxPower * 11 + 104, T + 51, '#e4ecff');
   }
 
   // Shield meter.
@@ -179,6 +180,11 @@ function drawButton(ctx, b, extra, pressed = b.down) {
   }
 }
 
+/** A bomb or missile button in its power tier's colour, with the tier next to the count. */
+function drawTiered(ctx, b, n, tier, tiers) {
+  drawButton(ctx, tier ? { ...b, color: tiers[tier].color } : b, `x${n} ${TIER_UP.names[tier]}`.trim());
+}
+
 function drawShieldButton(ctx, b, p) {
   const ready = p.shield >= SHIELD.minToActivate;
   const base = ctx.globalAlpha;
@@ -211,9 +217,9 @@ function drawMissileButton(ctx, b, p) {
   const ready = p.missileCd <= 0;
   const base = ctx.globalAlpha;
   ctx.globalAlpha = base * (ready ? 1 : 0.55);
-  drawButton(ctx, b, `x${p.homing}`);
+  drawTiered(ctx, b, p.homing, p.homingTier, HOMING.tiers);
   // Reload ring.
-  ctx.strokeStyle = b.color;
+  ctx.strokeStyle = p.homingTier ? HOMING.tiers[p.homingTier].color : b.color;
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.arc(b.x, b.y, b.r + 5, -Math.PI / 2, -Math.PI / 2 + (1 - p.missileCd / HOMING.cooldown) * TAU);
@@ -285,7 +291,7 @@ export function drawControls(ctx, g) {
   ctx.globalAlpha = base * (g.pulses > 0 ? 1 : 0.4);
   drawButton(ctx, b.pulse, `x${g.pulses}`);
   ctx.globalAlpha = base * (g.bombs > 0 ? 1 : 0.4);
-  drawButton(ctx, b.bomb, `x${g.bombs}`);
+  drawTiered(ctx, b.bomb, g.bombs, g.bombTier, BOMB.tiers);
   ctx.globalAlpha = base;
   if (g.nukes > 0) drawNukeButton(ctx, b.nuke, g);
   if (g.airs > 0) {

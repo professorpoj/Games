@@ -27,10 +27,12 @@ At game over, players type a name (**10 characters at most**) and tap POST. The 
 
 - Names are capitals, numbers, spaces and `- _ !`. Two people using the same name share one row, so agree on names.
 - A score posted with no signal is saved on the phone and sent the next time the leaderboard opens.
-- Runs from test links (`?wave=N`, `?bonus`) can't be posted.
+- Runs from test links (`?wave=N`, `&boss`, `?bonus`, `?give=`) can't be posted.
 - It runs in the browser with no sign-in, so someone technical could post a made-up score. That's fine among friends. To remove a row, delete it under **scores** in the Firebase console.
 
-**Connecting it (once, free):** scores are shared through a Firebase Realtime Database. Until its address is filled in, each phone keeps its own list and uploads it once connected.
+It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted name can't be deleted or lowered from the game, only from the Firebase console.
+
+**Connecting it to another database (free):** scores are shared through a Firebase Realtime Database. With no address filled in, each phone keeps its own list and uploads it once connected.
 
 1. At https://console.firebase.google.com, open or create a project. Under **Build → Realtime Database**, click **Create Database**, pick a location and choose **locked mode**.
 2. On its **Rules** tab, replace everything with the contents of `firebase-rules.json` and click **Publish**.

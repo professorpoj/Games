@@ -370,7 +370,7 @@ export const CONTROLS = {
 // Shared high scores. `url` is the address of a Firebase Realtime Database that uses the
 // rules in firebase-rules.json (see the README). It isn't a secret. While it's empty,
 // scores are kept on the player's own device and sent once an address is added.
-export const LEADERBOARD = { url: '' };
+export const LEADERBOARD = { url: 'https://swarmbreaker-leaderboard-default-rtdb.firebaseio.com' };
 
 // Asteroids that fall across the battlefield now and then and hit anything in the way.
 export const ROCKS = {

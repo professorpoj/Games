@@ -289,14 +289,14 @@ export class Game {
       this.spawnPowerup('W', x + 20, y - 40);
       this.spawnPowerup('B', x - 30, y);
       this.spawnPowerup('P', x + 30, y);
-      this.spawnPowerup('R', x + 50, y - 20);
+      if (Math.random() < REAR.bossDrop) this.spawnPowerup('R', x + 50, y - 20);
       if (Math.random() < 0.5) this.spawnPowerup('S', x, y - 60);
       if (Math.random() < NUKE.dropChance) this.spawnPowerup('N', x, y - 90);
       if (Math.random() < 0.5) this.spawnPowerup('A', x - 50, y - 50);
     } else if (v.kind === 'tank') {
       this.maybeDropU(x, y - 20);
       if (Math.random() < 0.4) this.spawnPowerup('W', x + 20, y - 40);
-      if (Math.random() < 0.3) this.spawnPowerup('R', x - 20, y - 40);
+      if (Math.random() < REAR.bigDrop) this.spawnPowerup('R', x - 20, y - 40);
     } else if (v.kind === 'train') {
       this.spawnPowerup('W', x, y - 30);
       this.maybeDropU(x - 30, y - 20);
@@ -342,7 +342,7 @@ export class Game {
     this.spawnPowerup('P', x + 30, y + 60);
     this.spawnPowerup('S', x - 40, y - 20);
     this.spawnPowerup('W', x - 30, y);
-    this.spawnPowerup('R', x + 20, y - 80);
+    if (Math.random() < REAR.bossDrop) this.spawnPowerup('R', x + 20, y - 80);
     if (Math.random() < 0.5) this.spawnPowerup('A', x + 50, y - 40);
     if (Math.random() < NUKE.dropChance) this.spawnPowerup('N', x - 50, y + 80);
     // Homing missiles: always exactly one H per boss beaten.
@@ -460,7 +460,7 @@ export class Game {
     if (Math.random() < HOMING.dropChance) this.spawnPowerup('H', e.x, e.y + 20);
     // Rare wingman pickup (flagships drop one half the time).
     if (Math.random() < (big ? 0.5 : e.def.drop * WINGMAN.dropMul)) this.spawnPowerup('W', e.x, e.y - 20);
-    if (Math.random() < (big ? 0.3 : e.def.drop * REAR.dropMul)) this.spawnPowerup('R', e.x + 20, e.y - 10);
+    if (Math.random() < (big ? REAR.bigDrop : e.def.drop * REAR.dropMul)) this.spawnPowerup('R', e.x + 20, e.y - 10);
     if (Math.random() < (big ? 0.2 : e.def.drop * AIR.dropMul)) this.spawnPowerup('A', e.x - 20, e.y - 10);
     const wiped = e.swarm.remove(e, true);
     if (wiped && this.player.alive && e.swarm.total >= 4) {
@@ -1146,7 +1146,7 @@ export class Game {
       }
     } else if (u.kind === 'R') {
       if (p.rear < REAR.maxLevel) {
-        const msg = ['REAR GUN!', 'REAR GUNS x3', 'REAR GUNS x5', 'REAR GUNS ORANGE', 'REAR GUNS RED', 'REAR LASER!', 'REAR LASERS x3'][p.rear++];
+        const msg = ['REAR GUN!', 'REAR GUNS x3', 'REAR GUNS x5', 'REAR GUNS ORANGE', 'REAR GUNS RED'][p.rear++];
         this.particles.text(p.x, p.y - 26, msg, POWERUP_COLOR.R, 15);
       } else {
         this.score += REAR.bonus;

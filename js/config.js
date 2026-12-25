@@ -85,11 +85,12 @@ export const REAR = {
   // [x, y, angle, damage]: the barrels point backwards (PI is straight back).
   barrels: [[-18, 0, Math.PI, 1], [-15, -7, Math.PI + 0.5, 0.8], [-15, 7, Math.PI - 0.5, 0.8], [-9, -12, Math.PI + 1.05, 0.7], [-9, 12, Math.PI - 1.05, 0.7]],
   open: [0, 1, 3, 5],    // barrels open at levels 0-3 (all of them from then on)
-  lasers: [1, 3],        // barrels that are lasers at levels 6 and 7
-  maxLevel: 7,
+  maxLevel: 5,           // orange bolts at 4, red at 5; no lasers at the back
   deathLoss: 1,          // levels lost with a ship
   bonus: 2000,           // points for an R once maxed
-  dropMul: 0.12,         // R drop chance = enemy drop chance x this
+  dropMul: 0.06,         // R drop chance = enemy drop chance x this
+  bigDrop: 0.15,         // from flagships and tanks
+  bossDrop: 0.5,         // from beaten bosses and the Titan
 };
 
 // NUKE: a defeated boss (mothership driven off, Titan destroyed) drops an N one

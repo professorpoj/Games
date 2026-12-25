@@ -14,6 +14,7 @@ import { Pizzaborg } from './pizzaborg.js';
 import { Supreme } from './supreme.js';
 import { Whale } from './whale.js';
 import { Lobster } from './lobster.js';
+import { launchMissile, flyMissile, drawMissile } from './missiles.js';
 import { makeVehicle } from './vehicles.js';
 import { Pack } from './dogs.js';
 import { Robot } from './robot.js';
@@ -842,40 +843,10 @@ export class Game {
     for (let i = 0; i < n; i++) {
       const a = (i - (n - 1) / 2) * 0.5;
       const b = this.firePlayer(x, y + (i - (n - 1) / 2) * 6, Math.cos(a) * 260, Math.sin(a) * 260, HOMING.tiers[tier].damage, 'pmissile');
-      b.tier = tier;
-      b.tgt = targets.length ? targets[i % targets.length] : null;
-      b.t = 0;
-      b.life = HOMING.life;
-      b.ang = a;
+      launchMissile(b, tier, a, targets.length ? targets[i % targets.length] : null);
     }
     this.particles.add('glow', x, y, 0, 0, 0.1, 14, '#ffb03b');
     this.sfx.play('playerMissile');
-  }
-
-  steerMissile(b, dt) {
-    const T = HOMING.tiers[b.tier];
-    b.t += dt;
-    let pos = this.targetPos(b.tgt);
-    if (!pos) {
-      // Target gone: lock onto whatever is now nearest.
-      b.tgt = this.targetsByDistance(b.x, b.y)[0] || null;
-      pos = this.targetPos(b.tgt);
-    }
-    if (pos && b.t > 0.12) {
-      const want = Math.atan2(pos.y - b.y, pos.x - b.x);
-      let d = want - b.ang;
-      d = Math.atan2(Math.sin(d), Math.cos(d));
-      b.ang += clamp(d, -T.turn * dt, T.turn * dt);
-    }
-    const sp = Math.min(T.speed, 260 + b.t * 900);
-    b.vx = Math.cos(b.ang) * sp;
-    b.vy = Math.sin(b.ang) * sp;
-    if (Math.random() < 0.7) this.particles.add('glow', b.x - b.vx * 0.02, b.y - b.vy * 0.02, 0, 0, 0.18, 5 * T.size, T.color);
-    if (Math.random() < 0.35) this.particles.smoke(b.x, b.y, rand(-10, 10), rand(-10, 10), 2, 0.6, '#c9c2d6');
-    if ((b.life -= dt) <= 0) {
-      b.dead = true;
-      this.particles.explosion(b.x, b.y, '#ffb03b', 0.4);
-    }
   }
 
   missileBurst(b) {
@@ -1064,7 +1035,7 @@ export class Game {
         } else if (b.x < -60 || b.x > W + 60) b.dead = true;
         continue;
       }
-      if (b.kind === 'pmissile') this.steerMissile(b, dt);
+      if (b.kind === 'pmissile') flyMissile(this, b, dt);
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       if (b.x > W + 30 || b.x < -30 || b.y < -30 || b.y > H + 30) b.dead = true;
@@ -1622,25 +1593,7 @@ export class Game {
     for (const b of this.pBullets.list) {
       const x = L(b.px, b.x), y = L(b.py, b.y);
       if (b.kind === 'pmissile') {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(b.ang);
-        const T = HOMING.tiers[b.tier], fl = 8 + Math.random() * 6;
-        ctx.scale(T.size, T.size);
-        ctx.drawImage(this.sprites.glow(T.color, 4), -8 - fl, -4, fl + 4, 8);
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.fillStyle = '#eaf6ff';
-        ctx.fillRect(-7, -2, 12, 4);
-        ctx.fillStyle = b.tier ? T.color : '#ff7b3a';
-        ctx.beginPath();
-        ctx.moveTo(5, -2);
-        ctx.lineTo(9, 0);
-        ctx.lineTo(5, 2);
-        ctx.fill();
-        for (let i = 0; i < b.tier; i++) ctx.fillRect(1.5 - i * 3.5, -2, 1.8, 4); // a stripe per tier
-        ctx.fillStyle = '#9aa3b8';
-        ctx.fillRect(-7, -4, 3, 8);
-        ctx.restore();
+        drawMissile(ctx, b, x, y, this.sprites);
         continue;
       }
       if (b.kind === 'pnuke') {

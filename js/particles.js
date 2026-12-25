@@ -28,6 +28,7 @@ export class Particles {
     p.text = '';
     p.r1 = 0;
     p.g = 0;
+    p.edge = null;
     return p;
   }
 
@@ -51,6 +52,15 @@ export class Particles {
       p.rot = r0;
       p.r1 = r1;
     }
+  }
+
+  /** A ring seen nearly edge on: a disc of shocked air square to the direction `ang`. */
+  shock(x, y, color, r0, r1, life, width, ang) {
+    const p = this.add('ring', x, y, 0, 0, life, width, color);
+    if (!p) return;
+    p.rot = r0;
+    p.r1 = r1;
+    p.edge = ang;
   }
 
   /** Soft puff that expands and fades (dust, exhaust, contrails). */
@@ -131,7 +141,9 @@ export class Particles {
         ctx.strokeStyle = p.color;
         ctx.lineWidth = p.size * t + 0.5;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.rot + (p.r1 - p.rot) * (1 - t * t), 0, TAU);
+        const r = p.rot + (p.r1 - p.rot) * (1 - t * t);
+        if (p.edge === null) ctx.arc(p.x, p.y, r, 0, TAU);
+        else ctx.ellipse(p.x, p.y, r * 0.24, r, p.edge, 0, TAU);
         ctx.stroke();
       } else if (p.type === 'text') {
         ctx.globalAlpha = Math.min(1, t * 2);

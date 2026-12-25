@@ -60,13 +60,13 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted name
 - **Ammo:** missiles reload on their own, but pulses and bombs don't: each needs its own pickup. P and B drop separately at the same rate (Bulwarks drop each 40% of the time, and every beaten boss drops one of each). The HUD shows your stock next to your lives (pink P pips, then amber B pips), and the buttons dim when empty. After you lose a ship you respawn with at least 2 pulses and 3 bombs.
 - **Bomb and missile power tiers:** once you're carrying the most you can (5 bombs, or missiles x5), the next **B** or **H** pickup raises that weapon's **power tier** and your stock drops to 3, so an upgrade uses up three pickups. Fill up again for tier 3. Losing a ship costs one tier of each. With 5 aboard at tier 3, a B is worth 2,000 points and an H 5,000. The stock on the HUD and the buttons take the tier's colour, and the buttons show **II** or **III**.
 
-  | Tier | Bomb damage | Bomb blast radius | Damage per missile | Missile splash |
-  |---|---|---|---|---|
-  | 1 | 3x pulse | 160 | 5 | none |
-  | 2 (red) | 4.5x pulse | 195 | 10 | 55 |
-  | 3 (violet) | 6.5x pulse | 235 | 18 | 85 |
+  | Tier | Bomb damage | Bomb blast radius | Damage per missile | Missile splash | Missile speed |
+  |---|---|---|---|---|---|
+  | 1 | 3x pulse | 160 | 5 | none | Mach 0.6 |
+  | 2 (red) | 4.5x pulse | 195 | 10 | 55 | Mach 0.9 |
+  | 3 (violet) | 6.5x pulse | 235 | 18 | 85 | Mach 1.55 |
 
-  Upgraded missiles are also faster and turn harder, and anything inside the splash takes half damage. A heavier bomb falls exactly as fast as a light one. Tuning is `tiers` in `BOMB` and `HOMING`, plus `TIER_UP`.
+  **Tier 3 missiles are supersonic.** They boom as they break the sound barrier, then trail a shock cone (drawn at the real Mach angle) whose shock wave shoves light enemy ships aside without hurting them. Missiles brake in hard turns, so the fast ones don't end up circling. Anything inside the splash takes half damage. A heavier bomb falls exactly as fast as a light one. Tuning is `tiers` in `BOMB` and `HOMING`, plus `TIER_UP`.
 - **Shield sounds:** raising the shield plays a rising energy-bubble sound (pitched higher for the purple and gold shields). An **alarm bell** rings through the **last 3 seconds** before a raised shield runs out, and stops the moment it drops (nothing rings while it recharges). On the 3-second shield levels (1, 5 and 9) that means it rings from the moment you raise a full shield.
 - **NUKE** from the yellow-green **N** pickup: a defeated boss (the mothership driven off, either pizza boss beaten or the Titan destroyed) drops one **1 time in 2**. You can carry one (another N is worth 5,000 points). **Hold NUKE** and it drops like the dumb bomb, then goes off on the ground in a blinding flash with a mushroom cloud. It **annihilates the whole wave you're in**: every enemy ship, ground vehicle and bullet, plus anything still to come in that wave, and **it always kills a boss**: the mothership is destroyed outright (no retreat) and the Titan is torn apart with no self-destruct. Nothing scores and nothing drops (they were annihilated), and there's no wave bonus; you just move on to the next wave, which comes at full strength as usual. **The price: every wingman is gone, and the EMP burns out your neon lasers**, dropping the ship back to the full red blaster, so you need more **U** pickups to earn the lasers again. Everything else is kept: weapon power, orange and red beams, homing missiles, shield level, lives, score, pulses and bombs. If you nuke the wave before a boss, the boss still arrives afterwards. Tuning is `NUKE` in `js/config.js`.
 - **Shield levels** from cyan **S** pickups. You start at level 1, and **you keep your shield level when you lose a ship**. Each S raises it one level; each tier has four levels lasting **3, 5, 8, then 10 s** on a full meter, and the next tier starts again at 3 s but stops more:
@@ -429,6 +429,7 @@ js/lobster.js         the Almighty Lobster: sections, claws, whiskers, tail and 
 js/lobsterart.js      its shell plates, soft cores and husks
 js/brood.js           its nebula mist and energy eggs
 js/shelldrones.js     its barnacle, krill and sponge drones
+js/missiles.js        homing missiles: thrust, steering, sonic booms and shock cones
 js/asteroids.js       falling asteroids that hit everything
 js/orbs.js            the ruby shield's spinning orbs
 js/airsupport.js      the allied fighter from A pickups

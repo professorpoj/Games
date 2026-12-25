@@ -389,13 +389,16 @@ export const ROBOT = {
 export const HOMING = {
   max: 5,
   cooldown: 1.6,         // seconds between salvos
-  // One entry per power tier (see TIER_UP). speed: top speed (they launch slower and
-  // accelerate). turn: radians/s. splash: radius that takes half the damage as well.
+  // One entry per power tier (see TIER_UP). speed: top speed. thrust: how fast they get there
+  // from launch. turn: radians/s. splash: radius that takes half the damage as well.
   tiers: [
-    { damage: 5, speed: 620, turn: 7, splash: 0, size: 1, color: '#ffb03b' },
-    { damage: 10, speed: 680, turn: 8.5, splash: 55, size: 1.25, color: '#ff4a3d' },
-    { damage: 18, speed: 740, turn: 10, splash: 85, size: 1.5, color: '#b07cff' },
+    { damage: 5, speed: 620, thrust: 900, turn: 7, splash: 0, size: 1, color: '#ffb03b' },
+    { damage: 10, speed: 920, thrust: 1700, turn: 9, splash: 55, size: 1.25, color: '#ff4a3d' },
+    { damage: 18, speed: 1550, thrust: 3600, turn: 13, splash: 85, size: 1.5, color: '#b07cff' },
   ],
+  sound: 1000,           // the speed of sound: only the top tier gets past it
+  shock: 46,             // its shock wave reaches this far out to the side...
+  shove: 230,            // ...and pushes a light ship aside this fast
   life: 4,
   bonus: 5000,           // points for an H once maxed
   dropChance: 0.001,     // any destroyed enemy (or vehicle / train car) has a 0.1% chance to drop an H

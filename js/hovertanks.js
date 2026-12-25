@@ -19,6 +19,7 @@ import { TAU, rand, clamp, angleDiff, segDist2, hexToRgba } from './utils.js';
 const EDGE = 'rgba(214,222,235,0.75)';
 const STEEL = '#434a57', STEEL_LIT = '#5d6675', DARK = '#1b1e27';
 const R = C.r, CORE = C.r * C.coreSize;
+const MUZZLE = 82; // from the Hammerhead's centre to the end of its cannon
 
 // ---------------------------------------------------------------- shapes (nose at -x)
 
@@ -83,6 +84,24 @@ function paintPlate(ctx, pts, color, hot) {
   ctx.strokeStyle = 'rgba(10,12,18,0.7)';
   ctx.lineWidth = 1.2;
   ctx.stroke();
+}
+
+/** The Hammerhead's gun barrel, along +x: a thick ribbed sleeve, the tube, and a heavy muzzle brake. */
+function paintBarrel(ctx, color, hot) {
+  paintPlate(ctx, [[46, -6], [72, -5.5], [72, 5.5], [46, 6]], color, hot);
+  paintPlate(ctx, [[8, -10], [50, -8.5], [50, 8.5], [8, 10]], color, hot);
+  // Cooling ribs, glowing between them.
+  for (let x = 32; x <= 46; x += 4.5) {
+    ctx.fillStyle = hot ? '#ffffff' : color;
+    ctx.fillRect(x - 1, -6, 2, 12);
+    ctx.fillStyle = DARK;
+    ctx.fillRect(x + 1, -9.5, 2, 19);
+  }
+  paintPlate(ctx, [[65, -11], [77, -13], [MUZZLE, -9], [MUZZLE, 9], [77, 13], [65, 11]], color, hot);
+  // Side ports, and the bore.
+  ctx.fillStyle = DARK;
+  for (const s of [-1, 1]) ctx.fillRect(69.5, s * 8 - 1.6, 6, 3.2);
+  ctx.fillRect(MUZZLE - 3, -4.5, 4, 9);
 }
 
 /** The bare core: a squat hull in the tier's colour on a repulsor sled. */
@@ -225,8 +244,9 @@ const SPECIES = {
         g.sfx.play('charge');
       } else if (e.mode === 'charge' && e.timer <= 0) {
         const cx = Math.cos(e.aim), cy = Math.sin(e.aim);
-        g.fireEnemy('blaster', e.x + cx * 36, e.y + cy * 36, e.aim, e.def.shot * g.difficulty.speed, e.def.color);
-        g.particles.add('glow', e.x + cx * 38, e.y + cy * 38, 0, 0, 0.12, 20, '#ffffff');
+        g.fireEnemy('blaster', e.x + cx * MUZZLE, e.y + cy * MUZZLE, e.aim, e.def.shot * g.difficulty.speed, e.def.color);
+        g.particles.add('glow', e.x + cx * (MUZZLE + 4), e.y + cy * (MUZZLE + 4), 0, 0, 0.12, 30, '#ffffff');
+        for (const s of [-1, 1]) g.particles.smoke(e.x + cx * (MUZZLE - 8) - cy * s * 12, e.y + cy * (MUZZLE - 8) + cx * s * 12, -cy * s * 90 + e.vx, cx * s * 90 + e.vy, 4, 0.45, '#8a7a8e'); // out of the muzzle brake
         // Equal and opposite: the shot shoves the tank back and rocks it.
         e.vx -= (cx * c.recoil) / m;
         e.vy -= (cy * c.recoil) / m;
@@ -415,13 +435,16 @@ function draw(ctx, e, t) {
     // Heavy blaster cannon, sliding back on its recoil.
     ctx.save();
     ctx.rotate(e.aim - e.tilt);
-    ctx.translate(-e.kick * 9, 0);
-    cached(ctx, `cannon|${color}|${hot}`, [-14, -14, 44, 14], (k) => {
-      paintPlate(k, [[-9, -8], [8, -10], [13, -5], [13, 5], [8, 10], [-9, 8]], color, hot);
-      paintPlate(k, [[11, -4], [29, -4], [29, 4], [11, 4]], color, hot);
-      paintPlate(k, [[28, -7], [37, -6], [37, 6], [28, 7]], color, hot);
+    // Only the barrel recoils: it slides back into the breech.
+    ctx.save();
+    ctx.translate(-e.kick * 14, 0);
+    cached(ctx, `barrel|${color}|${hot}`, [2, -18, 90, 18], (k) => paintBarrel(k, color, hot));
+    if (charging) glow(ctx, color, MUZZLE + 2, 8 + 11 * (1 - e.timer / C.hammerhead.charge));
+    ctx.restore();
+    cached(ctx, `breech|${color}|${hot}`, [-20, -18, 24, 18], (k) => {
+      paintPlate(k, [[-14, -7], [-9, -11], [10, -12], [18, -8], [18, 8], [10, 12], [-9, 11], [-14, 7]], color, hot);
+      for (const s of [-1, 1]) paintPlate(k, [[-6, s * 9], [14, s * 9], [11, s * 14], [-3, s * 14]], color, hot); // recoil cylinders
     });
-    if (charging) glow(ctx, color, 38, 6 + 9 * (1 - e.timer / C.hammerhead.charge));
     ctx.restore();
   } else if (charging) glow(ctx, color, 0, 8 + 10 * (1 - Math.max(0, e.timer) / C[species].charge));
 }

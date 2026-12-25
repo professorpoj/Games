@@ -425,6 +425,29 @@ export const THROTTLE = {
   bossDrop: 0.5,         // from beaten bosses and the Titan
 };
 
+// The 5th Dimensional Eel takes the boss slot after wave 50, and every 50 waves after that. It's
+// in several moments and places at once (see eel.js).
+export const EEL = {
+  every: 10,             // boss slots: one every 5 waves, so 10 is wave 50, 20 is wave 100...
+  hp: 4600,
+  hpPerVisit: 0.7,
+  bonus: 25000,          // x visit
+  headMul: 2,            // hits on the head count double
+  speed: 430,            // how fast it slithers, on average...
+  stutter: 0.68,         // ...its own time runs this much faster and slower than ours
+  beat: 1.55,            // seconds for one such surge
+  rage: 1.22,            // how much faster its time runs by the end
+  warn: 1,               // seconds a rip is open before it comes out of it
+  lead: 0.6,             // how far ahead its future self shows
+  echoes: 6,             // past selves trailing it
+  lag: 0.105,            // seconds between them
+  again: 1.9,            // a deja vu strike follows this long after the first pass
+  chrono: { warn: 0.65, count: 11, perVisit: 2, reach: 430, go: 1.25, hold: 0.6, back: 1.15 },
+  // The singularity it coils round: it drags you in faster than you can fly, close up.
+  hole: { r: 30, form: 1.9, ramp: 2.9, far: 140, near: 540, range: 250, ring: 116, turns: 1.55, escape: 1000 },
+  plain: { hp: 170, speed: 95 }, // what a NUKE leaves of it
+};
+
 // The Crystal Golem: a wild card that fights everyone, you and the enemy alike (see golem.js).
 export const GOLEM = {
   gap: [30, 60],         // seconds between visits: at least the first, plus a random wait averaging the second
@@ -508,7 +531,7 @@ export const ROCKS = {
   toughness: 40,         // HP = radius squared / this
   splitAbove: 17,        // bigger ones break into pieces, the rest crumble
   damage: 5,             // per unit of mass per 100 units/s (mass 1 = radius 20)
-  stops: new Set(['orb', 'big', 'needle', 'missile', 'rocket', 'blaster', 'ball', 'fission', 'cheese', 'cheesebit', 'spray', 'crystal']),
+  stops: new Set(['orb', 'big', 'needle', 'missile', 'rocket', 'blaster', 'ball', 'fission', 'cheese', 'cheesebit', 'spray', 'crystal', 'chrono']),
 };
 
 // Heavy wreckage. Big enemies throw chunks of hull when they blow up, and a chunk that

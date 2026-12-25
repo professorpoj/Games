@@ -374,6 +374,31 @@ export class Sfx {
         if (arg) this.noise(0.3, 0.07, 1800, 400);
         else [0, 0.18, 0.36].forEach((d, i) => this.tone('sine', 520 + i * 170, 1300 + i * 260, 0.7, 0.05, d));
         break;
+      case 'eelCall':
+        // One cry, heard at several moments: each repeat later, quieter and bent further. arg 1 = shorter.
+        [0, 0.16, 0.34, 0.55, 0.8].slice(0, arg ? 3 : 5).forEach((at, i) => {
+          const k = 1 + i * 0.13, v = 0.13 * 0.68 ** i;
+          this.tone('sine', 420 * k, 150 * k, 0.55, v, at);
+          this.tone('triangle', 212 * k, 640 * k, 0.5, v * 0.5, at + 0.05);
+          this.tone('sawtooth', 61 * k, 96 * k, 0.5, v * 0.5, at);
+        });
+        break;
+      case 'rip': // space tearing
+        if (this.throttle(name, 0.12)) {
+          this.noise(0.42, 0.15, 700, 9000);
+          this.tone('sawtooth', 90, 720, 0.32, 0.05);
+          this.tone('sine', 1500, 240, 0.4, 0.05, 0.06);
+        }
+        break;
+      case 'warp': // a singularity forming
+        this.tone('sine', 190, 24, 2, 0.34);
+        this.tone('triangle', 60, 300, 1.7, 0.07, 0.1);
+        this.noise(1.8, 0.12, 180, 1700);
+        break;
+      case 'chrono': // a clock struck, then wound back
+        [880, 1174, 1568].forEach((f, i) => this.tone('triangle', f, f * 0.98, 0.3, 0.07, i * 0.05));
+        [1568, 1174, 880].forEach((f, i) => this.tone('sine', f * 0.6, f, 0.22, 0.05, 1.75 + i * 0.07));
+        break;
       case 'golemRoar':
         // Rock grinding on glass, with a ring to it.
         if (this.throttle(name, 0.5)) {

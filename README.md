@@ -70,7 +70,7 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted name
   **Tier 3 missiles are supersonic.** They boom as they break the sound barrier, then trail a shock cone (drawn at the real Mach angle) whose shock wave shoves light enemy ships aside without hurting them (see **Shock waves and air pressure**). Missiles brake in hard turns, so the fast ones don't end up circling. Anything inside the splash takes half damage. A heavier bomb falls exactly as fast as a light one. Tuning is `tiers` in `BOMB` and `HOMING`, plus `TIER_UP`.
 - **Engine sounds:** trucks, tanks, trains, hover tanks, robot dogs, the Titan and the troopers' jetpacks each have their own engine note. Revs follow their real speed, they get louder as they work harder, and in stereo they come from where they are on the screen. **Servos** whir when a turret or a robot arm is actually turning to a new target, and stop when it does. There's one voice per kind of machine, so a crowd doesn't become a roar. Tuning is `VOICES` in `js/engines.js`.
 - **Shield sounds:** raising the shield plays a rising energy-bubble sound (pitched higher for the purple and gold shields). An **alarm bell** rings through the **last 3 seconds** before a raised shield runs out, and stops the moment it drops (nothing rings while it recharges). On the 3-second shield levels (1, 5 and 9) that means it rings from the moment you raise a full shield.
-- **NUKE** from the yellow-green **N** pickup: a defeated boss (the mothership driven off, either pizza boss beaten or the Titan destroyed) drops one **1 time in 2**. You can carry one (another N is worth 5,000 points). **Hold NUKE** and it drops like the dumb bomb, then goes off on the ground in a blinding flash with a mushroom cloud. It **annihilates the whole wave you're in**: every enemy ship, ground vehicle and bullet, plus anything still to come in that wave, and **it always kills a boss**: the mothership is destroyed outright (no retreat) and the Titan is torn apart with no self-destruct. Nothing scores and nothing drops (they were annihilated), and there's no wave bonus; you just move on to the next wave, which comes at full strength as usual. **The price: every wingman is gone, and the EMP burns out your neon lasers**, dropping the ship back to the full red blaster, so you need more **U** pickups to earn the lasers again. Everything else is kept: weapon power, orange and red beams, homing missiles, shield level, lives, score, pulses and bombs. If you nuke the wave before a boss, the boss still arrives afterwards. Tuning is `NUKE` in `js/config.js`.
+- **NUKE** from the yellow-green **N** pickup: a defeated boss (the mothership driven off, either pizza boss beaten or the Titan destroyed) drops one **1 time in 2**. You can carry one (another N is worth 5,000 points). **Hold NUKE** and it drops like the dumb bomb, then goes off on the ground in a blinding flash with a mushroom cloud. It **annihilates the whole wave you're in**: every enemy ship, ground vehicle and bullet, plus anything still to come in that wave, and **it always kills a boss**: the mothership is destroyed outright (no retreat) and the Titan is torn apart with no self-destruct. (The one exception is the **5th Dimensional Eel**: it's knocked down to our dimension, which leaves just an eel.) Nothing scores and nothing drops (they were annihilated), and there's no wave bonus; you just move on to the next wave, which comes at full strength as usual. **The price: every wingman is gone, and the EMP burns out your neon lasers**, dropping the ship back to the full red blaster, so you need more **U** pickups to earn the lasers again. Everything else is kept: weapon power, orange and red beams, homing missiles, shield level, lives, score, pulses and bombs. If you nuke the wave before a boss, the boss still arrives afterwards. Tuning is `NUKE` in `js/config.js`.
   - **The aftermath:** the mushroom cloud stays behind for 30 seconds while your ships bank over and strafe away from it. It shrinks, sinks to the horizon and slides off to the left as it gets farther away (true perspective), cooling from white-hot to a radioactive green, with fallout raining from the cap and glowing ash drifting past the ship. It's only for show. Tuning is `NUKE.after`; the code is `js/fallout.js`.
 - **Shield levels** from cyan **S** pickups. You start at level 1, and **losing a ship costs one shield tier** (four levels: S18 becomes S14, for example). A cyan shield can't drop any lower. Each S raises it one level; each tier has four levels lasting **3, 5, 8, then 10 s** on a full meter, and the next tier starts again at 3 s but stops more:
 
@@ -312,7 +312,7 @@ To see one right away, add `?weather=storm`, `hail`, `tornado`, `volcano` or `qu
 
 ### Mothership (boss)
 
-Boss battles come after every 5th wave, and **each boss has its own Mk count**: the mothership after waves 5, 15, 25..., **Pizzaborg** (below) after waves 10, 20, 50, 70, 100..., the **Space Whale** (below) after waves 30, 60, 90..., and the **Almighty Lobster of the Cosmic Void** (below) after waves 40, 80, 120... (120 is the lobster's, not the whale's). For the mothership, a warning sounds and it moves in on the right side of the screen. Its main weapon is a **big laser**:
+Boss battles come after every 5th wave, and **each boss has its own Mk count**: the mothership after waves 5, 15, 25..., **Pizzaborg** (below) after waves 10, 20, 70, 110..., the **Space Whale** (below) after waves 30, 60, 90..., and the **Almighty Lobster of the Cosmic Void** (below) after waves 40, 80, 120... (120 is the lobster's, not the whale's), and the **5th Dimensional Eel** (below) after waves 50, 100, 150... For the mothership, a warning sounds and it moves in on the right side of the screen. Its main weapon is a **big laser**:
 
 1. **Heat-up:** the emitter on its nose glows from red to white, a dashed red line and a shaded danger band show exactly where the beam will go, and the ship slides up or down to line up with you.
 2. **Lock:** about half a second before firing, the aim freezes and the line flashes white and red. That's your cue to move out of the band.
@@ -333,7 +333,7 @@ Its laser also charges faster on every visit, and the sweep cone widens by 5° e
 
 ### Pizzaborg (boss)
 
-A single **cyborg pizza slice** built like a pizza shop's **neon sign**: glowing tubes on a dark board, dripping cheese, one corner replaced with armour plate, and a red eye that follows you. It flies point first and **keeps its point aimed at your ship**. The neon sputters more as it takes damage. It shows up after waves 10, 20, 50, 70, 100... (the Space Whale takes every 30th wave and the Almighty Lobster every 40th) and fights in this order:
+A single **cyborg pizza slice** built like a pizza shop's **neon sign**: glowing tubes on a dark board, dripping cheese, one corner replaced with armour plate, and a red eye that follows you. It flies point first and **keeps its point aimed at your ship**. The neon sputters more as it takes damage. It shows up after waves 10, 20, 70, 110... (the Space Whale takes every 30th wave and the Almighty Lobster every 40th) and fights in this order:
 
 1. **Toppings:** one by one they power up, lift off the neon layer, fold out fins, guns and an engine, and attack as **fighter ships**: they run in on you, fire once their nose is on you, break off, loop round and come again. The slice takes no damage yet; hitting it just shakes toppings loose sooner, and shooting a topping sends that one off.
    - **Pepperoni Fighter:** twin guns that converge on you.
@@ -388,6 +388,23 @@ It's beaten when all nine cores have burst. The boss meter counts the plates tha
 The drones are the **Void Barnacle** (a hovering gun, pushed back by its own recoil), the **Void Krill** (a small crustacean that swims at you in kicks of its tail) and the **Void Sponge** (drifts, swells up, then squeezes out a ring of spores).
 
 It attacks more often the more of it is gone. It pays 1,500 points a plate, 2,500 a core and a 20,000 x Mk bonus, plus the boss pickups. Each return adds 70% more health, more mist, eggs and drones, and from Mk 2 the second claw follows straight on from the first. Tuning is `LOBSTER`.
+
+### 5th Dimensional Eel (boss)
+
+It comes after waves 50, 100, 150... A **black hole** opens and pulls at you, collapses on itself, and through the wormhole it leaves behind slithers something that is **in several moments at once**:
+
+- **It slithers through rips in space.** Half of it can be going into one rip while the front comes out of another, across the screen or behind you. A rip is open for a second before it comes out, and it avoids opening one right on top of you.
+- **Its time runs unevenly.** It surges, almost stops, and surges again.
+- **Its past selves trail behind it** in shifting colours. They're harmless. The pale dashed outline **ahead** of it is its future self: that's where it will be 0.6 s from now, so don't be there.
+- **Deja vu:** now and then one of its past passes turns solid (pale violet) and comes through again two seconds later. You can't shoot the past, but it can hit you.
+- **Clock rounds** fly out in a ring, stop dead, then run their whole flight backwards. Shields and rotors stop them.
+- **The singularity:** a black hole opens behind you, on the left, and the eel coils round it. It drags your ship in, faster than you can fly once you're close, and bends your shots. Get away to the right as soon as it opens. **THROTTLE** leaves it behind for good (+1,000); if you arrive without any, a **T** drops at the start of the fight.
+
+Its body is one long target and **its head takes double damage**. It pays 25,000 x Mk plus the boss pickups, and comes back with 70% more health each time.
+
+**A NUKE doesn't kill it: it collapses its wavefunction.** The rips, echoes and pull are gone and it's down to one dimension, where it's just an eel: small, lost, with next to no health and nothing but its touch to hurt you. You still get the full bonus for finishing it.
+
+It isn't moved step by step: where its whole body is, is one function of time (`runs(t)` in `js/eel.js`), so its echoes, its future self and the deja vu strikes are that same function asked about other moments. The black hole bends what's behind it with the real lens equation. Tuning is `EEL`. To try it: `?wave=50&boss&give=U17W18S9B6H6T3N1`.
 
 ### Pizzaborg Supreme (random bonus boss)
 
@@ -476,6 +493,8 @@ js/whale.js           the Space Whale: jointed body, inhale, spout and breach
 js/lobster.js         the Almighty Lobster: sections, claws, whiskers, tail and its fight
 js/lobsterart.js      its shell plates, soft cores and husks
 js/brood.js           its nebula mist and energy eggs
+js/eel.js             the 5th Dimensional Eel: its course through space and time, and its attacks
+js/eelart.js          how it, its rips and the black hole are drawn
 js/shelldrones.js     its barnacle, krill and sponge drones
 js/engines.js         engine, jet and servo sounds of the enemy machines
 js/throttle.js        the afterburner and running past swarms

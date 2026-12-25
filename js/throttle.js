@@ -106,11 +106,13 @@ export class Throttle {
     for (const b of g.eBullets.list) {
       b.x -= d;
       if (b.tx !== undefined) b.tx -= d;
+      if (b.kind === 'chrono') b.ox -= d;
     }
     for (const u of g.powerups.list) u.x -= d;
     for (const k of g.rocks.list) if (!(k.wait > 0)) k.x -= d;
     for (const c of g.wreckage) c.x -= d;
     for (const w of g.air.list) w.x -= d;
+    g.mothership?.slide?.(d); // the eel's singularity stays where it is in space
     for (const q of g.particles.pool.list) if (q.type !== 'text') q.x -= d * (q.type === 'ring' ? 0.6 : 1);
   }
 

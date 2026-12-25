@@ -3,22 +3,23 @@
 import { Swarm, swarmSize } from './swarm.js';
 import { shapesFor } from './formations.js';
 import { ENEMY_TYPES } from './enemies.js';
-import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME, HOVER, WHALE, LOBSTER, PLATOON, DOGS, ROBOT } from './config.js';
+import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME, HOVER, WHALE, LOBSTER, EEL, PLATOON, DOGS, ROBOT } from './config.js';
 import { rand, randInt, choose, clamp, weightedPick, shuffle } from './utils.js';
 
 /**
  * Which boss takes a slot (there's one every 5 waves), and its Mk: how many times it has come.
  * The mothership takes the odd slots and Pizzaborg the even ones, but every 8th (wave 40, 80...)
- * is the Almighty Lobster's and every other 6th (wave 30, 60...) the Space Whale's.
+ * is the Almighty Lobster's, every other 6th (wave 30, 60...) the Space Whale's, and every 10th
+ * (wave 50, 100...) the 5th Dimensional Eel's.
  */
-const bossIn = (slot) => (slot % LOBSTER.every === 0 ? 'LOBSTER' : slot % WHALE.every === 0 ? 'WHALE' : slot % 2 ? 'MOTHERSHIP' : 'PIZZABORG');
+const bossIn = (slot) => (slot % EEL.every === 0 ? 'EEL' : slot % LOBSTER.every === 0 ? 'LOBSTER' : slot % WHALE.every === 0 ? 'WHALE' : slot % 2 ? 'MOTHERSHIP' : 'PIZZABORG');
 export function bossFor(slot) {
   const boss = bossIn(slot);
   let visit = 0;
   for (let s = 1; s <= slot; s++) if (bossIn(s) === boss) visit++;
   return { boss, visit };
 }
-const BOSS_NAMES = { LOBSTER: 'ALMIGHTY LOBSTER', WHALE: 'SPACE WHALE' };
+const BOSS_NAMES = { EEL: '5TH DIMENSIONAL EEL', LOBSTER: 'ALMIGHTY LOBSTER', WHALE: 'SPACE WHALE' };
 
 const fill = (type, budget, min, max) =>
   Array(clamp(Math.round(budget / ENEMY_TYPES[type].cost), min, max)).fill(type);
@@ -78,7 +79,7 @@ export class Director {
     const params = new URLSearchParams(location.search), start = parseInt(params.get('wave'), 10);
     this.alwaysBonus = params.has('bonus');
     this.gifts = [...(params.get('give') || '').toUpperCase().matchAll(/([UPBSWHNRAT])(\d{0,2})/g)];
-    this.practice = start > 1 || this.alwaysBonus || this.gifts.length > 0; // test links don't count for the leaderboard
+    this.practice = start > 1 || this.alwaysBonus || this.gifts.length > 0 || params.has('golem'); // test links don't count for the leaderboard
     if (!demo && start > 1) {
       this.wave = start - 1;
       this.visits = Math.floor((start - 1) / 5);

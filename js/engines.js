@@ -28,6 +28,8 @@ const VOICES = {
   jet: { osc: [['sawtooth', 92, 0.12]], noise: ['bandpass', 1150, 0.7, 1.4], tone: 3000, beat: [27, 0.25], vol: 0.12 },
   rotor: { osc: [['sawtooth', 640, 0.16], ['sine', 1280, 0.3], ['triangle', 320, 0.4]], noise: ['bandpass', 1900, 1.2, 0.6], tone: 3200, beat: [17, 0.35], vol: 0.09 }, // yours: the emerald shield
   burner: { osc: [['sawtooth', 62, 0.4], ['sawtooth', 93, 0.25]], noise: ['bandpass', 900, 0.5, 1.6], tone: 2800, beat: [33, 0.3], vol: 0.16 }, // yours: the THROTTLE
+  hole: { osc: [['sine', 34, 0.6], ['sine', 51.5, 0.35], ['triangle', 103, 0.16]], noise: ['bandpass', 240, 0.8, 1.3], tone: 700, beat: [2.6, 0.4], vol: 0.3 }, // the eel's singularity
+  eel: { osc: [['sine', 262, 0.4], ['sine', 391, 0.26], ['triangle', 527, 0.12]], noise: null, tone: 2400, beat: [6.2, 0.5], vol: 0.075 },
   servo: { osc: [['triangle', 330, 0.5], ['sawtooth', 165, 0.14], ['sine', 990, 0.1]], noise: null, tone: 1700, beat: [31, 0.18], vol: 0.085 },
 };
 
@@ -154,6 +156,7 @@ export class Engines {
       }
     }
     const ms = g.mothership;
+    for (const [kind, x, level, revs] of ms?.voice?.() || []) add(kind, x, level, revs, level);
     if (ms?.aim !== undefined) servo(ms, ms.aim, ms.x, 1); // a pizza boss swinging its point round
     if (ms?.live && ms.can?.turrets && ms.state === 'fight') {
       const p = g.player;

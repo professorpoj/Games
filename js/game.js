@@ -14,6 +14,7 @@ import { Pizzaborg } from './pizzaborg.js';
 import { Supreme } from './supreme.js';
 import { Whale } from './whale.js';
 import { Lobster } from './lobster.js';
+import { Eel, flyChrono, drawChrono } from './eel.js';
 import { Engines } from './engines.js';
 import { launchMissile, flyMissile, drawMissile } from './missiles.js';
 import { makeVehicle } from './vehicles.js';
@@ -36,7 +37,7 @@ import { AirSupport } from './airsupport.js';
 import { Sfx } from './audio.js';
 import { drawHud, drawControls } from './hud.js';
 
-const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, rocket: 5, mortar: 6, shell: 5, wave: 6, grenade: 5, egg: 11, blaster: 6, crystal: 5, ...ORDNANCE_R };
+const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, rocket: 5, mortar: 6, shell: 5, wave: 6, grenade: 5, egg: 11, blaster: 6, crystal: 5, chrono: 6, ...ORDNANCE_R };
 const POWERUP_COLOR = { U: '#ffd23f', B: '#ffb347', P: '#ff5fd2', S: '#7df9ff', W: '#5dff7a', H: '#ff7b3a', N: '#d4ff2a', R: '#e4ecff', A: AIR.color, T: THROTTLE.color };
 const PLAYER_SHOT_R = { shot: 5, orange: 5, red: 5, wing: 4, wblue: 4, worange: 4, wred: 4, wbomb: 7, pmissile: 5, pbomb: 6, pnuke: 8 };
 const WING_BOLT_COLOR = { wing: '#5dff7a', wblue: '#4cc9f0', worange: '#ff9a2e', wred: '#ff3b3b' };
@@ -351,10 +352,17 @@ export class Game {
   /** The boss of a slot (see bossFor in director.js). */
   startBoss(slot) {
     const { boss, visit } = bossFor(slot);
-    if (boss === 'LOBSTER') this.startLobster(visit);
+    if (boss === 'EEL') this.startEel(visit);
+    else if (boss === 'LOBSTER') this.startLobster(visit);
     else if (boss === 'WHALE') this.startWhale(visit);
     else if (boss === 'MOTHERSHIP') this.startMothership(visit);
     else this.startPizzaborg(visit);
+  }
+
+  startEel(visit) {
+    this.mothership = new Eel(this, visit);
+    this.showBanner('WARNING', visit === 1 ? 'THE 5TH DIMENSIONAL EEL' : `THE 5TH DIMENSIONAL EEL · MK ${visit}`);
+    this.sfx.play('alarm');
   }
 
   startLobster(visit) {
@@ -646,7 +654,10 @@ export class Game {
         v.dead = true;
       }
     }
-    if (this.mothership) {
+    // The eel out of the fifth dimension is only knocked back into ours.
+    const eel = this.mothership?.decohere && !this.mothership.plain && this.mothership.state !== 'retreat' ? this.mothership : null;
+    if (eel) eel.decohere();
+    else if (this.mothership) {
       this.mothership.annihilate();
       this.mothership = null;
     }
@@ -666,12 +677,13 @@ export class Game {
       }
     }
     this.ally?.leave('AIR SUPPORT CLEARING THE BLAST');
-    d.annihilate();
+    if (!eel) d.annihilate();
     // The shock clears the sky, and then the air comes back to fill the hole.
     this.air.reset();
     this.air.burst(x, y, 330);
     this.vacuum = { x, y: y - 60, t: 0.75 };
-    this.showBanner(boss ? `${boss} DESTROYED` : `WAVE ${d.wave} ANNIHILATED`, news);
+    if (eel) this.showBanner('WAVEFUNCTION COLLAPSED', `IT'S JUST AN EEL NOW${news.startsWith('NUKE') ? ` · ${news}` : ''}`);
+    else this.showBanner(boss ? `${boss} DESTROYED` : `WAVE ${d.wave} ANNIHILATED`, news);
   }
 
   /** Let go of a dumb bomb: it keeps the ship's velocity at the moment of release. */
@@ -1112,6 +1124,10 @@ export class Game {
       b.py = b.y;
       b.t += dt;
       if (b.kind === 'crystal') flyShard(this, b, dt);
+      if (b.kind === 'chrono') {
+        flyChrono(this, b);
+        continue;
+      }
       if (b.kind === 'rocket') {
         // Straight rocket: launches slow, then the motor pushes it up to full speed.
         const sp = Math.hypot(b.vx, b.vy) || 1, ns = Math.min(b.speed, sp + 520 * dt);
@@ -1852,6 +1868,10 @@ export class Game {
       }
       if (b.kind === 'crystal') {
         drawShard(ctx, b, x, y, this.sprites);
+        continue;
+      }
+      if (b.kind === 'chrono') {
+        drawChrono(ctx, b, x, y, this.sprites);
         continue;
       }
       if (b.kind === 'blaster') {

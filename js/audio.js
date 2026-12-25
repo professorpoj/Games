@@ -175,8 +175,8 @@ export class Sfx {
         break;
       case 'shieldUp': {
         // An energy bubble forming: a rising sweep, a shimmering fifth over it and an
-        // airy whoosh. Pitched up for the purple and gold shields (arg = tier).
-        const k = [1, 1.26, 1.5][arg] || 1;
+        // airy whoosh. Pitched up for each better shield (arg = tier).
+        const k = [1, 1.26, 1.5, 1.78][arg] || 1;
         this.tone('sine', 220 * k, 880 * k, 0.32, 0.15);
         this.tone('triangle', 330 * k, 1320 * k, 0.3, 0.07, 0.03);
         this.tone('sine', 1760 * k, 2640 * k, 0.22, 0.04, 0.14);
@@ -234,6 +234,52 @@ export class Sfx {
       case 'playerMissile':
         this.noise(0.25, 0.1, 3000, 600);
         this.tone('triangle', 300, 900, 0.22, 0.05);
+        break;
+      case 'crash':
+        // Metal into metal: a thump, a crunch and a clang.
+        if (this.throttle(name, 0.08)) {
+          this.tone('sine', 120, 35, 0.3, 0.2);
+          this.noise(0.25, 0.2, 3200, 200);
+          this.tone('triangle', 620, 380, 0.2, 0.06, 0.02);
+        }
+        break;
+      case 'orbHit':
+        if (this.throttle(name, 0.05)) {
+          this.tone('triangle', 980, 520, 0.12, 0.09);
+          this.tone('sine', 190, 80, 0.12, 0.1);
+        }
+        break;
+      case 'flyby':
+        // A jet going past: the roar swells and its pitch drops as it passes.
+        this.noise(1.3, 0.22, 2600, 180);
+        this.tone('sawtooth', 340, 90, 1.2, 0.05);
+        break;
+      case 'radio':
+        [0, 0.09].forEach((d) => this.tone('square', 1500, 1500, 0.05, 0.03, d));
+        this.tone('square', 1100, 1100, 0.12, 0.03, 0.2);
+        break;
+      case 'whaleSong': {
+        // Two slow voices sliding past each other. arg 1 = the falling call before a dive.
+        const [a, b, c] = arg ? [420, 150, 90] : [150, 390, 250];
+        this.tone('sine', a, b, 1.5, 0.17);
+        this.tone('triangle', a * 1.5, b * 1.48, 1.3, 0.05, 0.15);
+        this.tone('sine', b, c, 1.2, 0.12, 1.1);
+        break;
+      }
+      case 'inhale':
+        if (this.throttle(name, 0.35)) this.noise(0.6, 0.11, 500, 2400);
+        break;
+      case 'spout':
+        if (this.throttle(name, 0.18)) this.noise(0.35, 0.16, 5200, 900);
+        break;
+      case 'rumble':
+        if (this.throttle(name, 0.3)) this.tone('sawtooth', 46, 34, 0.45, 0.12);
+        break;
+      case 'rockBreak':
+        if (this.throttle(name, 0.06)) {
+          this.noise(0.3, 0.2, 1100, 120);
+          this.tone('sine', 140, 50, 0.2, 0.1);
+        }
         break;
       case 'bounce':
         if (this.throttle(name, 0.06)) this.tone('sine', 220, 90, 0.09, 0.08);

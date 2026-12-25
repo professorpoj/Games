@@ -78,6 +78,20 @@ export const WINGMAN = {
   bombCrowd: 7,          // wingmen launch their bombs while MORE than this many enemies are on screen
 };
 
+// Rear guns from silver "R" pickups. Levels 1-3 open more barrels: straight back, a pair
+// angled back, then a steep pair. 4 turns every rear bolt orange and 5 red. 6 turns the
+// straight barrel into a neon laser and 7 the angled pair. After that Rs give points.
+export const REAR = {
+  // [x, y, angle, damage]: the barrels point backwards (PI is straight back).
+  barrels: [[-18, 0, Math.PI, 1], [-15, -7, Math.PI + 0.5, 0.8], [-15, 7, Math.PI - 0.5, 0.8], [-9, -12, Math.PI + 1.05, 0.7], [-9, 12, Math.PI - 1.05, 0.7]],
+  open: [0, 1, 3, 5],    // barrels open at levels 0-3 (all of them from then on)
+  lasers: [1, 3],        // barrels that are lasers at levels 6 and 7
+  maxLevel: 7,
+  deathLoss: 1,          // levels lost with a ship
+  bonus: 2000,           // points for an R once maxed
+  dropMul: 0.12,         // R drop chance = enemy drop chance x this
+};
+
 // NUKE: a defeated boss (mothership driven off, Titan destroyed) drops an N one
 // time in two. Hold NUKE to drop it: it annihilates the whole wave, any boss
 // included, with no score and no pickups, and you move on to the next wave. The
@@ -114,11 +128,13 @@ export const BOMB = {
 //   cyan   (levels 1-4):  enemy shots
 //   purple (levels 5-8):  + bombs and blasts (mortars, tank shells, train missiles)
 //   gold   (levels 9-12): + the mothership's beam
+//   ruby   (levels 13-16): blocks the same, and spinning orbs smash what comes near (see ORBS)
 export const SHIELD = {
   durations: [3, 5, 8, 10], // seconds a full meter lasts, by level within a tier
-  colors: ['#7df9ff', '#c77dff', '#ffd23f'],
-  names: ['CYAN', 'PURPLE', 'GOLD'],
-  maxLevel: 12,
+  colors: ['#7df9ff', '#c77dff', '#ffd23f', '#ff5470'],
+  names: ['CYAN', 'PURPLE', 'GOLD', 'RUBY'],
+  maxLevel: 16,
+  orbsFrom: 13,          // level the spinning orbs start at
   bonus: 3000,           // points for an S once the shield is maxed
   dropMul: 0.2,          // S drop chance = enemy drop chance x this
   rechargeRatio: 5,      // full recharge takes the duration x this
@@ -128,8 +144,44 @@ export const SHIELD = {
   wingRadius: 16,        // smaller bubble around each wingman while the shield is up
 };
 
+// The ruby shield's spinning orbs: masses on springy tethers that whirl round the ship while
+// the bubble is up. A hit does damage by how fast the orb and the target meet.
+export const ORBS = {
+  count: [2, 3, 4, 5],   // at shield levels 13, 14, 15, 16
+  radius: 62,            // of the ring
+  speed: 7.5,            // rad/s once spun up
+  spinUp: 5,             // how fast the ring opens out
+  spring: 900,
+  damping: 26,
+  r: 8,
+  damage: 5,             // at 400 units/s
+  again: 0.18,           // seconds before the same orb can hit the same target again
+  shove: 260,            // how hard they knock ships away (light ones fly furthest)
+};
+
+// Air support from orange "A" pickups: carry them, and press AIR to call in an allied fighter
+// that fights at your side by itself for a while.
+export const AIR = {
+  color: '#ff9a2e',
+  max: 2,                // most you can carry
+  bonus: 3000,           // points for an A once you carry that many
+  time: 20,              // seconds it stays
+  hp: 8,                 // enemy rounds it can take before it pulls out early
+  thrust: 1500,          // units/s^2
+  drag: 3.4,
+  hold: 14,              // how firmly it holds its station
+  dodge: 700,
+  leash: 170,            // furthest above or below you it goes to line up on a target
+  turn: 7,               // rad/s its nose can swing
+  every: 0.11,           // seconds between shots (two bolts each)
+  damage: 1.2,           // per bolt
+  boltSpeed: 900,
+  missileEvery: 3,       // seconds between pairs of homing missiles
+  dropMul: 0.07,         // A drop chance = enemy drop chance x this
+};
+
 // Boss that shows up after every 10th wave from wave 5 (Pizzaborg takes the slots
-// in between). It can't be destroyed: deplete its hull meter and it retreats,
+// in between, apart from the Space Whale's). It can't be destroyed: deplete its hull meter and it retreats,
 // returning 10 waves later tougher with new tricks.
 export const MOTHERSHIP = {
   baseHp: 260,
@@ -203,7 +255,7 @@ const BLASTER = {
 };
 
 // Pizzaborg: a single neon slice, point first. It takes every other boss slot (after
-// waves 10, 20, 30...) with its own Mk count. Its toppings detach and attack as ships
+// waves 10, 20, 40, 50...; the Space Whale has 30) with its own Mk count. Its toppings detach and attack as ships
 // until none are left; then it eats its cheese (which armoured it until then),
 // charges, and fires the sine wave blaster from its tip. Lists are by Mk; the last
 // value repeats.
@@ -242,6 +294,28 @@ export const SUPREME = {
   spin: 0.55,            // rad/s while it still has toppings
   aimMax: 0.35,
   strands: [1, 2, 2, 3],
+};
+
+// The Space Whale takes the boss slot after wave 30, and every 30 waves after that.
+export const WHALE = {
+  every: 6,              // boss slots: one every 5 waves, so 6 is wave 30, 12 is wave 60...
+  baseHp: 2600,
+  hpPerVisit: 0.7,
+  bonus: 15000,          // x visit
+  home: 0.66,            // where its head idles, as a share of the screen width
+  bend: 0.4,             // most each joint can bend (radians)
+  drift: [5, 3.5],       // seconds of calm before it inhales, and before it dives
+  mouthR: 62,            // hits this close to the open mouth count weakMul times
+  weakMul: 2.5,
+  // The current it draws in carries you at `far` (plus up to `near` close by); your ship does 340.
+  inhale: { open: 0.9, time: 3.4, aim: 0.5, turn: 0.55, far: 95, near: 150, rounds: 5, bombs: 14 }, // the last two: how hard shots and your bombs are dragged in
+  spout: { warn: 0.7, time: 2.2, drops: 26, perVisit: 10, vx: [-430, 90], vy: [330, 530], gravity: 380 },
+  diveSpeed: 360,
+  breach: { warn: 1.6, leaps: 1, vx: 235, vy: 790, gravity: 760 }, // one more leap each visit
+  // Gun barnacles, [joint, side]: 1 on its back, -1 on its belly.
+  barnacle: { hp: 26, score: 1000, every: 1.15, speed: 175, at: [[1.7, 1], [4, 1], [5.4, 1], [8, 1], [5.2, -1]] },
+  sinkTime: 3.8,
+  sinkGravity: 420,
 };
 
 // Titan: a miniboss robot, a humanoid torso on tank treads. It shows up once in
@@ -297,6 +371,34 @@ export const CONTROLS = {
 // rules in firebase-rules.json (see the README). It isn't a secret. While it's empty,
 // scores are kept on the player's own device and sent once an address is added.
 export const LEADERBOARD = { url: '' };
+
+// Asteroids that fall across the battlefield now and then and hit anything in the way.
+export const ROCKS = {
+  from: 2,               // first wave with them
+  every: [17, 28],       // seconds between falls
+  pairFrom: 12,          // from this wave on, sometimes two at once
+  pairChance: 0.35,
+  r: [17, 31],
+  fall: [130, 210],      // speed on the way in; gravity adds to it
+  gravity: 70,
+  warn: 1,               // seconds the marker flashes at the top edge first
+  toughness: 40,         // HP = radius squared / this
+  splitAbove: 17,        // bigger ones break into pieces, the rest crumble
+  damage: 5,             // per unit of mass per 100 units/s (mass 1 = radius 20)
+  stops: new Set(['orb', 'big', 'needle', 'missile', 'rocket', 'blaster', 'ball', 'fission', 'cheese', 'cheesebit', 'spray']),
+};
+
+// Heavy wreckage. Big enemies throw chunks of hull when they blow up, and a chunk that
+// meets a ground vehicle hits it with its real momentum: the damage grows with the chunk's
+// mass and the speed they meet at, and both are thrown back by the same impulse.
+export const DEBRIS = {
+  damage: 4,             // per unit of mass per 100 units/s of closing speed
+  minSpeed: 90,          // gentler contact than this does nothing
+  bounce: 0.35,
+  breakAt: 1.1,          // mass x closing speed / 100 that shatters a chunk
+  vehicleMass: { truck: 4, tank: 14, train: 20, robot: 16 },
+  max: 70,               // most pieces lying around at once
+};
 
 // Hover tanks: three species in five strength tiers (lists run aqua, green, orange, red, gold).
 export const HOVER = {

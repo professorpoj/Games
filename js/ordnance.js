@@ -1,12 +1,12 @@
 // Physics ordnance for the enemies introduced after each mothership battle:
 // terrain-bouncing balls, fission cores that split with conserved momentum,
 // gravity wells that pull the ship and bend bullets, and slung flail maces.
-import { SCROLL_SPEED } from './config.js';
+import { SCROLL_SPEED, WHALE } from './config.js';
 import { TAU, rand, clamp, hexToRgba } from './utils.js';
 import { updateCheese, drawCheese } from './cheese.js';
 
-export const ORDNANCE = new Set(['ball', 'fission', 'well', 'mace', 'cheese', 'cheesebit']);
-export const ORDNANCE_R = { ball: 7, fission: 9, well: 10, mace: 8, cheese: 8, cheesebit: 4 };
+export const ORDNANCE = new Set(['ball', 'fission', 'well', 'mace', 'cheese', 'cheesebit', 'spray']);
+export const ORDNANCE_R = { ball: 7, fission: 9, well: 10, mace: 8, cheese: 8, cheesebit: 4, spray: 5.5 };
 
 // Bouncer balls: gravity, restitution off the real terrain (using its slope)
 // and off the top of the screen. Friction against the scrolling ground drags
@@ -132,6 +132,17 @@ export function updateOrdnance(b, dt, g) {
     case 'cheesebit':
       updateCheese(b, dt, g);
       break;
+    case 'spray': {
+      // A drop from the whale's spout: thrown up, then it just falls.
+      b.vy += WHALE.spout.gravity * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      const gy = g.bg.groundY(b.x, g.scroll);
+      if (b.y + b.r < gy) break;
+      b.dead = true;
+      for (let i = 0; i < 4; i++) g.particles.add('spark', b.x, gy - 2, rand(-110, 70), rand(-140, -40), 0.25, 2, b.color);
+      return;
+    }
     case 'ball':
       b.vy += BALL.gravity * dt;
       b.x += b.vx * dt;
@@ -239,6 +250,27 @@ export function drawOrdnance(ctx, b, x, y, t, sprites) {
     case 'cheesebit':
       drawCheese(ctx, b, x, y, t, sprites);
       break;
+    case 'spray': {
+      // Teardrop, stretched along its flight.
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.atan2(b.vy, b.vx));
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.drawImage(sprites.glow(b.color, b.r), -b.r * 3, -b.r * 2.2, b.r * 5.4, b.r * 4.4);
+      ctx.globalCompositeOperation = 'source-over';
+      const long = b.r * (1 + Math.hypot(b.vx, b.vy) / 500);
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, b.r, -Math.PI / 2, Math.PI / 2);
+      ctx.quadraticCurveTo(-long * 0.5, b.r * 0.9, -long * 1.5, 0);
+      ctx.quadraticCurveTo(-long * 0.5, -b.r * 0.9, 0, -b.r);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
     case 'ball':
     case 'mace': {
       ctx.drawImage(sprites.glow(b.color, b.r), x - b.r * 2, y - b.r * 2, b.r * 4, b.r * 4);

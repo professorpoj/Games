@@ -47,12 +47,13 @@ At game over, players type a name (**10 characters at most**) and tap POST. The 
 | **PULSE** | X / C | Shockwave that sweeps the screen and hits every enemy ship once for 14 damage (doesn't touch bullets). Uses one pulse: you start with 2, pink **P** pickups add one (carry up to 5) |
 | **BOMB** | B / L | Drops a very heavy **dumb bomb** (see below). Uses one bomb: you start with 3, amber **B** pickups add one (carry up to 5) |
 | **NUKE** (appears while you carry one; **hold** it) | N (hold) | Drops the nuke (see **NUKE** below). It only goes off if you hold the button for 0.6 s (a ring fills up), so it can't be launched by accident |
+| **AIR** (appears while you carry an A) | F / G | Calls in air support (see **Air support** below) |
 | Pause button | P / Esc | Pause |
 
 - **Dumb bomb:** it leaves the ship with **the ship's own velocity** at the moment you let go (move right while dropping and it carries forward; climb and it's tossed up first), then **only gravity** acts on it (700 units/s², no air resistance), so it flies a true parabola, nose following its flight path. Mass doesn't change how fast it falls, but it hits hard: it explodes on contact with the ground, a vehicle, an enemy ship or the mothership, and the **damage scales radially from the impact point**: **3x the pulse** at ground zero (42 to ships and vehicles, 60 to the mothership) falling linearly to nothing 160 units out, measured to each target's nearest edge. The blast also shoves enemy ships away and kicks vehicles up on their suspension. It never hurts you. Tuning is `BOMB` (and `PULSE`) in `js/config.js`.
 - **Ammo:** missiles reload on their own, but pulses and bombs don't: each needs its own pickup. P and B drop separately at the same rate (Bulwarks drop each 40% of the time, and every beaten boss drops one of each). The HUD shows your stock next to your lives (pink P pips, then amber B pips), and the buttons dim when empty. After you lose a ship you respawn with at least 2 pulses and 3 bombs.
 - **Shield sounds:** raising the shield plays a rising energy-bubble sound (pitched higher for the purple and gold shields). An **alarm bell** rings through the **last 3 seconds** before a raised shield runs out, and stops the moment it drops (nothing rings while it recharges). On the 3-second shield levels (1, 5 and 9) that means it rings from the moment you raise a full shield.
-- **NUKE** from the yellow-green **N** pickup: a defeated boss (the mothership driven off, either pizza boss beaten or the Titan destroyed) drops one **1 time in 2**. You can carry one (another N is worth 5,000 points). **Hold NUKE** and it drops like the dumb bomb, then goes off on the ground in a blinding flash with a mushroom cloud. It **annihilates the whole wave you're in**: every enemy ship, ground vehicle and bullet, plus anything still to come in that wave, and **it always kills a boss**: the mothership is destroyed outright (no retreat) and the Titan is torn apart with no self-destruct. Nothing scores and nothing drops (they were annihilated), and there's no wave bonus; you just move on to the next wave, which comes at full strength as usual. **The price: every wingman is gone, and the EMP burns out your neon lasers**, dropping the ship back to the full red blaster, so you need more **U** pickups to earn the lasers again. Everything else is kept: weapon power, orange and red beams, homing missiles, shield level, lives, score, pulses and bombs. If you nuke the wave before a boss, the boss still arrives afterwards. Tuning is `NUKE` in `js/config.js`.
+- **NUKE** from the yellow-green **N** pickup: a defeated boss (the mothership driven off, either pizza boss beaten or the Titan destroyed) drops one **1 time in 2**. You can carry one (another N is worth 5,000 points). **Hold NUKE** and it drops like the dumb bomb, then goes off on the ground in a blinding flash with a mushroom cloud. It **annihilates the whole wave you're in**: every enemy ship, ground vehicle and bullet, plus anything still to come in that wave, and **it always kills a boss**: the mothership is destroyed outright (no retreat) and the Titan is torn apart with no self-destruct. Nothing scores and nothing drops (they were annihilated), and there's no wave bonus; you just move on to the next wave, which comes at full strength as usual. **The price: every wingman is gone, and the EMP burns out your neon lasers** (front and rear), dropping the ship back to the full red blaster, so you need more **U** pickups to earn the lasers again. Everything else is kept: weapon power, orange and red beams, homing missiles, shield level, lives, score, pulses and bombs. If you nuke the wave before a boss, the boss still arrives afterwards. Tuning is `NUKE` in `js/config.js`.
 - **Shield levels** from cyan **S** pickups. You start at level 1, and **you keep your shield level when you lose a ship**. Each S raises it one level; each tier has four levels lasting **3, 5, 8, then 10 s** on a full meter, and the next tier starts again at 3 s but stops more:
 
   | Levels | Bubble | Stops |
@@ -60,8 +61,11 @@ At game over, players type a name (**10 characters at most**) and tap POST. The 
   | 1–4 (3 / 5 / 8 / 10 s) | cyan | Enemy shots (pellets, needles, rings, homing missiles, balls, fragments...) |
   | 5–8 (3 / 5 / 8 / 10 s) | **purple** | + bombs and blasts: truck mortars, tank shells, train missiles |
   | 9–12 (3 / 5 / 8 / 10 s) | **gold** | + **the mothership's big laser beam** (it protects your wingmen too) |
+  | 13–16 (3 / 5 / 8 / 10 s) | **ruby** | The same as gold, and **spinning orbs** (2 / 3 / 4 / 5 of them) smash whatever comes near |
 
-  A cyan shield lets bombs straight through, so dodge the crosshairs until you reach purple. The shield button, its ring, the bubble and the HUD meter all take the tier's colour, and the HUD shows `S<level> <seconds>s`. S drops are rare (any enemy at 20% of its normal drop chance, Bulwarks 30%, and every beaten boss drops one). At level 12 an S is worth 3,000 points. Tuning is `SHIELD` in `js/config.js`.
+  The orbs are heavy balls on springy energy tethers. They swing out as they spin up, lag behind sharp turns, and hit harder the faster they meet their target. Light ships get batted away. They damage ships, vehicles, bosses and asteroids, and fly off when the shield drops. Tuning is `ORBS`.
+
+  A cyan shield lets bombs straight through, so dodge the crosshairs until you reach purple. The shield button, its ring, the bubble and the HUD meter all take the tier's colour, and the HUD shows `S<level> <seconds>s`. S drops are rare (any enemy at 20% of its normal drop chance, Bulwarks 30%, and every beaten boss drops one). At level 16 an S is worth 3,000 points. Tuning is `SHIELD` in `js/config.js`.
 - **Ship looks** (pause menu, **SHIP** button with a live preview): Original, WW1 biplane or X-fighter (four wings crossing in an X with a pointed fuselage). Wingmen match. Purely visual: the hitbox, speed, guns and upgrades are the same, and the choice is remembered.
 - **Joystick mode:** the stick appears wherever your left thumb lands and follows it if you drag past the edge, so changing direction is always instant. It has a small dead zone and a gentle response curve for fine adjustments.
 - **Touch-drag mode** (switch it in the menu): the ship moves 1:1 with your finger, like a trackpad. This is the most precise option.
@@ -90,6 +94,17 @@ At game over, players type a name (**10 characters at most**) and tap POST. The 
   Each W goes to the weaker wingman, so a lost wingman is rebuilt first until it matches the other. When they're equal, upgrades alternate between them (top, bottom, top...). Once both are at level 16, each W is worth 2,000 points. The HUD shows their levels as `W top/bottom`.
 
   Wingmen get hit like your ship does: one enemy bullet or collision. **A hit costs that wingman 3 levels** (it blinks for 1.5 s of protection) and it keeps flying; it's only **lost** if the hit takes it below level 1 (so a wingman at level 3 or lower is destroyed). **Losing your ship costs each wingman 3 levels the same way**, and the survivors fly back in with you when you respawn. A newly joined wingman gets 1.5 s of protection. The shield gives each wingman its own small bubble. Tuning is under `WINGMAN` in `js/config.js` (`hitLevelLoss`) and `PLAYER.deathPowerLoss`.
+- **Rear guns** from silver **R** pickups, fired with FIRE like the rest. The HUD shows `R#`, and losing a ship costs one level. At level 7 an R is worth 2,000 points. Every beaten boss and the Titan drop one; tanks and flagships sometimes do. Tuning is `REAR`.
+
+  | Level | Rear guns |
+  |---|---|
+  | 1 | One barrel straight back |
+  | 2 | + a pair angled back |
+  | 3 | + a steep pair, for 5 barrels |
+  | 4, 5 | All bolts orange, then red |
+  | 6, 7 | Straight barrel becomes a neon laser, then the angled pair too |
+
+- **Air support** from orange **A** pickups (the ones with wings). Carry up to 2 and press **AIR** to call in an orange fighter for **20 seconds**. It flies itself: it picks targets near you, leads its shots, fires a pair of homing missiles every 3 seconds, turns round for enemies behind you, and dodges. It soaks up 8 hits before pulling out early. One at a time. Half of all beaten bosses drop an A; other drops are rare. Tuning is `AIR`.
 - **Chain multiplier** for quick kills in a row, a bonus for wiping out a whole swarm, a bonus for clearing a wave, and an extra ship every 75,000 points.
 - Brief slow motion and screen shake when you're hit. After respawning you're invulnerable for a moment.
 
@@ -127,7 +142,27 @@ Fast ground units race in from off-screen left (a blinking **!** chevron at the 
 
 A **purple or gold** shield stops all of this ordnance (shells fizzle on the bubble); a cyan one lets it through. Both the pulse and the dumb bomb damage vehicles. Tuning is under `VEHICLES` in `js/config.js`.
 
-**Testing tip:** add `?wave=N` to the URL to start a game at wave N, for example `.../Games/?wave=6` to meet the train right away. Add `?bonus` to make the bonus boss follow every boss, for example `.../Games/?wave=10&bonus`.
+**Testing tips** (these runs can't be posted to the leaderboard):
+
+- `?wave=N` starts a game at wave N, for example `.../Games/?wave=6` to meet the train right away.
+- `&boss` skips straight to the boss after that wave: `.../Games/?wave=30&boss`.
+- `?bonus` makes the bonus boss follow every boss: `.../Games/?wave=10&bonus`.
+- `?give=` starts you with pickups already collected, each letter followed by how many: `.../Games/?give=R7A2S15`.
+
+### Flying wreckage
+
+Big enemies throw heavy chunks when they blow up: flagships, hover tanks, trucks, tanks, train cars and the Titan. The chunks bounce, settle and ride back along the road, and **a ground vehicle that meets one crashes into it**. Damage grows with the chunk's mass and the speed they meet at, so a truck racing in takes far more than one that's parked. Both are thrown back by the same impulse, and a hard enough hit shatters the chunk. Wreckage never hurts you, and you get the points for anything it destroys. Tuning is `DEBRIS`.
+
+### Asteroids
+
+From wave 2, a rock falls across the battlefield about every 20 seconds (sometimes two from wave 12). A marker flashes at the top edge a second before.
+
+- They hit **anything** in the way: enemy ships, vehicles, bosses, wingmen and you. They also stop small enemy shots, so you can hide behind one.
+- Shots chip them and push them off course. Big ones break into pieces that share their momentum.
+- Any shield knocks one away, and the knock shoves you back.
+- One that reaches the ground bursts into boulders, which wreck vehicles like any other chunk.
+
+Tuning is `ROCKS`.
 
 ### Hover tanks
 
@@ -185,7 +220,7 @@ Ships, enemies, bullets and the HUD keep their colours. The decor themes live in
 
 ### Mothership (boss)
 
-Boss battles come after every 5th wave and **alternate between two bosses, each with its own Mk count**: the mothership after waves 5, 15, 25..., and **Pizzaborg** (below) after waves 10, 20, 30... For the mothership, a warning sounds and it moves in on the right side of the screen. Its main weapon is a **big laser**:
+Boss battles come after every 5th wave, and **each boss has its own Mk count**: the mothership after waves 5, 15, 25..., **Pizzaborg** (below) after waves 10, 20, 40, 50, 70..., and the **Space Whale** (below) after waves 30, 60, 90... For the mothership, a warning sounds and it moves in on the right side of the screen. Its main weapon is a **big laser**:
 
 1. **Heat-up:** the emitter on its nose glows from red to white, a dashed red line and a shaded danger band show exactly where the beam will go, and the ship slides up or down to line up with you.
 2. **Lock:** about half a second before firing, the aim freezes and the line flashes white and red. That's your cue to move out of the band.
@@ -206,7 +241,7 @@ Its laser also charges faster on every visit, and the sweep cone widens by 5° e
 
 ### Pizzaborg (boss)
 
-A single **cyborg pizza slice** built like a pizza shop's **neon sign**: glowing tubes on a dark board, dripping cheese, one corner replaced with armour plate, and a red eye that follows you. It flies point first and **keeps its point aimed at your ship**. The neon sputters more as it takes damage. It shows up after waves 10, 20, 30... and fights in this order:
+A single **cyborg pizza slice** built like a pizza shop's **neon sign**: glowing tubes on a dark board, dripping cheese, one corner replaced with armour plate, and a red eye that follows you. It flies point first and **keeps its point aimed at your ship**. The neon sputters more as it takes damage. It shows up after waves 10, 20, 40, 50, 70... (the Space Whale takes every 30th wave) and fights in this order:
 
 1. **Toppings:** one by one they power up, lift off the neon layer, fold out fins, guns and an engine, and attack as **fighter ships**: they run in on you, fire once their nose is on you, break off, loop round and come again. The slice takes no damage yet; hitting it just shakes toppings loose sooner, and shooting a topping sends that one off.
    - **Pepperoni Fighter:** twin guns that converge on you.
@@ -227,6 +262,17 @@ Beat it and it gets eaten, bite by bite, down to the crust. It pays a 5,000 x Mk
 | Health | 420 | 714 | 1,008 | 1,302 (+294 each Mk) |
 
 From Mk 2 the waves also fling off small falling chunks. Tuning is `PIZZABORG` in `js/config.js`.
+
+### Space Whale (boss)
+
+A giant star-speckled whale that swims in after waves 30, 60, 90... Its body is a chain of joints, so it bends, dives and leaps along the path its head takes. Hits anywhere on the body count; **its open mouth takes 2.5x damage**. Touching it is fatal. It repeats this round:
+
+1. **Drift:** it cruises on the right while the gun barnacles on its back and belly take aimed shots. Each barnacle can be shot off for 1,000 points.
+2. **Inhale:** it opens up and draws in a current that pulls your ship, your shots and your bombs toward its mouth. Your ship is always faster than the pull, so steer away. It's also the best time to shoot, or to feed it a bomb.
+3. **Spout:** it blows a fountain of glowing drops that arc up and rain down. Any shield stops them.
+4. **Dive and breach:** it goes underground, where nothing can hit it. The arc of its leap is drawn for 1.6 seconds, then it bursts out along that arc and crashes back down.
+
+Beaten, it goes limp and sinks into the ground. It pays a 15,000 x Mk bonus and the boss pickups. Each return adds 70% more health, a denser spout and one more leap in a row. Tuning is `WHALE`.
 
 ### Pizzaborg Supreme (random bonus boss)
 
@@ -308,8 +354,12 @@ js/toppings.js        their toppings as enemies: attack ships, and the pie's flu
 js/neon.js            neon tubes and the topping artwork
 js/cheese.js          the blaster's sine wave rounds and falling chunks
 js/hovertanks.js      hover tanks: three species, five tiers, armour that blows off
-js/debris.js          broken-off pieces that fall, bounce and settle (Titan parts, hover tank armour)
+js/debris.js          broken-off pieces that fall, bounce, settle and wreck vehicles
 js/leaderboard.js     shared high scores (firebase-rules.json is its database's rules)
+js/whale.js           the Space Whale: jointed body, inhale, spout and breach
+js/asteroids.js       falling asteroids that hit everything
+js/orbs.js            the ruby shield's spinning orbs
+js/airsupport.js      the allied fighter from A pickups
 js/robot.js           the Titan miniboss: treaded robot, IK arms, dismemberment, self-destruct
 js/vehicles.js        ground vehicles: suspension physics, driving AI, placeholder art
 js/projectiles.js     mortar / tank shell / wave-missile ordnance, blasts and warning markers

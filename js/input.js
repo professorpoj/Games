@@ -1,5 +1,5 @@
 // Unified input: multi-touch on-screen controls (floating analog stick or
-// relative touch-drag on the left, FIRE / SHIELD / PULSE / BOMB on the right) plus
+// relative touch-drag on the left, FIRE / SHIELD / PULSE / BOMB... on the right) plus
 // keyboard for desktop testing.
 import { CONTROLS } from './config.js';
 
@@ -14,6 +14,7 @@ const KEYS = {
   shield: ['KeyV', 'KeyE'],
   missile: ['KeyM', 'KeyQ'],
   nuke: ['KeyN'],
+  air: ['KeyF', 'KeyG'],
   pause: ['Escape', 'KeyP'],
 };
 const GAME_KEYS = new Set(Object.values(KEYS).flat());
@@ -37,6 +38,7 @@ export class Input {
       missile: { x: 0, y: 0, r: 36, label: 'MISSILE', color: '#ff7b3a', down: false },
       bomb: { x: 0, y: 0, r: 36, label: 'BOMB', color: '#ffb347', down: false },
       nuke: { x: 0, y: 0, r: 34, label: 'NUKE', color: '#d4ff2a', down: false },
+      air: { x: 0, y: 0, r: 34, label: 'AIR', color: '#ff9a2e', down: false },
       pause: { x: 0, y: 0, r: 22, label: 'II', color: '#ffffff', down: false },
     };
     this.leftZone = 0;
@@ -51,6 +53,7 @@ export class Input {
     this.pulseQueued = false;
     this.bombQueued = false;
     this.shieldQueued = false;
+    this.airQueued = false;
     this.pauseQueued = false;
     this.showTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
     this.bind();
@@ -84,6 +87,7 @@ export class Input {
     Object.assign(b.pulse, { x: R - 52, y: B - 178 });
     Object.assign(b.bomb, { x: R - 128, y: B - 246 });
     Object.assign(b.nuke, { x: R - 52, y: B - 284 });
+    Object.assign(b.air, { x: R - 212, y: B - 232 });
     Object.assign(b.pause, { x: R - 36, y: insets.t + 34 });
     this.stick.homeX = insets.l + 86;
     this.stick.homeY = B - 86;
@@ -97,7 +101,7 @@ export class Input {
     this.dragId = null;
     this.dragPos = null;
     this.dragDX = this.dragDY = 0;
-    this.pulseQueued = this.bombQueued = this.shieldQueued = this.pauseQueued = false;
+    this.pulseQueued = this.bombQueued = this.shieldQueued = this.airQueued = this.pauseQueued = false;
     for (const b of Object.values(this.btn)) b.down = false;
   }
 
@@ -108,6 +112,7 @@ export class Input {
       if (!e.repeat && KEYS.pulse.includes(e.code)) this.pulseQueued = true;
       if (!e.repeat && KEYS.bomb.includes(e.code)) this.bombQueued = true;
       if (!e.repeat && KEYS.shield.includes(e.code)) this.shieldQueued = true;
+      if (!e.repeat && KEYS.air.includes(e.code)) this.airQueued = true;
       if (!e.repeat && KEYS.pause.includes(e.code)) this.pauseQueued = true;
       this.keys.add(e.code);
     } else this.keys.delete(e.code);
@@ -133,6 +138,7 @@ export class Input {
       if (rec.button === 'pulse') this.pulseQueued = true;
       if (rec.button === 'bomb') this.bombQueued = true;
       if (rec.button === 'shield') this.shieldQueued = true;
+      if (rec.button === 'air') this.airQueued = true;
     } else if (p.x < this.leftZone) {
       if (this.mode === 'stick' && this.stick.id === null) {
         rec.kind = 'stick';
@@ -161,9 +167,10 @@ export class Input {
   pressTarget(p) {
     if (this.inFireCorner(p)) return 'fire';
     let best = null, bestD = Infinity;
-    for (const [name, slack] of [['fire', 1.3], ['shield', 1.25], ['pulse', 1.25], ['missile', 1.2], ['bomb', 1.2], ['nuke', 1.15]]) {
+    for (const [name, slack] of [['fire', 1.3], ['shield', 1.25], ['pulse', 1.25], ['missile', 1.2], ['bomb', 1.2], ['nuke', 1.15], ['air', 1.15]]) {
       if (name === 'missile' && !this.game.player.homing) continue; // hidden until the first H
       if (name === 'nuke' && !this.game.nukes) continue; // only while carrying one
+      if (name === 'air' && !this.game.airs) continue;
       const btn = this.btn[name];
       const d = Math.hypot(p.x - btn.x, p.y - btn.y) / btn.r;
       if (d <= slack && d < bestD) {
@@ -232,7 +239,7 @@ export class Input {
   poll() {
     const k = this.keys, any = (list) => list.some((c) => k.has(c));
     const b = this.btn;
-    b.fire.down = b.pulse.down = b.bomb.down = b.shield.down = b.missile.down = b.nuke.down = false;
+    b.fire.down = b.pulse.down = b.bomb.down = b.shield.down = b.missile.down = b.nuke.down = b.air.down = false;
     for (const rec of this.pointers.values()) if (rec.button) b[rec.button].down = true;
 
     const s = this.stick;
@@ -281,6 +288,12 @@ export class Input {
   consumeShield() {
     const v = this.shieldQueued;
     this.shieldQueued = false;
+    return v;
+  }
+
+  consumeAir() {
+    const v = this.airQueued;
+    this.airQueued = false;
     return v;
   }
 

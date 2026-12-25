@@ -5,6 +5,7 @@
 import { SCROLL_SPEED, VEHICLES as V } from './config.js';
 import { TAU, rand, clamp, damp, angleDiff } from './utils.js';
 import { drawCrosshair } from './projectiles.js';
+import { throwChunks } from './debris.js';
 
 const GRAVITY = V.gravity;
 
@@ -270,6 +271,8 @@ export class Vehicle {
     g.particles.explosion(cx, cy, '#ff9a3c', size);
     for (let i = 0; i < 8; i++) g.particles.ember(cx, cy, rand(-160, 160), rand(-320, -120), rand(0.8, 1.4), rand(3, 6), '#3a2f3f');
     for (let i = 0; i < 4; i++) g.particles.smoke(cx + rand(-20, 20), cy, rand(-60, 0), rand(-50, -20), rand(8, 14), rand(1, 1.6), '#2e2533');
+    // Heavy pieces of it fly off and can wreck whatever is driving behind.
+    throwChunks(g, cx, cy, part.big ? 4 : 2, { color: '#ff9a3c', size: part.big ? 16 : 13, vx: this.u - SCROLL_SPEED, from: this });
   }
 
   tickParts(dt) {

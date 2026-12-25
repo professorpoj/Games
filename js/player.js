@@ -1,4 +1,4 @@
-import { PLAYER, CONTROLS, GROUND_H, WINGMAN, SHIELD, OVERDRIVE, HOMING } from './config.js';
+import { PLAYER, CONTROLS, GROUND_H, WINGMAN, SHIELD, OVERDRIVE, HOMING, REAR } from './config.js';
 import { clamp, damp } from './utils.js';
 
 // Beam chains per power level: [x offset, y offset, angle, damage per bolt].
@@ -34,9 +34,10 @@ export class Player {
     this.entry = 0;
     this.fireCd = 0;
     this.respawnTimer = 0;
+    this.rear = 0;          // rear gun level from R pickups (see REAR)
     this.shield = 1;        // meter, 0..1
     this.shieldOn = false;
-    this.shieldLevel = 1;   // 1-12 from S pickups (see SHIELD)
+    this.shieldLevel = 1;   // 1-16 from S pickups (see SHIELD)
     this.shieldAlarm = false; // low-shield bell is ringing
     this.bellCd = 0;
     // [0] flies above the ship, [1] below.
@@ -91,7 +92,12 @@ export class Player {
     return this.chains.filter((c, i) => this.chainTier(i) === 3);
   }
 
-  /** Death penalty: lose one P level (an overdrive step first, then weapon power). */
+  /** Open rear barrels, each [x, y, angle, damage, tier] with the same tiers as chainTier. */
+  rearGuns() {
+    const lvl = this.rear, lasers = lvl > 5 ? REAR.lasers[lvl - 6] : 0;
+    return REAR.barrels.slice(0, REAR.open[Math.min(lvl, 3)]).map((b, i) => [...b, i < lasers ? 3 : clamp(lvl - 3, 0, 2)]);
+  }
+
   /** Undo `n` P pickups: the last overdrive steps first, then weapon power levels. */
   losePowerLevels(n) {
     for (let i = 0; i < n; i++) {
@@ -100,15 +106,16 @@ export class Player {
     }
   }
 
-  /** A nuke's EMP burns out the neon lasers, leaving every chain red. True if there were any. */
+  /** A nuke's EMP burns out the neon lasers, front and rear, leaving every chain red. True if there were any. */
   burnOutLasers() {
-    const red = OVERDRIVE.chains * 2, had = this.overdrive > red;
+    const red = OVERDRIVE.chains * 2, had = this.overdrive > red || this.rear > 5;
     this.overdrive = Math.min(this.overdrive, red);
+    this.rear = Math.min(this.rear, 5);
     if (had) this.laser = 0;
     return had;
   }
 
-  /** 0 cyan (stops shots), 1 purple (+ bombs and blasts), 2 gold (+ the mothership beam). */
+  /** 0 cyan (stops shots), 1 purple (+ bombs and blasts), 2 gold (+ the mothership beam), 3 ruby (+ spinning orbs). */
   get shieldTier() {
     return Math.floor((this.shieldLevel - 1) / SHIELD.durations.length);
   }
@@ -206,7 +213,7 @@ export class Player {
   }
 
   /**
-   * Every neon laser currently firing: the ship's laser chains plus wingman lasers.
+   * Every neon laser currently firing: the ship's laser chains, front and rear, plus wingman lasers.
    * alpha < 1 interpolates positions for rendering. Returns [x, y, angle, dmg, width].
    */
   laserSources(alpha = 1) {
@@ -214,6 +221,7 @@ export class Player {
     const L = (a, b) => a + (b - a) * alpha;
     const px = L(this.px, this.x), py = L(this.py, this.y);
     for (const [ox, oy, ang, dmg] of this.laserChains()) out.push([px + ox, py + oy, ang, dmg * OVERDRIVE.laserMul, 1]);
+    for (const [ox, oy, ang, dmg, tier] of this.rearGuns()) if (tier === 3) out.push([px + ox, py + oy, ang, dmg * OVERDRIVE.laserMul, 0.8]);
     for (const w of this.wings) {
       if (w.level < WINGMAN.bombLevel - 2) continue;
       const wx = L(w.px, w.x), wy = L(w.py, w.y);
@@ -357,6 +365,12 @@ export class Player {
       g.firePlayer(this.x + ox, this.y + oy, Math.cos(ang) * S, Math.sin(ang) * S, dmg * OVERDRIVE.mul[tier], BOLT_KIND[tier]);
       fired = true;
     });
+    for (const [ox, oy, ang, dmg, tier] of this.rearGuns()) {
+      if (tier === 3) continue;
+      g.firePlayer(this.x + ox, this.y + oy, Math.cos(ang) * S, Math.sin(ang) * S, dmg * OVERDRIVE.mul[tier], BOLT_KIND[tier]);
+      fired = true;
+    }
+    if (this.rear) g.particles.muzzle(this.x - 20, this.y);
     this.shootWings();
     if (fired) {
       g.particles.muzzle(this.x + 24, this.y);
@@ -545,6 +559,30 @@ export function drawShip(ctx, x, y, tilt, vx, t, scale, colors, skin = 'original
 }
 
 /** The hero ship (pale blue) plus its small green wingmen, all in the chosen look. */
+const REAR_TIP = ['#4cc9f0', '#ff9a2e', '#ff3b3b', '#ff3ec8'];
+
+/** Stub barrels on a turret ring at the tail, one per open rear gun, tipped in its bolt colour. */
+function drawRearGuns(ctx, x, y, p) {
+  if (!p.rear) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(p.tilt * 0.16);
+  for (const [ox, oy, ang, , tier] of p.rearGuns()) {
+    ctx.save();
+    ctx.translate(ox * 0.75, oy * 0.8);
+    ctx.rotate(ang);
+    ctx.fillStyle = '#2b3448';
+    ctx.strokeStyle = HERO_COLORS.hull;
+    ctx.lineWidth = 0.9;
+    ctx.fillRect(-1, -2.6, 9, 5.2);
+    ctx.strokeRect(-1, -2.6, 9, 5.2);
+    ctx.fillStyle = REAR_TIP[tier];
+    ctx.fillRect(7, -1.8, 3, 3.6);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 export function drawPlayer(ctx, x, y, p, t, alpha) {
   const skin = p.game.settings.ship;
   const blinking = (inv) => inv > 0 && Math.floor(t * 18) % 2;
@@ -555,5 +593,6 @@ export function drawPlayer(ctx, x, y, p, t, alpha) {
   });
   ctx.globalAlpha = blinking(p.invuln) ? 0.35 : 1;
   drawShip(ctx, x, y, p.tilt, p.vx, t, 1, HERO_COLORS, skin);
+  drawRearGuns(ctx, x, y, p);
   ctx.globalAlpha = 1;
 }

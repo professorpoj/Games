@@ -13,6 +13,7 @@
 import { HOVER as C, GROUND_H } from './config.js';
 import { Enemy, ENEMY_TYPES } from './enemies.js';
 import { cached, neon, ngon, square, trace } from './neon.js';
+import { addWreckage, throwChunks } from './debris.js';
 import { TAU, rand, clamp, angleDiff, segDist2, hexToRgba } from './utils.js';
 
 const EDGE = 'rgba(214,222,235,0.75)';
@@ -159,11 +160,11 @@ function blowArmour(e, g) {
   for (const [pts, dir] of PLATES[species].concat(extra)) {
     const [px, py] = centre(pts), v = rand(170, 330), a = dir + e.tilt + rand(-0.3, 0.3);
     const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
-    g.wreckage.push({
+    addWreckage(g, {
       shape: 'rod', len: Math.max(...xs) - Math.min(...xs), thick: Math.max(...ys) - Math.min(...ys),
       pts: pts.map(([x, y]) => [x - px, y - py]), color,
       x: e.x + px * c - py * s, y: e.y + px * s + py * c,
-      vx: e.vx + Math.cos(a) * v, vy: e.vy + Math.sin(a) * v - 130, a: e.tilt, av: rand(-9, 9), t: 0, rest: false,
+      vx: e.vx + Math.cos(a) * v, vy: e.vy + Math.sin(a) * v - 130, a: e.tilt, av: rand(-9, 9), t: 0, rest: false, mass: 0.6,
     });
   }
   e.r = CORE;
@@ -435,13 +436,33 @@ function glow(ctx, color, x, r) {
 }
 
 /** Armour plates lying around (see debris.js for how they move). */
+/** A torn slab of hull, or a boulder: thick edge, lit face and either a glowing tear or a crack. */
+function paintChunk(ctx, pts, color, rock) {
+  const face = pts.map(([x, y]) => [x * 0.68 - 1.2, y * 0.62 - 1.8]);
+  ctx.lineJoin = 'round';
+  trace(ctx, pts);
+  ctx.fillStyle = rock ? '#4b3f4d' : DARK;
+  ctx.fill();
+  ctx.strokeStyle = rock ? '#a8929c' : EDGE;
+  ctx.lineWidth = 1.3;
+  ctx.stroke();
+  trace(ctx, face);
+  ctx.fillStyle = rock ? '#7d6a78' : STEEL_LIT;
+  ctx.fill();
+  trace(ctx, rock ? [face[0], [0, 0], face[3]] : [face[1], face[2], face[3]], false);
+  ctx.strokeStyle = rock ? '#43384a' : color;
+  ctx.lineWidth = rock ? 1.2 : 2.2;
+  ctx.stroke();
+}
+
 export function drawWreckage(ctx, list) {
   for (const d of list) {
     ctx.save();
-    ctx.globalAlpha = clamp(7 - d.t, 0, 1);
+    ctx.globalAlpha = clamp((d.life || 7) - d.t, 0, 1);
     ctx.translate(d.x, d.y);
     ctx.rotate(d.a);
-    paintPlate(ctx, d.pts, d.color, false);
+    if (d.look) paintChunk(ctx, d.pts, d.color, d.look === 'rock');
+    else paintPlate(ctx, d.pts, d.color, false);
     ctx.restore();
   }
 }
@@ -472,7 +493,10 @@ for (const [species, s] of Object.entries(SPECIES)) {
     ENEMY_TYPES[`${species}${tier}`] = {
       ...rules, ...stats(tier), hover: true, species, tier, color, r: R, hp: Math.round(C[species].hp * C.hpMul[tier]), score: C.score * (tier + 1),
       speed: C[species].move, fire: [1.5, 2.5], drop: C.drop[tier], update, draw,
-      onDeath: (e, g) => e.armoured && blowArmour(e, g),
+      onDeath: (e, g) => {
+        if (e.armoured) blowArmour(e, g);
+        throwChunks(g, e.x, e.y, 2, { color: e.def.color, size: 13, vx: e.vx, vy: e.vy });
+      },
     };
   });
 }

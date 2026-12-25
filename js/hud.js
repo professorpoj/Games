@@ -30,11 +30,11 @@ export function drawHud(ctx, g) {
   ctx.font = `700 22px ${MONO}`;
   shadowText(ctx, String(g.score).padStart(7, '0'), L, T);
 
-  // Lives, pulse rounds (P), bombs (B), weapon power.
+  // Lives, pulse rounds (P), bombs (B), nukes (N), air support (A), weapon power.
   ctx.fillStyle = '#c9f2ff';
   for (let i = 0; i < g.lives; i++) miniShip(ctx, L + 8 + i * 22, T + 40, 1);
   let bx = L + Math.max(g.lives, 1) * 22 + 14;
-  for (const [n, letter, color] of [[g.pulses, 'P', '#ff5fd2'], [g.bombs, 'B', '#ffb347'], [g.nukes, 'N', '#d4ff2a']]) {
+  for (const [n, letter, color] of [[g.pulses, 'P', '#ff5fd2'], [g.bombs, 'B', '#ffb347'], [g.nukes, 'N', '#d4ff2a'], [g.airs, 'A', '#ff9a2e']]) {
     for (let i = 0; i < n; i++, bx += 18) {
       ctx.fillStyle = color;
       ctx.beginPath();
@@ -73,6 +73,10 @@ export function drawHud(ctx, g) {
     ctx.font = `800 11px ${SANS}`;
     shadowText(ctx, `H${g.player.homing}`, L + PLAYER.maxPower * 11 + 62, T + 51, '#ff7b3a');
   }
+  if (g.player.rear > 0) {
+    ctx.font = `800 11px ${SANS}`;
+    shadowText(ctx, `R${g.player.rear}`, L + PLAYER.maxPower * 11 + 84, T + 51, '#e4ecff');
+  }
 
   // Shield meter.
   const p = g.player;
@@ -83,6 +87,11 @@ export function drawHud(ctx, g) {
   ctx.fillRect(L, T + 64, 42 * p.shield, 5);
   ctx.font = `800 10px ${SANS}`;
   shadowText(ctx, `S${p.shieldLevel} ${p.shieldDuration}s`, L + 48, T + 63, p.shieldColor);
+
+  if (g.ally && !g.ally.leaving) {
+    ctx.font = `800 11px ${SANS}`;
+    shadowText(ctx, `AIR SUPPORT ${Math.ceil(g.ally.left)}s`, L, T + 76, '#ff9a2e');
+  }
 
   // Chain multiplier.
   if (g.chain > 1) {
@@ -174,7 +183,7 @@ function drawShieldButton(ctx, b, p) {
   const ready = p.shield >= SHIELD.minToActivate;
   const base = ctx.globalAlpha;
   ctx.globalAlpha = base * (ready || p.shieldOn ? 1 : 0.45);
-  // The button takes the shield's tier colour (cyan, purple, gold).
+  // The button takes the shield's tier colour (cyan, purple, gold, ruby).
   drawButton(ctx, { ...b, color: p.shieldColor }, p.shieldOn ? 'ON' : `${Math.floor(p.shield * 100)}%`, b.down || p.shieldOn);
   // Meter ring around the button.
   ctx.strokeStyle = p.shieldOn ? '#ffffff' : p.shieldColor;
@@ -295,5 +304,9 @@ export function drawControls(ctx, g) {
   drawButton(ctx, b.bomb, `x${g.bombs}`);
   ctx.globalAlpha = base;
   if (g.nukes > 0) drawNukeButton(ctx, b.nuke, g);
+  if (g.airs > 0) {
+    ctx.globalAlpha = base * (g.ally ? 0.4 : 1);
+    drawButton(ctx, b.air, `x${g.airs}`);
+  }
   ctx.globalAlpha = 1;
 }

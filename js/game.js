@@ -1,6 +1,6 @@
 import {
   VIEW_H, MIN_ASPECT, MAX_ASPECT, MAX_DPR, SCROLL_SPEED, PLAYER,
-  ENEMY_BULLET_CAP, BULLET_DENSITY, EXTRA_LIFE_EVERY, ROBOT, NUKE, PULSE, BOMB, CHAIN_WINDOW, WINGMAN, SHIELD, OVERDRIVE, U_DROP_RATE, HOMING,
+  ENEMY_BULLET_CAP, BULLET_DENSITY, EXTRA_LIFE_EVERY, ROBOT, NUKE, PULSE, BOMB, CHAIN_WINDOW, WINGMAN, SHIELD, OVERDRIVE, U_DROP_RATE, HOMING, REAR, AIR, WHALE,
 } from './config.js';
 import { Pool, compact, clamp, rand, damp, segDist2, TAU } from './utils.js';
 import { Input } from './input.js';
@@ -12,18 +12,22 @@ import { Director } from './director.js';
 import { Mothership } from './mothership.js';
 import { Pizzaborg } from './pizzaborg.js';
 import { Supreme } from './supreme.js';
+import { Whale } from './whale.js';
 import { makeVehicle } from './vehicles.js';
 import { Robot } from './robot.js';
 import { HEAVY, updateHeavy, drawHeavy, drawHeavyWarnings, fizzle, blast } from './projectiles.js';
 import { updateEnemy, drawEnemy, drawTelegraph, ENHANCED_SCORE, armorHit, reflectBolt, maceHead, onEnemyDeath, MACE_R } from './enemies.js';
 import { ORDNANCE, ORDNANCE_R, updateOrdnance, applyWells, wellPull, drawOrdnance, splitFission } from './ordnance.js';
 import { spawnHoverTank, drawWreckage, drawBlaster } from './hovertanks.js';
-import { updateDebris } from './debris.js';
+import { updateDebris, crashDebris, throwChunks } from './debris.js';
+import { Asteroids } from './asteroids.js';
+import { Orbs } from './orbs.js';
+import { AirSupport } from './airsupport.js';
 import { Sfx } from './audio.js';
 import { drawHud, drawControls } from './hud.js';
 
 const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, rocket: 5, mortar: 6, shell: 5, wave: 6, blaster: 6, ...ORDNANCE_R };
-const POWERUP_COLOR = { U: '#ffd23f', B: '#ffb347', P: '#ff5fd2', S: '#7df9ff', W: '#5dff7a', H: '#ff7b3a', N: '#d4ff2a' };
+const POWERUP_COLOR = { U: '#ffd23f', B: '#ffb347', P: '#ff5fd2', S: '#7df9ff', W: '#5dff7a', H: '#ff7b3a', N: '#d4ff2a', R: '#e4ecff', A: AIR.color };
 const PLAYER_SHOT_R = { shot: 5, orange: 5, red: 5, wing: 4, wblue: 4, worange: 4, wred: 4, wbomb: 7, pmissile: 5, pbomb: 6, pnuke: 8 };
 const WING_BOLT_COLOR = { wing: '#5dff7a', wblue: '#4cc9f0', worange: '#ff9a2e', wred: '#ff3b3b' };
 const NEON = '#ff3ec8';
@@ -89,7 +93,10 @@ export class Game {
     this.swarms = [];
     this.enemies = [];
     this.vehicles = [];
-    this.wreckage = []; // armour blown off hover tanks
+    this.wreckage = []; // hull chunks, armour plates and boulders
+    this.rocks = new Asteroids(this);
+    this.orbs = new Orbs(this);
+    this.ally = null; // the air support fighter, while it's here
     this.pBullets = new Pool(() => ({}));
     this.eBullets = new Pool(() => ({}));
     this.powerups = new Pool(() => ({}));
@@ -178,6 +185,10 @@ export class Game {
     this.enemies.length = 0;
     this.vehicles.length = 0;
     this.wreckage.length = 0;
+    this.rocks.reset();
+    this.orbs.reset();
+    this.ally = null;
+    this.airs = 0;
     this.pBullets.clear();
     this.eBullets.clear();
     this.powerups.clear();
@@ -203,6 +214,7 @@ export class Game {
     this.player.laser = 0;
     this.player.clearWings();
     this.player.homing = 0;
+    this.player.rear = 0;
     this.player.missileCd = 0;
     this.player.bombCd = 0;
     this.player.shield = 1;
@@ -217,6 +229,13 @@ export class Game {
 
   start() {
     this.newGame(false);
+    // For testing: ?give=U9R4 starts the game with nine Us and four Rs already collected.
+    this.sfx.enabled = false;
+    for (const [, kind, n] of this.director.gifts) {
+      for (let i = 0; i < (+n || 1); i++) this.collect({ kind, x: this.player.x, y: this.player.y });
+    }
+    this.sfx.enabled = this.settings.sound;
+    this.particles.clear();
     this.setState('playing');
   }
 
@@ -270,21 +289,36 @@ export class Game {
       this.spawnPowerup('W', x + 20, y - 40);
       this.spawnPowerup('B', x - 30, y);
       this.spawnPowerup('P', x + 30, y);
+      this.spawnPowerup('R', x + 50, y - 20);
       if (Math.random() < 0.5) this.spawnPowerup('S', x, y - 60);
       if (Math.random() < NUKE.dropChance) this.spawnPowerup('N', x, y - 90);
+      if (Math.random() < 0.5) this.spawnPowerup('A', x - 50, y - 50);
     } else if (v.kind === 'tank') {
       this.maybeDropU(x, y - 20);
       if (Math.random() < 0.4) this.spawnPowerup('W', x + 20, y - 40);
+      if (Math.random() < 0.3) this.spawnPowerup('R', x - 20, y - 40);
     } else if (v.kind === 'train') {
       this.spawnPowerup('W', x, y - 30);
       this.maybeDropU(x - 30, y - 20);
+      if (Math.random() < 0.25) this.spawnPowerup('A', x + 30, y - 50);
     } else this.maybeDropU(x, y - 20, 0.35);
   }
 
-  /** Boss slots alternate: the mothership takes odd ones, Pizzaborg even ones, each with its own Mk. */
+  /**
+   * Boss slots alternate: the mothership takes odd ones, Pizzaborg even ones, each with its own
+   * Mk. Every sixth slot (after wave 30, 60...) belongs to the Space Whale instead.
+   */
   startBoss(slot) {
-    if (slot % 2) this.startMothership((slot + 1) / 2);
-    else this.startPizzaborg(slot / 2);
+    const whales = Math.floor(slot / WHALE.every);
+    if (slot % WHALE.every === 0) this.startWhale(whales);
+    else if (slot % 2) this.startMothership((slot + 1) / 2);
+    else this.startPizzaborg(slot / 2 - whales);
+  }
+
+  startWhale(visit) {
+    this.mothership = new Whale(this, visit);
+    this.showBanner('WARNING', visit === 1 ? 'SPACE WHALE SURFACING' : `SPACE WHALE RETURNS · MK ${visit}`);
+    this.sfx.play('alarm');
   }
 
   /** `this.mothership` holds whichever big boss is on (they share one interface). */
@@ -308,6 +342,8 @@ export class Game {
     this.spawnPowerup('P', x + 30, y + 60);
     this.spawnPowerup('S', x - 40, y - 20);
     this.spawnPowerup('W', x - 30, y);
+    this.spawnPowerup('R', x + 20, y - 80);
+    if (Math.random() < 0.5) this.spawnPowerup('A', x + 50, y - 40);
     if (Math.random() < NUKE.dropChance) this.spawnPowerup('N', x - 50, y + 80);
     // Homing missiles: always exactly one H per boss beaten.
     this.spawnPowerup('H', x - 10, y - 60);
@@ -405,6 +441,7 @@ export class Game {
     this.particles.explosion(e.x, e.y, e.def.color, big ? 3 : e.r / 12);
     this.sfx.play(big ? 'bigExplode' : 'explode');
     this.shake = Math.max(this.shake, big ? 12 : 2.5);
+    if (big) throwChunks(this, e.x, e.y, 4, { color: e.def.color, size: 15, vx: e.vx, vy: e.vy });
     if (this.player.alive) this.addScore(e.def.score * (e.enhanced ? ENHANCED_SCORE : 1), e.x, e.y);
     if (big) {
       this.maybeDropU(e.x, e.y);
@@ -423,6 +460,8 @@ export class Game {
     if (Math.random() < HOMING.dropChance) this.spawnPowerup('H', e.x, e.y + 20);
     // Rare wingman pickup (flagships drop one half the time).
     if (Math.random() < (big ? 0.5 : e.def.drop * WINGMAN.dropMul)) this.spawnPowerup('W', e.x, e.y - 20);
+    if (Math.random() < (big ? 0.3 : e.def.drop * REAR.dropMul)) this.spawnPowerup('R', e.x + 20, e.y - 10);
+    if (Math.random() < (big ? 0.2 : e.def.drop * AIR.dropMul)) this.spawnPowerup('A', e.x - 20, e.y - 10);
     const wiped = e.swarm.remove(e, true);
     if (wiped && this.player.alive && e.swarm.total >= 4) {
       const bonus = e.swarm.total * 100;
@@ -452,6 +491,7 @@ export class Game {
     // being shot down (survivors rejoin when the ship respawns).
     for (const w of p.wings) if (w.level) this.wingmanHit(w);
     p.losePowerLevels(PLAYER.deathPowerLoss);
+    p.rear = Math.max(0, p.rear - REAR.deathLoss);
     this.chain = 0;
     if (this.lives <= 0) this.gameOverTimer = 2;
   }
@@ -465,6 +505,17 @@ export class Game {
     this.shake = 12;
     this.flash = 0.25;
     this.sfx.play('pulse');
+  }
+
+  /** Call in the allied fighter, one at a time. */
+  callAirSupport() {
+    const p = this.player;
+    if (!p.alive || p.entry > 0 || this.airs <= 0 || this.ally) return;
+    this.airs--;
+    this.ally = new AirSupport(this);
+    this.showBanner('AIR SUPPORT INBOUND');
+    this.sfx.play('radio');
+    this.sfx.play('flyby');
   }
 
   /** Let go of the NUKE: it falls like a dumb bomb and detonates on the ground. */
@@ -528,6 +579,7 @@ export class Game {
     }
     this.eBullets.clear();
     this.pBullets.clear();
+    this.rocks.clear();
     this.pulse = null;
     // The price: the wingmen, and the EMP fries the ship's lasers.
     let news = p.wings.some((w) => w.level) ? 'NUKE EMP: WINGMEN LOST' : 'SHIP UPGRADES INTACT';
@@ -540,6 +592,7 @@ export class Game {
         P.add('spark', p.x + 12, p.y, Math.cos(a) * v, Math.sin(a) * v, rand(0.3, 0.7), 2, i % 2 ? NEON : '#bfefff');
       }
     }
+    this.ally?.leave('AIR SUPPORT CLEARING THE BLAST');
     d.annihilate();
     this.showBanner(boss ? `${boss} DESTROYED` : `WAVE ${d.wave} ANNIHILATED`, news);
   }
@@ -592,10 +645,11 @@ export class Game {
     if (ms && ms.state === 'fight') {
       const ex = (x - ms.x) / ms.rx, ey = (y - ms.y) / ms.ry, q = Math.hypot(ex, ey);
       const dist = Math.hypot(x - ms.x, y - ms.y);
-      const k = scale(q <= 1 ? 0 : dist * (1 - 1 / q));
+      const k = scale(ms.distTo ? ms.distTo(x, y) : q <= 1 ? 0 : dist * (1 - 1 / q));
       if (k > 0) ms.damage(PULSE.bossDamage * M * k, x, y);
       ms.blastParts(x, y, R, PULSE.bossDamage * M);
     }
+    this.rocks.blast(x, y, R, PULSE.damage * M, BOMB.knockback);
     // Fireball plus a ring showing the full damage radius, and dirt thrown up.
     blast(this, x, y, 72, '#ffb347', false);
     this.particles.ring(x, y, '#ffe2a8', 10, R, 0.45, 3);
@@ -638,6 +692,7 @@ export class Game {
       }
       if (input.consumePulse()) this.usePulse();
       if (input.consumeBomb()) this.dropBomb();
+      if (input.consumeAir()) this.callAirSupport();
       // NUKE needs a deliberate hold, so it can't go off by accident.
       if (input.nukeHeld && this.nukes > 0 && this.player.alive && this.player.entry <= 0) {
         this.nukeHold += dt;
@@ -650,6 +705,7 @@ export class Game {
     } else {
       input.consumePulse();
       input.consumeBomb();
+      input.consumeAir();
       input.consumeShield();
     }
 
@@ -665,6 +721,13 @@ export class Game {
     }
     this.updateEnemies(dt);
     this.wreckage = updateDebris(this, this.wreckage, dt);
+    crashDebris(this, this.wreckage);
+    this.rocks.update(dt);
+    this.orbs.update(dt);
+    if (this.ally) {
+      this.ally.update(dt);
+      if (this.ally.done) this.ally = null;
+    }
     this.updateBullets(dt);
     applyWells(this, dt);
     this.updatePowerups(dt);
@@ -693,6 +756,10 @@ export class Game {
     if (p.alive) {
       // Gravity wells drag the ship along like a current.
       [p.pullX, p.pullY] = wellPull(this, p.x, p.y);
+      // So does the current when the Space Whale breathes in.
+      const [cx, cy] = this.mothership?.current?.(p.x, p.y) || [0, 0];
+      p.pullX += cx;
+      p.pullY += cy;
       // A shock wave caught on the shield shoves it too.
       p.pullX += p.knockX;
       p.pullY += p.knockY;
@@ -826,6 +893,13 @@ export class Game {
           }
         }
       }
+      for (const k of this.rocks.list) {
+        const rr = k.r + hw;
+        if (k.wait > 0 || segDist2(k.x, k.y, x0, y0, x1, y1) > rr * rr) continue;
+        const [cx, cy] = contact(k.x, k.y);
+        this.rocks.damage(k, burn, cx, cy, dx * 400, dy * 400, true);
+        this.torch(cx, cy);
+      }
       const ms = this.mothership;
       if (ms && ms.state === 'fight') {
         for (const part of ms.parts) {
@@ -950,7 +1024,7 @@ export class Game {
       if (b.kind === 'pmissile') this.steerMissile(b, dt);
       b.x += b.vx * dt;
       b.y += b.vy * dt;
-      if (b.x > W + 30 || b.y < -30 || b.y > H + 30) b.dead = true;
+      if (b.x > W + 30 || b.x < -30 || b.y < -30 || b.y > H + 30) b.dead = true;
     }
     for (const b of this.eBullets.list) {
       if (HEAVY.has(b.kind)) {
@@ -1070,6 +1144,22 @@ export class Game {
         this.score += 2000;
         this.particles.text(p.x, p.y - 26, '+2000', '#5dff7a', 14);
       }
+    } else if (u.kind === 'R') {
+      if (p.rear < REAR.maxLevel) {
+        const msg = ['REAR GUN!', 'REAR GUNS x3', 'REAR GUNS x5', 'REAR GUNS ORANGE', 'REAR GUNS RED', 'REAR LASER!', 'REAR LASERS x3'][p.rear++];
+        this.particles.text(p.x, p.y - 26, msg, POWERUP_COLOR.R, 15);
+      } else {
+        this.score += REAR.bonus;
+        this.particles.text(p.x, p.y - 26, `+${REAR.bonus}`, POWERUP_COLOR.R, 14);
+      }
+    } else if (u.kind === 'A') {
+      if (this.airs < AIR.max) {
+        this.airs++;
+        this.particles.text(p.x, p.y - 26, 'AIR SUPPORT READY! PRESS AIR', POWERUP_COLOR.A, 15);
+      } else {
+        this.score += AIR.bonus;
+        this.particles.text(p.x, p.y - 26, `+${AIR.bonus}`, POWERUP_COLOR.A, 14);
+      }
     } else if (u.kind === 'N') {
       if (this.nukes < NUKE.max) {
         this.nukes++;
@@ -1084,7 +1174,7 @@ export class Game {
         p.shieldLevel++;
         const tier = p.shieldTier, newTier = (p.shieldLevel - 1) % SHIELD.durations.length === 0;
         const msg = !newTier ? `SHIELD ${p.shieldDuration}s`
-          : tier === 1 ? 'PURPLE SHIELD: BLOCKS BOMBS' : 'GOLD SHIELD: BLOCKS THE MOTHERSHIP BEAM';
+          : ['', 'PURPLE SHIELD: BLOCKS BOMBS', 'GOLD SHIELD: BLOCKS THE MOTHERSHIP BEAM', 'RUBY SHIELD: SPINNING ORBS'][tier];
         this.particles.text(p.x, p.y - 26, msg, p.shieldColor, 14);
       } else {
         this.score += SHIELD.bonus;
@@ -1123,6 +1213,7 @@ export class Game {
         }
       }
     }
+    this.rocks.pulse(bm);
     const ms = this.mothership;
     if (ms && !bm.hitBoss && Math.hypot(ms.x - bm.x, ms.y - bm.y) - ms.rx * 0.73 < bm.r) {
       bm.hitBoss = true;
@@ -1144,6 +1235,7 @@ export class Game {
       const dx = e.x - x, dy = e.y - y, rr = R + e.r;
       if (dx * dx + dy * dy < rr * rr) this.damageEnemy(e, WINGMAN.bombDamage, e.x, e.y);
     }
+    this.rocks.blast(x, y, R, WINGMAN.bombDamage);
     if (this.mothership?.hits(x, y, R)) this.mothership.damage(WINGMAN.bombDamage, x, y);
     this.mothership?.blastParts(x, y, R, WINGMAN.bombDamage, true);
     for (const v of this.vehicles) {
@@ -1303,6 +1395,15 @@ export class Game {
         }
         continue;
       }
+      const rock = this.rocks.at(b.x, b.y, b.r);
+      if (rock) {
+        b.dead = true;
+        if (!this.detonate(b)) {
+          this.rocks.damage(rock, b.dmg, b.x, b.y, b.vx, b.vy);
+          this.missileBurst(b);
+        }
+        continue;
+      }
       for (const v of this.vehicles) {
         const part = v.hitTest(b.x, b.y, b.r);
         if (!part) continue;
@@ -1450,6 +1551,8 @@ export class Game {
       }
     }
 
+    this.rocks.draw(ctx, L, t, this.sprites);
+
     ctx.globalCompositeOperation = 'lighter';
     const bolt = this.sprites.glow('#4cc9f0', 5);
     const redBolt = this.sprites.glow('#ff3b3b', 5);
@@ -1547,13 +1650,17 @@ export class Game {
     if (p.alive && p.laser > 0) this.drawLasers(ctx, alpha, t);
     ctx.globalCompositeOperation = 'source-over';
 
+    const ally = this.ally;
+    if (ally) ally.draw(ctx, L(ally.px, ally.x), L(ally.py, ally.y), t);
     if (p.alive) drawPlayer(ctx, L(p.px, p.x), L(p.py, p.y), p, t, alpha);
 
     if (p.alive && p.shieldOn) this.drawShield(ctx, L, t);
+    this.orbs.draw(ctx, L, this.sprites);
     this.drawEnemyBullets(ctx, L);
     this.particles.render(ctx, this.sprites);
     if (ms) ms.drawLaser(ctx, t);
     for (const b of this.eBullets.list) if (HEAVY.has(b.kind)) drawHeavyWarnings(ctx, b, t);
+    this.rocks.drawWarnings(ctx, t);
     for (const v of this.vehicles) {
       v.drawOverlay?.(ctx, t);
       v.drawIncoming(ctx, t);
@@ -1680,11 +1787,24 @@ export class Game {
     ctx.save();
     ctx.translate(x, y);
     ctx.drawImage(this.sprites.glow(col, 10), -20, -20, 40, 40);
-    ctx.rotate(t * 2);
     ctx.strokeStyle = col;
     ctx.lineWidth = 2.5;
-    ctx.strokeRect(-9, -9, 18, 18);
-    ctx.rotate(-t * 2);
+    if (u.kind === 'A') {
+      // Air support stands out from the other orange pickups: wings either side.
+      ctx.beginPath();
+      ctx.arc(0, 0, 11, 0, TAU);
+      for (const s of [-1, 1]) {
+        ctx.moveTo(12 * s, -4);
+        ctx.lineTo(23 * s, -8);
+        ctx.lineTo(17 * s, 4);
+        ctx.lineTo(11 * s, 5);
+      }
+      ctx.stroke();
+    } else {
+      ctx.rotate(t * 2);
+      ctx.strokeRect(-9, -9, 18, 18);
+      ctx.rotate(-t * 2);
+    }
     ctx.fillStyle = '#1a0a20';
     ctx.font = '900 13px system-ui, sans-serif';
     ctx.textAlign = 'center';

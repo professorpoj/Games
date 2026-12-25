@@ -3,7 +3,7 @@
 import { Swarm, swarmSize } from './swarm.js';
 import { shapesFor } from './formations.js';
 import { ENEMY_TYPES } from './enemies.js';
-import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME, HOVER } from './config.js';
+import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME, HOVER, WHALE } from './config.js';
 import { rand, randInt, choose, clamp, weightedPick, shuffle } from './utils.js';
 
 const fill = (type, budget, min, max) =>
@@ -56,14 +56,21 @@ export class Director {
     this.phase = 'break';
     this.timer = demo ? 0.3 : 1.6;
     this.game.bg?.setStage(0, false);
-    // For testing: ?wave=N in the URL starts a real game at wave N, and ?bonus brings
-    // the bonus boss after every boss.
+    // For testing: ?wave=N in the URL starts a real game at wave N, &boss skips to the boss
+    // that follows it, ?bonus brings the bonus boss after every boss, and ?give= hands out
+    // pickups (see Game.start).
     const params = new URLSearchParams(location.search), start = parseInt(params.get('wave'), 10);
     this.alwaysBonus = params.has('bonus');
-    this.practice = start > 1 || this.alwaysBonus; // test links don't count for the leaderboard
+    this.gifts = [...(params.get('give') || '').toUpperCase().matchAll(/([UPBSWHNRA])(\d{0,2})/g)];
+    this.practice = start > 1 || this.alwaysBonus || this.gifts.length > 0; // test links don't count for the leaderboard
     if (!demo && start > 1) {
       this.wave = start - 1;
       this.visits = Math.floor((start - 1) / 5);
+      if (params.has('boss')) {
+        this.wave = start;
+        this.game.bg.setStage(Math.floor((start - 1) / 5), false);
+        this.phase = 'bossWarn';
+      }
     }
     this.applyDifficulty();
   }
@@ -143,7 +150,8 @@ export class Director {
   /** Name of the boss that's due (see Game.startBoss). */
   get nextBoss() {
     if (this.bonusBoss) return 'PIZZABORG SUPREME';
-    return (this.visits + 1) % 2 ? 'MOTHERSHIP' : 'PIZZABORG';
+    const slot = this.visits + 1;
+    return slot % WHALE.every === 0 ? 'SPACE WHALE' : slot % 2 ? 'MOTHERSHIP' : 'PIZZABORG';
   }
 
   /** A NUKE wiped out the wave (or the boss): move on, with no clear bonus. */

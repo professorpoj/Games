@@ -11,7 +11,7 @@ import { SCROLL_SPEED, ROBOT as R } from './config.js';
 import { TAU, rand, clamp, lerp, angleDiff, segDist2, hexToRgba } from './utils.js';
 import { Chassis, Vehicle, bodyPoly, wheel } from './vehicles.js';
 import { blast } from './projectiles.js';
-import { updateDebris } from './debris.js';
+import { updateDebris, crashDebris } from './debris.js';
 
 const L1 = 30;                 // bicep length
 const L2 = 28;                 // forearm length
@@ -227,7 +227,7 @@ export class Robot extends Vehicle {
     this.debris.push({
       shape: 'rod', name: piece.name, arm: arm.i, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2,
       vx: this.u - SCROLL_SPEED + Math.cos(ang) * 90 + rand(-50, 50), vy: -rand(140, 260),
-      a: ang, av: rand(-10, 10), len: Math.hypot(b.x - a.x, b.y - a.y), thick: RADIUS[piece.name] * 2, t: 0, rest: false,
+      a: ang, av: rand(-10, 10), len: Math.hypot(b.x - a.x, b.y - a.y), thick: RADIUS[piece.name] * 2, t: 0, rest: false, mass: 1.2,
     });
     g.particles.explosion(a.x, a.y, this.color, 1.1);
     for (let i = 0; i < 14; i++) g.particles.add('spark', a.x, a.y, rand(-260, 260), rand(-300, 60), rand(0.25, 0.6), 2, i % 2 ? '#ffd27a' : this.color);
@@ -284,15 +284,15 @@ export class Robot extends Vehicle {
       const a = -Math.PI / 2 + rand(-1.2, 1.2), s = rand(220, 480);
       return { x, y, vx: v0 + Math.cos(a) * s, vy: Math.sin(a) * s, a: rand(TAU), av: rand(-12, 12), t: 0, rest: false, ...extra };
     };
-    this.debris.push(fling(pose.torso.x, pose.torso.y, { shape: 'rod', name: 'torso', len: 56, thick: 36 }));
-    this.debris.push(fling(pose.head.x, pose.head.y, { shape: 'ball', name: 'head', r: 12 }));
+    this.debris.push(fling(pose.torso.x, pose.torso.y, { shape: 'rod', name: 'torso', len: 56, thick: 36, mass: 5 }));
+    this.debris.push(fling(pose.head.x, pose.head.y, { shape: 'ball', name: 'head', r: 12, mass: 1 }));
     for (const lx of [-35, 0, 35]) {
       const w = this.ch.point(lx, 12);
-      this.debris.push(fling(w.x, w.y, { shape: 'ball', name: 'wheel', r: 8 }));
+      this.debris.push(fling(w.x, w.y, { shape: 'ball', name: 'wheel', r: 8, mass: 0.8 }));
     }
     for (const lx of [-50, 50]) {
       const pt = this.ch.point(lx, -16);
-      this.debris.push(fling(pt.x, pt.y, { shape: 'rod', name: 'plate', len: 44, thick: 10 }));
+      this.debris.push(fling(pt.x, pt.y, { shape: 'rod', name: 'plate', len: 44, thick: 10, mass: 1.2 }));
     }
     this.phase = 'dying';
     this.dying = true;
@@ -307,6 +307,7 @@ export class Robot extends Vehicle {
     this.updateCommon(dt);
     this.t += dt;
     this.debris = updateDebris(this.game, this.debris, dt);
+    crashDebris(this.game, this.debris, this);
     if (this.phase === 'dying') {
       if ((this.timer -= dt) <= 0) this.dead = true;
       return;

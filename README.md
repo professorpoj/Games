@@ -27,7 +27,7 @@ Phones update themselves. Whenever the title screen shows (and every 5 minutes w
 
 ## Leaderboard
 
-At game over, players type a name (**10 characters at most**) and tap POST. The top 10 shows beside it, and behind **LEADERBOARD** on the title screen. Each name keeps its best score and the wave it reached. The game remembers the last name used on that phone.
+At game over, players type a name (**10 characters at most**) and tap POST. The top 10 shows beside it, and behind **LEADERBOARD** on the title screen. The title screen also shows the best score of all and whose it is. Each name keeps its best score and the wave it reached. The game remembers the last name used on that phone.
 
 - Names are capitals, numbers, spaces and `- _ !`. Two people using the same name share one row, so agree on names.
 - A score posted with no signal is saved on the phone and sent the next time the leaderboard opens.
@@ -51,7 +51,7 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted name
 | **SHIELD** (tap on / tap off) | V / E | Bubble that destroys the enemy rounds touching it. How long it lasts and what it stops depend on its level (see **Shield levels** below). It recharges 5x slower than it drains |
 | **THROTTLE** (tap on / tap off, once collected) | T / Shift | Full afterburner to run past a swarm you can't beat (see **Throttle** below). Runs on a meter like the shield's |
 | **MISSILE** (appears once you have an H; hold to keep firing) | M / Q | Fires a salvo of homing missiles, one per H level, each chasing one of the nearest enemies. Reloads in 1.6 s |
-| **PULSE** | X / C | Shockwave that sweeps the screen and hits every enemy ship once for 14 damage (doesn't touch bullets). Uses one pulse: you start with 2, pink **P** pickups add one (carry up to 5) |
+| **PULSE** | X / C | Shockwave that sweeps the screen and hits every enemy ship once for 14 damage, or more at a higher power tier (doesn't touch bullets). Uses one pulse: you start with 2, pink **P** pickups add one (carry up to 5, then they raise its power) |
 | **BOMB** | B / L | Drops a very heavy **dumb bomb** (see below). Uses one bomb: you start with 3, amber **B** pickups add one (carry up to 5, then they raise its power tier) |
 | **NUKE** (appears while you carry one; **hold** it) | N (hold) | Drops the nuke (see **NUKE** below). It only goes off if you hold the button for 0.6 s (a ring fills up), so it can't be launched by accident |
 | **AIR** (appears while you carry an A) | F / G | Calls in air support (see **Air support** below) |
@@ -59,15 +59,17 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted name
 
 - **Dumb bomb:** it leaves the ship with **the ship's own velocity** at the moment you let go (move right while dropping and it carries forward; climb and it's tossed up first), then **only gravity** acts on it (700 units/s², no air resistance), so it flies a true parabola, nose following its flight path. Mass doesn't change how fast it falls, but it hits hard: it explodes on contact with the ground, a vehicle, an enemy ship or the mothership, and the **damage scales radially from the impact point**: **3x the pulse** at ground zero (42 to ships and vehicles, 60 to the mothership) falling linearly to nothing 160 units out, measured to each target's nearest edge. The blast also shoves enemy ships away and kicks vehicles up on their suspension. It never hurts you. Tuning is `BOMB` (and `PULSE`) in `js/config.js`.
 - **Ammo:** missiles reload on their own, but pulses and bombs don't: each needs its own pickup. P and B drop separately at the same rate (Bulwarks drop each 40% of the time, and every beaten boss drops one of each). The HUD shows your stock next to your lives (pink P pips, then amber B pips), and the buttons dim when empty. After you lose a ship you respawn with at least 2 pulses and 3 bombs.
-- **Bomb and missile power tiers:** once you're carrying the most you can (5 bombs, or missiles x5), the next **B** or **H** pickup raises that weapon's **power tier** and your stock drops to 3, so an upgrade uses up three pickups. Fill up again for tier 3. Losing a ship costs one tier of each. With 5 aboard at tier 3, a B is worth 2,000 points and an H 5,000. The stock on the HUD and the buttons take the tier's colour, and the buttons show **II** or **III**.
+- **Pulse, bomb and missile power tiers:** once you're carrying the most you can (5 pulses, 5 bombs, or missiles x5), the next **P**, **B** or **H** pickup raises that weapon's **power tier** and your stock drops to 3, so an upgrade uses up three pickups. Fill up again for tier 3. Losing a ship costs one tier of each. With 5 aboard at tier 3, a P or a B is worth 2,000 points and an H 5,000. The stock on the HUD and the buttons take the tier's colour, and the buttons show **II** or **III**.
 
-  | Tier | Bomb damage | Bomb blast radius | Damage per missile | Missile splash | Missile speed |
-  |---|---|---|---|---|---|
-  | 1 | 3x pulse | 160 | 5 | none | Mach 0.6 |
-  | 2 (red) | 4.5x pulse | 195 | 10 | 55 | Mach 0.9 |
-  | 3 (violet) | 6.5x pulse | 235 | 18 | 85 | Mach 1.55 |
+  | Tier | Pulse damage (ships / bosses) | Pulse shove | Bomb damage | Bomb blast radius | Damage per missile | Missile splash | Missile speed |
+  |---|---|---|---|---|---|---|---|
+  | 1 | 14 / 20 | none | 42 | 160 | 5 | none | Mach 0.6 |
+  | 2 (red) | 22 / 32 | 170 | 63 | 195 | 10 | 55 | Mach 0.9 |
+  | 3 (violet) | 34 / 48 | 320 | 91 | 235 | 18 | 85 | Mach 1.55 |
 
-  **Tier 3 missiles are supersonic.** They boom as they break the sound barrier, then trail a shock cone (drawn at the real Mach angle) whose shock wave shoves light enemy ships aside without hurting them (see **Shock waves and air pressure**). Missiles brake in hard turns, so the fast ones don't end up circling. Anything inside the splash takes half damage. A heavier bomb falls exactly as fast as a light one. Tuning is `tiers` in `BOMB` and `HOMING`, plus `TIER_UP`.
+  Stronger pulses throw enemy ships outward as the front goes past them, and vehicles take the same extra damage.
+
+  **Tier 3 missiles are supersonic.** They boom as they break the sound barrier, then trail a shock cone (drawn at the real Mach angle) whose shock wave shoves light enemy ships aside without hurting them (see **Shock waves and air pressure**). Missiles brake in hard turns, so the fast ones don't end up circling. Anything inside the splash takes half damage. A heavier bomb falls exactly as fast as a light one. Tuning is `tiers` in `PULSE`, `BOMB` and `HOMING`, plus `TIER_UP`.
 - **Engine sounds:** trucks, tanks, trains, hover tanks, robot dogs, the Titan and the troopers' jetpacks each have their own engine note. Revs follow their real speed, they get louder as they work harder, and in stereo they come from where they are on the screen. **Servos** whir when a turret or a robot arm is actually turning to a new target, and stop when it does. There's one voice per kind of machine, so a crowd doesn't become a roar. Tuning is `VOICES` in `js/engines.js`.
 - **Every sound means something:** you can tell by ear what's firing at you, what just blew up and what you picked up. It's all in `js/sounds.js`, one short entry per sound.
   - **You:** your guns drop in pitch as they go blue, orange, red, with wingmen and rear guns as quieter layers. Bombs, missile hits, wingman bombs, losing a wingman, the laser EMP and flying in each have their own sound. **All ten pickups** have their own little phrase, and a power tier plays a run of notes, higher for each tier. Every ten kills in a row plays a step up the scale.

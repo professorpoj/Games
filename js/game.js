@@ -222,6 +222,7 @@ export class Game {
     this.lives = PLAYER.startLives;
     this.pulses = PLAYER.startPulses;
     this.bombs = PLAYER.startBombs;
+    this.pulseTier = 0;
     this.bombTier = 0;
     this.nukes = 0;
     this.nukeHold = 0;
@@ -587,6 +588,7 @@ export class Game {
     this.throttle.level = Math.max(0, this.throttle.level - THROTTLE.deathLoss);
     this.throttle.lit = false;
     this.throttle.fuel = 1;
+    this.pulseTier = Math.max(0, this.pulseTier - TIER_UP.deathLoss);
     this.bombTier = Math.max(0, this.bombTier - TIER_UP.deathLoss);
     this.airTier = Math.max(0, this.airTier - AIR.deathLoss);
     p.homingTier = Math.max(0, p.homingTier - TIER_UP.deathLoss);
@@ -601,10 +603,10 @@ export class Game {
     if (!p.alive || this.pulses <= 0 || this.pulse) return;
     this.pulses--;
     // The pulse only hits enemy ships; bullets are the shield's job.
-    this.pulse = { x: p.x, y: p.y, r: 0, t: 0, dur: 0.75, hit: new Set() };
-    this.shake = 12;
-    this.flash = 0.25;
-    this.sfx.play('pulse');
+    this.pulse = { x: p.x, y: p.y, r: 0, t: 0, dur: 0.75, hit: new Set(), ...PULSE.tiers[this.pulseTier] };
+    this.shake = 12 + this.pulseTier * 4;
+    this.flash = 0.25 + this.pulseTier * 0.05;
+    this.sfx.play('pulse', this.pulseTier);
   }
 
   /** Call in the allied fighter, one at a time. */
@@ -1309,22 +1311,23 @@ export class Game {
         this.score += SHIELD.bonus;
         this.particles.text(p.x, p.y - 26, `+${SHIELD.bonus}`, p.shieldColor, 14);
       }
-    } else if (u.kind === 'P') {
-      this.pulses = Math.min(this.pulses + 1, PLAYER.maxAmmo);
-      this.particles.text(p.x, p.y - 26, 'PULSE +1', '#ff5fd2', 14);
-    } else {
-      const T = BOMB.tiers;
-      if (this.bombs < PLAYER.maxAmmo) {
-        this.bombs++;
-        this.particles.text(p.x, p.y - 26, 'BOMB +1', T[this.bombTier].color, 14);
-      } else if (this.bombTier < T.length - 1) {
-        this.bombs = TIER_UP.left;
-        this.tierUp('BOMBS', T[++this.bombTier].color, this.bombTier);
-      } else this.maxedOut(BOMB.bonus, T[this.bombTier].color);
-    }
+    } else if (u.kind === 'P') this.stockUp('pulses', 'pulseTier', PULSE, 'PULSE');
+    else this.stockUp('bombs', 'bombTier', BOMB, 'BOMB');
   }
 
-  /** Bombs or missiles just moved up to `tier` (see TIER_UP). */
+  /** A P or a B: one more aboard, or with no room left, the next power tier. */
+  stockUp(stock, tier, { tiers, bonus }, name) {
+    const p = this.player;
+    if (this[stock] < PLAYER.maxAmmo) {
+      this[stock]++;
+      this.particles.text(p.x, p.y - 26, `${name} +1`, tiers[this[tier]].color, 14);
+    } else if (this[tier] < tiers.length - 1) {
+      this[stock] = TIER_UP.left;
+      this.tierUp(name, tiers[++this[tier]].color, this[tier]);
+    } else this.maxedOut(bonus, tiers[this[tier]].color);
+  }
+
+  /** A weapon just moved up to `tier` (see TIER_UP). */
   tierUp(what, color, tier) {
     const p = this.player;
     this.particles.text(p.x, p.y - 30, `${what} POWER TIER ${tier + 1}`, color, 18);
@@ -1349,7 +1352,10 @@ export class Game {
       const dx = e.x - bm.x, dy = e.y - bm.y;
       if (dx * dx + dy * dy < r2) {
         bm.hit.add(e);
-        this.damageEnemy(e, PULSE.damage, e.x, e.y);
+        const d = Math.hypot(dx, dy) || 1;
+        e.vx += (dx / d) * bm.shove;
+        e.vy += (dy / d) * bm.shove;
+        this.damageEnemy(e, PULSE.damage * bm.mul, e.x, e.y);
       }
     }
     for (const v of this.vehicles) {
@@ -1357,7 +1363,7 @@ export class Game {
         if (!part.alive || bm.hit.has(part)) continue;
         if (Math.hypot(part.ch.x - bm.x, part.ch.y - bm.y) < bm.r) {
           bm.hit.add(part);
-          v.damage(part, PULSE.vehicleDamage, part.ch.x, part.ch.y - part.top / 2);
+          v.damage(part, PULSE.vehicleDamage * bm.mul, part.ch.x, part.ch.y - part.top / 2);
         }
       }
     }
@@ -1365,8 +1371,8 @@ export class Game {
     const ms = this.mothership;
     if (ms && !bm.hitBoss && Math.hypot(ms.x - bm.x, ms.y - bm.y) - ms.rx * 0.73 < bm.r) {
       bm.hitBoss = true;
-      ms.damage(PULSE.bossDamage, ms.x - ms.rx * 0.67, ms.y);
-      ms.blastParts(ms.x, ms.y, 1e4, PULSE.bossDamage, true);
+      ms.damage(PULSE.bossDamage * bm.mul, ms.x - ms.rx * 0.67, ms.y);
+      ms.blastParts(ms.x, ms.y, 1e4, PULSE.bossDamage * bm.mul, true);
     }
     if (bm.t >= bm.dur) this.pulse = null;
   }
@@ -1815,11 +1821,18 @@ export class Game {
 
     if (this.pulse) {
       const bm = this.pulse, k = bm.t / bm.dur;
-      ctx.strokeStyle = `rgba(255,95,210,${1 - k})`;
-      ctx.lineWidth = 18 * (1 - k) + 2;
-      ctx.beginPath();
-      ctx.arc(bm.x, bm.y, bm.r, 0, TAU);
-      ctx.stroke();
+      const ring = (r, width, color, a) => {
+        ctx.globalAlpha = a * (1 - k);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width * (1 - k) + 2;
+        ctx.beginPath();
+        ctx.arc(bm.x, bm.y, r, 0, TAU);
+        ctx.stroke();
+      };
+      ring(bm.r, 18 + bm.rings * 7, bm.color, 1);
+      if (bm.rings) ring(bm.r, 4, '#ffffff', 0.9); // stronger tiers: a white-hot edge, and more waves behind it
+      for (let i = 1; i <= bm.rings; i++) ring(bm.r * (1 - i * 0.17), 12 - i * 3, bm.color, 0.6 - i * 0.12);
+      ctx.globalAlpha = 1;
     }
 
     this.fallout.drawFlakes(ctx);

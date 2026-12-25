@@ -14,9 +14,9 @@ export const shared = !!base;
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE));
-    return { name: s?.name || '', scores: s?.scores || {} };
+    return { name: s?.name || '', scores: s?.scores || {}, best: s?.best || null };
   } catch {
-    return { name: '', scores: {} };
+    return { name: '', scores: {}, best: null };
   }
 }
 const local = load();
@@ -31,6 +31,8 @@ function save() {
 /** What's being typed: arcade capitals, only characters the database accepts, 10 at most. */
 export const tidyName = (s) => s.toUpperCase().replace(/[^A-Z0-9 _!-]/g, '').replace(/^ +/, '').slice(0, NAME_MAX);
 export const lastName = () => local.name;
+/** The top row, { name, score }, as it was when this device last saw the shared board, or null. */
+export const best = () => local.best;
 
 async function request(path, options) {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 8000);
@@ -79,5 +81,10 @@ export async function top() {
   }
   if (!online) rows = local.scores;
   const list = Object.entries(rows).map(([name, r]) => ({ name, score: r.score, wave: r.wave }));
-  return { online, waiting, list: list.sort((a, b) => b.score - a.score).slice(0, ROWS) };
+  list.sort((a, b) => b.score - a.score);
+  if (shared && online && list.length) {
+    local.best = { name: list[0].name, score: list[0].score };
+    save();
+  }
+  return { online, waiting, list: list.slice(0, ROWS) };
 }

@@ -1,4 +1,4 @@
-import { CONTROLS, PLAYER, SHIELD, OVERDRIVE, HOMING, ROBOT, NUKE, PLATOON, BOMB, TIER_UP, THROTTLE, AIR } from './config.js';
+import { CONTROLS, PLAYER, SHIELD, OVERDRIVE, HOMING, ROBOT, NUKE, PLATOON, PULSE, BOMB, TIER_UP, THROTTLE, AIR } from './config.js';
 import { TAU, hexToRgba } from './utils.js';
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -34,7 +34,7 @@ export function drawHud(ctx, g) {
   ctx.fillStyle = '#c9f2ff';
   for (let i = 0; i < g.lives; i++) miniShip(ctx, L + 8 + i * 22, T + 40, 1);
   let bx = L + Math.max(g.lives, 1) * 22 + 14;
-  for (const [n, letter, color] of [[g.pulses, 'P', '#ff5fd2'], [g.bombs, 'B', BOMB.tiers[g.bombTier].color], [g.nukes, 'N', '#d4ff2a'], [g.airs, 'A', AIR.tiers[g.airTier].color]]) {
+  for (const [n, letter, color] of [[g.pulses, 'P', PULSE.tiers[g.pulseTier].color], [g.bombs, 'B', BOMB.tiers[g.bombTier].color], [g.nukes, 'N', '#d4ff2a'], [g.airs, 'A', AIR.tiers[g.airTier].color]]) {
     for (let i = 0; i < n; i++, bx += 18) {
       ctx.fillStyle = color;
       ctx.beginPath();
@@ -313,7 +313,7 @@ export function drawControls(ctx, g) {
   // Pulse and bomb run on ammo: their buttons dim when empty.
   const base = ctx.globalAlpha;
   ctx.globalAlpha = base * (g.pulses > 0 ? 1 : 0.4);
-  drawButton(ctx, b.pulse, `x${g.pulses}`);
+  drawTiered(ctx, b.pulse, g.pulses, g.pulseTier, PULSE.tiers);
   ctx.globalAlpha = base * (g.bombs > 0 ? 1 : 0.4);
   drawTiered(ctx, b.bomb, g.bombs, g.bombTier, BOMB.tiers);
   ctx.globalAlpha = base;

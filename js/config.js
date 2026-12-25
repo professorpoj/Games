@@ -114,7 +114,19 @@ export const NUKE = {
 };
 
 // PULSE button: a shockwave that sweeps the whole screen, hitting every enemy once.
-export const PULSE = { damage: 14, vehicleDamage: 14, bossDamage: 20 };
+export const PULSE = {
+  damage: 14,
+  vehicleDamage: 14,
+  bossDamage: 20,
+  // One entry per power tier (see TIER_UP). mul: times all the damage above. shove: how hard the
+  // front throws ships outward as it passes (units/s). rings: waves drawn behind the front.
+  tiers: [
+    { mul: 1, shove: 0, rings: 0, color: '#ff5fd2' },
+    { mul: 1.6, shove: 170, rings: 1, color: '#ff4a3d' },
+    { mul: 2.4, shove: 320, rings: 2, color: '#b07cff' },
+  ],
+  bonus: 2000,           // points for a P once it's all maxed out
+};
 
 // BOMB button: a very heavy dumb bomb. It leaves the ship with the ship's own
 // velocity, then only gravity acts on it (no air resistance), so it arcs like a
@@ -133,7 +145,7 @@ export const BOMB = {
   bonus: 2000,           // points for a B once it's all maxed out
 };
 
-// Bomb and missile power tiers. With `max` on board, the next pickup moves up a tier and the
+// Pulse, bomb and missile power tiers. With `max` on board, the next pickup moves up a tier and the
 // stock drops to `left` (so an upgrade uses up three pickups). Losing a ship costs one tier.
 export const TIER_UP = { left: 3, deathLoss: 1, names: ['', 'II', 'III'] };
 

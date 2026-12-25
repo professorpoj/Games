@@ -205,7 +205,7 @@ export class Asteroids {
     for (const k of this.list) {
       if (k.dead || k.wait > 0 || k.pulse === bm || Math.hypot(k.x - bm.x, k.y - bm.y) > bm.r) continue;
       k.pulse = bm;
-      this.damage(k, PULSE.damage, k.x, k.y);
+      this.damage(k, PULSE.damage * bm.mul, k.x, k.y);
     }
   }
 

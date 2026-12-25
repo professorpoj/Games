@@ -2,7 +2,7 @@ import { Game } from './game.js';
 import { DT, MAX_STEPS_PER_FRAME } from './config.js';
 import { drawShip, HERO_COLORS } from './player.js';
 import { loadout } from './cannons.js';
-import { tidyName, lastName, record, top, shared } from './leaderboard.js';
+import { tidyName, lastName, record, top, best, shared } from './leaderboard.js';
 import { autoUpdate } from './update.js';
 import { CHANGELOG } from './changelog.js';
 
@@ -22,7 +22,7 @@ function refreshUI() {
     ship: `SHIP: ${{ original: 'ORIGINAL', biplane: 'WW1 BIPLANE', xfighter: 'X-FIGHTER' }[s.ship]}`,
   };
   for (const el of document.querySelectorAll('[data-setting]')) el.textContent = labels[el.dataset.setting];
-  const binds = { hi: game.hiScore, score: run.score, wave: run.wave };
+  const binds = { score: run.score, wave: run.wave };
   for (const el of document.querySelectorAll('[data-bind]')) el.textContent = binds[el.dataset.bind];
   document.body.classList.toggle('touch', isTouch());
   const fsOk = document.fullscreenEnabled || document.webkitFullscreenEnabled;
@@ -38,7 +38,11 @@ function showScreen(state) {
   for (const [k, el] of Object.entries(screens)) el.classList.toggle('hidden', k !== state);
   if (state === 'gameover') askName();
   if (state === 'gameover' || state === 'scores') showBoard();
-  if (state === 'title') checkForUpdate();
+  if (state === 'title') {
+    checkForUpdate();
+    showBest();
+    if (shared) top().then(showBest);
+  }
   refreshUI();
 }
 game.onStateChange = showScreen;
@@ -82,6 +86,13 @@ form.addEventListener('submit', (e) => {
   record(name, run.score, run.wave);
   showBoard();
 });
+
+/** The title screen's best score and whose it is: the shared board's, or this phone's own until it's been seen. */
+function showBest() {
+  const { name, score } = best() || { name: lastName(), score: game.hiScore };
+  $('best-score').textContent = Number(score).toLocaleString('en-US');
+  $('best-name').textContent = score > 0 ? name : '';
+}
 
 /** Draws the top scores into every .board. Names go in as text, never as HTML. */
 let boardCall = 0;

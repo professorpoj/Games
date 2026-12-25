@@ -2,6 +2,8 @@
 // each day. Add to the top as things change. Each entry is [name, what it means for you].
 export const CHANGELOG = [
   ['December 25, 2026', [
+    ['Best score on the main menu', "It's bigger now, and shows who holds it."],
+    ['Pulse power tiers', 'Pick up P with 5 pulses aboard and the PULSE gets stronger, up to tier 3. Stronger ones hit harder and throw enemy ships back.'],
     ['Updates page', "You're reading it."],
     ['Calmer background', 'The weather, volcanoes and mines turn up half as often and move more slowly.'],
     ['New sounds for everything', 'Every enemy attack, enemy death, pickup, boss arrival and menu button now has its own sound, and so do the storms, volcanoes and mines in the background.'],

@@ -190,8 +190,13 @@ export class Sfx {
         this.tone('sawtooth', 500, 40, 0.9, 0.12);
         break;
       case 'pulse':
-        this.noise(1.2, 0.45, 3000, 50);
-        this.tone('sine', 70, 28, 1.1, 0.35);
+        // arg = power tier: each one adds another wave behind the first.
+        this.noise(1.2 + arg * 0.2, 0.45, 3000 + arg * 1500, 50);
+        this.tone('sine', 70, 28, 1.1 + arg * 0.25, 0.35);
+        for (let i = 0; i < arg; i++) {
+          this.tone('sawtooth', 520 + i * 260, 70, 0.6, 0.06, i * 0.09);
+          this.noise(0.5, 0.16, 5200, 300, 0.12 + i * 0.13);
+        }
         break;
       case 'nukeDrop':
         this.tone('square', 120, 70, 0.1, 0.07);

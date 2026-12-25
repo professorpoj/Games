@@ -4,7 +4,7 @@ export const CHANGELOG = [
   ['December 25, 2026', [
     ['Hover tank sound', 'Hover tanks now roar on plasma boosters.'],
     ['Quieter laser', 'Your laser beam is less than half as loud.'],
-    ['Crystal Golem', 'It turns up half as often.'],
+    ['Crystal Golem', 'The yellow golem is back, and it turns up half as often.'],
     ['Best score on the main menu', "It's bigger and brighter, and shows who holds it."],
     ['Pulse power tiers', 'Pick up P with 5 pulses aboard and the PULSE gets stronger, up to tier 3. Stronger ones hit harder and throw enemy ships back.'],
     ['Updates page', "You're reading it."],

@@ -17,7 +17,7 @@ const THIGH = 26, SHIN = 26, UPPER = 23, FORE = 24, ARM = UPPER + FORE;
 const SHOULDERS = [[13, -52], [-6, -50]]; // far, near (from the hips, facing +x, y down)
 const HEAD = [11, -69];
 const LIGHT = [-0.5, -0.87];
-const AQUA = '#3fe6ff', PINK = '#ff7ad9';
+const AQUA = '#3fe6ff', PINK = '#ff7ad9', GOLD = '#ffbe3d';
 
 /** Sixteen shades of one crystal, from its shadows to where it catches the light. */
 const shades = (hue, turn, sat, dark, light) => Array.from({ length: 16 }, (_, i) => {
@@ -25,6 +25,14 @@ const shades = (hue, turn, sat, dark, light) => Array.from({ length: 16 }, (_, i
   return `hsl(${hue + turn * (1 - s)} ${sat[0] + (sat[1] - sat[0]) * s}% ${dark + (light - dark) * s ** 1.15}%)`;
 });
 const NAVY_R = shades(218, 18, [70, 74], 5, 57), AQUA_R = shades(186, 26, [80, 95], 20, 90), PINK_R = shades(322, -22, [70, 95], 24, 91);
+const GOLD_R = shades(40, -20, [62, 88], 11, 87);
+
+/** What it's cut from. `first` and `second` colour its growths and its shards: [glow, crystal].
+ *  `cracks` and `eyes`: [light, glow]. GOLEM.looks says which of these turn up. */
+const LOOKS = {
+  yellow: { body: GOLD_R, first: [GOLD, GOLD_R], second: [GOLD, GOLD_R], cracks: [GOLD_R[14], GOLD_R[11]], eyes: ['#ffffff', GOLD_R[12]], knee: 1.1 },
+  blue: { body: NAVY_R, first: [AQUA, AQUA_R], second: [PINK, PINK_R], cracks: [PINK_R[13], PINK], eyes: ['#c8fbff', AQUA], knee: 0.9 },
+};
 
 // ---------------------------------------------------------------- when it turns up
 
@@ -59,7 +67,8 @@ export class Golem extends Vehicle {
     super(game, { life: rand(...C.life), score: C.score }, 0);
     this.kind = 'golem';
     this.wild = true;                 // the waves and the other vehicles take no notice of it
-    this.color = AQUA;
+    this.look = LOOKS[choose(C.looks)];
+    this.color = this.look.first[0];
     this.frontLen = this.backLen = 34;
     this.x = game.W + 240;
     this.u = -C.run;
@@ -367,12 +376,12 @@ export class Golem extends Vehicle {
   }
 
   shard(x, y, a, k) {
-    const g = this.game, pink = Math.random() < 0.4;
+    const g = this.game, [color, ramp] = Math.random() < 0.4 ? this.look.second : this.look.first;
     if (g.eBullets.list.reduce((n, b) => n + (!b.dead && b.kind === 'crystal'), 0) >= C.most) return null;
-    const b = g.fireEnemy('crystal', x, y, a, rand(...C.speed) * k, pink ? PINK : AQUA);
+    const b = g.fireEnemy('crystal', x, y, a, rand(...C.speed) * k, color);
     if (!b) return null;
     b.vx += (this.u - SCROLL_SPEED) * 0.3;
-    b.ramp = pink ? PINK_R : AQUA_R;
+    b.ramp = ramp;
     b.from = this;
     b.size = rand(0.8, 1.3);
     b.seed = rand(TAU);
@@ -467,9 +476,9 @@ export class Golem extends Vehicle {
 
   /** A loose slab of crystal: real wreckage that tumbles, bounces and hits vehicles. */
   shed(x, y, len, thick, k, heavy = true) {
-    const a = rand(TAU);
+    const a = rand(TAU), S = this.look;
     addWreckage(this.game, {
-      shape: 'rod', len, thick, mass: heavy ? (len * thick) / 260 : 0, life: 8, from: this, ramp: Math.random() < 0.6 ? NAVY_R : Math.random() < 0.6 ? AQUA_R : PINK_R, draw: drawSlab, t: 0, rest: false,
+      shape: 'rod', len, thick, mass: heavy ? (len * thick) / 260 : 0, life: 8, from: this, ramp: Math.random() < 0.6 ? S.body : Math.random() < 0.6 ? S.first[1] : S.second[1], draw: drawSlab, t: 0, rest: false,
       x, y, vx: this.u - SCROLL_SPEED + rand(-200, 200) * k, vy: -rand(120, 380) * k + this.ch.vy * 0.4, a, av: rand(-10, 10),
     });
   }
@@ -497,7 +506,7 @@ export class Golem extends Vehicle {
   draw(ctx, alpha, t) {
     const ch = this.ch, g = this.game, part = this.parts[0], f = this.face, face = Math.abs(f) < 0.25 ? 0.25 * (f < 0 ? -1 : 1) : f;
     const x = ch.px + (ch.x - ch.px) * alpha, y = ch.py + (ch.y - ch.py) * alpha;
-    const P = { ctx, R: NAVY_R, L: [LIGHT[0] * Math.sign(face), LIGHT[1]], hot: part.flash > 0 };
+    const P = { ctx, S: this.look, R: this.look.body, L: [LIGHT[0] * Math.sign(face), LIGHT[1]], hot: part.flash > 0 };
     // Streaks behind the fists.
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -540,7 +549,7 @@ export class Golem extends Vehicle {
     const [kx, ky] = joint(ox, 1, fx + ox * 0.5, fy - 7, THIGH, SHIN, -1), ex = fx + ox * 0.5, ey = fy - 7;
     gem(P, ox, -3, kx, ky, 18, 26, 14, k);
     gem(P, kx, ky - 1, ex, ey, 13, 20, 9, k * 0.96);
-    gem({ ...P, R: AQUA_R }, kx - 3, ky - 4, kx + 5, ky + 5, 5, 11, 5, k * 0.9); // knee
+    gem({ ...P, R: P.S.first[1] }, kx - 3, ky - 4, kx + 5, ky + 5, 5, 11, 5, k * P.S.knee); // knee
     facet(P, [[ex - 8, ey + 8], [ex - 6, ey - 1], [ex + 3, ey - 4], [ex + 9, ey + 2]], -0.2, -0.9, k * 0.95);
     facet(P, [[ex - 8, ey + 8], [ex + 9, ey + 2], [ex + 15, ey + 8]], 0.7, -0.3, k * 0.8);
   }
@@ -550,9 +559,9 @@ export class Golem extends Vehicle {
     const [ex, ey] = joint(sx, sy, hx, hy, UPPER, FORE, 1);
     const fx = Math.cos(Math.atan2(hy - ey, hx - ex)), fy = Math.sin(Math.atan2(hy - ey, hx - ex));
     gem(P, sx, sy, ex, ey, 16, 23, 13, k);                          // biceps
-    gem({ ...P, R: PINK_R }, ex - fx * 11 + fy * 3, ey - fy * 11 - fx * 3, ex + fx * 4, ey + fy * 4, 2, 7, 6, k * 0.9); // the spur on its elbow
+    gem({ ...P, R: P.S.second[1] }, ex - fx * 11 + fy * 3, ey - fy * 11 - fx * 3, ex + fx * 4, ey + fy * 4, 2, 7, 6, k * 0.9); // the spur on its elbow
     gem(P, ex, ey, hx, hy, 14, 24, 15, k * 0.97);                   // forearm
-    for (const o of [-6, 0, 6]) gem({ ...P, R: AQUA_R }, hx + fx * 6 - fy * o, hy + fy * 6 + fx * o, hx + fx * 17 - fy * o * 1.2, hy + fy * 17 + fx * o * 1.2, 6, 6, 1, k * 1.05); // knuckles
+    for (const o of [-6, 0, 6]) gem({ ...P, R: P.S.first[1] }, hx + fx * 6 - fy * o, hy + fy * 6 + fx * o, hx + fx * 17 - fy * o * 1.2, hy + fy * 17 + fx * o * 1.2, 6, 6, 1, k * 1.05); // knuckles
     gem(P, hx - fx * 3, hy - fy * 3, hx + fx * 12, hy + fy * 12, 15, 24, 17, k * 1.04);
     gem(P, sx - c * 6 - 2, sy - s * 6 - 5, sx + c * 11, sy + s * 11, 16, 30, 16, k * 1.06);             // shoulder
   }
@@ -616,7 +625,7 @@ function gem(P, ax, ay, bx, by, w0, wm, w1, k) {
 }
 
 function drawTorso(P, stage, jaw, t) {
-  const { ctx } = P, A = { ...P, R: AQUA_R }, K = { ...P, R: PINK_R };
+  const { ctx, S } = P, A = { ...P, R: S.first[1] }, K = { ...P, R: S.second[1] };
   // Crystals growing out of its back; two of them break off as it's hurt.
   const spikes = [[-13, -56, -27, -84, 13], [-18, -48, -40, -66, 12], [-19, -38, -38, -46, 10], [-5, -60, -11, -82, 9]];
   spikes.forEach(([ax, ay, bx, by, w], i) => {
@@ -656,8 +665,7 @@ function drawTorso(P, stage, jaw, t) {
   // Light from inside, through the cracks.
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  ctx.strokeStyle = PINK_R[13];
-  ctx.shadowColor = PINK;
+  [ctx.strokeStyle, ctx.shadowColor] = S.cracks;
   ctx.shadowBlur = 8;
   ctx.globalAlpha = 0.65 + 0.35 * Math.sin(t * 11);
   ctx.lineWidth = 1 + stage * 0.5;
@@ -682,8 +690,7 @@ function drawTorso(P, stage, jaw, t) {
   facet(P, [[-9, 3], [-9, -9], [0, -14], [2, -4], [-1, 5]], -0.6, -0.35, 1);
   facet(P, [[0, -14], [11, -10], [13, -5], [2, -4]], 0.35, -0.95, 1.1);
   facet(P, [[2, -4], [13, -5], [14, 1], [10, 5], [-1, 5]], 0.75, 0.2, 0.95);
-  ctx.fillStyle = '#c8fbff';
-  ctx.shadowColor = AQUA;
+  [ctx.fillStyle, ctx.shadowColor] = S.eyes;
   ctx.shadowBlur = 10;
   ctx.beginPath();
   ctx.moveTo(4, -2.6);

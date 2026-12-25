@@ -34,6 +34,7 @@ import { Throttle } from './throttle.js';
 import { Fallout } from './fallout.js';
 import { Golem, Wildcard, flyShard, drawShard } from './golem.js';
 import { AirSupport } from './airsupport.js';
+import { Jammer, Stalls } from './jammer.js';
 import { Sfx } from './audio.js';
 import { drawHud, drawControls } from './hud.js';
 
@@ -113,6 +114,7 @@ export class Game {
     this.fallout = this.bg.fallout = new Fallout(this);
     this.wildcard = new Wildcard(this);
     this.ally = null; // the air support fighter, while it's here
+    this.stalls = new Stalls(this); // enemy ships falling with their engines jammed
     this.pBullets = new Pool(() => ({}));
     this.eBullets = new Pool(() => ({}));
     this.powerups = new Pool(() => ({}));
@@ -210,6 +212,8 @@ export class Game {
     this.vacuum = null; // a NUKE's fireball, about to collapse
     this.ally = null;
     this.airs = 0;
+    this.airTier = 0;
+    this.stalls.reset();
     this.pBullets.clear();
     this.eBullets.clear();
     this.powerups.clear();
@@ -513,6 +517,12 @@ export class Game {
     this.sfx.play(big ? 'bigExplode' : 'explode');
     this.shake = Math.max(this.shake, big ? 12 : 2.5);
     if (big) throwChunks(this, e.x, e.y, 4, { color: e.def.color, size: 15, vx: e.vx, vy: e.vy });
+    this.bounty(e);
+  }
+
+  /** An enemy ship is out of the fight: the score, the pickups, and its place in the swarm. */
+  bounty(e) {
+    const big = e.type === 'bulwark';
     if (this.player.alive) this.addScore(e.def.score * (e.enhanced ? ENHANCED_SCORE : 1), e.x, e.y);
     if (big) {
       this.maybeDropU(e.x, e.y);
@@ -569,6 +579,7 @@ export class Game {
     this.throttle.lit = false;
     this.throttle.fuel = 1;
     this.bombTier = Math.max(0, this.bombTier - TIER_UP.deathLoss);
+    this.airTier = Math.max(0, this.airTier - AIR.deathLoss);
     p.homingTier = Math.max(0, p.homingTier - TIER_UP.deathLoss);
     // The shield drops a whole tier, to the same step of the one below.
     if (p.shieldTier > 0) p.shieldLevel -= SHIELD.deathLoss * SHIELD.durations.length;
@@ -592,8 +603,9 @@ export class Game {
     const p = this.player;
     if (!p.alive || p.entry > 0 || this.airs <= 0 || this.ally) return;
     this.airs--;
-    this.ally = new AirSupport(this);
-    this.showBanner('AIR SUPPORT INBOUND');
+    this.ally = this.airTier === 2 ? new Jammer(this) : new AirSupport(this, this.airTier);
+    const kind = AIR.tiers[this.airTier];
+    this.showBanner(this.airTier ? `${kind.name} INBOUND` : 'AIR SUPPORT INBOUND', this.airTier ? kind.about : undefined);
     this.sfx.play('radio');
     this.sfx.play('flyby');
   }
@@ -809,7 +821,10 @@ export class Game {
     this.director.update(dt);
     this.wildcard.update(dt);
     for (const s of this.swarms) s.update(dt);
-    for (const v of this.vehicles) v.update(dt);
+    for (const v of this.vehicles) {
+      if (v.jam > 0) v.jam -= dt;
+      v.update(dt);
+    }
     if (this.mothership) {
       this.mothership.update(dt);
       if (this.mothership.done) this.mothership = null;
@@ -824,6 +839,7 @@ export class Game {
       this.ally.update(dt);
       if (this.ally.done) this.ally = null;
     }
+    this.stalls.update(dt);
     this.updateBullets(dt);
     applyWells(this, dt);
     this.updatePowerups(dt);
@@ -1256,10 +1272,11 @@ export class Game {
       if (this.airs < AIR.max) {
         this.airs++;
         this.particles.text(p.x, p.y - 26, 'AIR SUPPORT READY! PRESS AIR', POWERUP_COLOR.A, 15);
-      } else {
-        this.score += AIR.bonus;
-        this.particles.text(p.x, p.y - 26, `+${AIR.bonus}`, POWERUP_COLOR.A, 14);
-      }
+      } else if (this.airTier < AIR.tiers.length - 1) {
+        const kind = AIR.tiers[++this.airTier];
+        this.tierUp('AIR SUPPORT', kind.color, this.airTier);
+        this.showBanner(`AIR SUPPORT ${TIER_UP.names[this.airTier]}: ${kind.name}`, kind.about);
+      } else this.maxedOut(AIR.bonus, AIR.tiers[this.airTier].color);
     } else if (u.kind === 'N') {
       if (this.nukes < NUKE.max) {
         this.nukes++;
@@ -1656,6 +1673,7 @@ export class Game {
     const ms = this.mothership;
     for (const v of this.vehicles) v.draw(ctx, alpha, t);
     drawWreckage(ctx, this.wreckage);
+    this.stalls.draw(ctx, L, t);
     if (ms) ms.draw(ctx, L(ms.px, ms.x), L(ms.py, ms.y), t);
     for (const e of this.enemies) drawTelegraph(ctx, e, L(e.px, e.x), L(e.py, e.y), t);
 

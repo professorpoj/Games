@@ -175,6 +175,13 @@ export class Vehicle {
 
   /** Throttle/brake toward a screen x, limited by engine, brakes and top speed. */
   drive(dt, targetX, d) {
+    if (this.jam > 0) {
+      // Its engine is out: it can only roll to a stop, and the world leaves it behind.
+      this.accel = 0;
+      this.u *= Math.exp(-1.1 * dt);
+      this.x += (this.u - SCROLL_SPEED) * dt;
+      return;
+    }
     const desiredVx = clamp((targetX - this.x) * d.kp, -d.maxBack, d.maxFwd);
     const desiredU = clamp(desiredVx + SCROLL_SPEED, 0, SCROLL_SPEED + d.maxFwd);
     this.accel = clamp((desiredU - this.u) * d.ka, -d.brake, d.accel);
@@ -213,7 +220,7 @@ export class Vehicle {
   /** Only fires once it has reached its attack zone on the right of the screen. */
   canFire(x) {
     const g = this.game;
-    return !this.retreating && g.player.alive && x > g.W * V.zone - 40 && x < g.W - 24;
+    return !this.retreating && !(this.jam > 0) && g.player.alive && x > g.W * V.zone - 40 && x < g.W - 24;
   }
 
   dust(ch, chance) {
@@ -487,7 +494,7 @@ export class Tank extends Vehicle {
   /** The tank shells the player anywhere on screen once it is in view. */
   canFire() {
     const g = this.game;
-    return !this.retreating && g.player.alive && this.right > 0 && this.left < g.W;
+    return !this.retreating && !(this.jam > 0) && g.player.alive && this.right > 0 && this.left < g.W;
   }
 
   pivot(alpha = 1) {

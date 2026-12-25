@@ -373,7 +373,7 @@ export class Robot extends Vehicle {
 
   /** Each hand is a gun: left fires needle bursts, right fires plasma spreads. */
   updateGun(arm, pose, dt) {
-    if (!arm.pieces[0].on) return;
+    if (!arm.pieces[0].on || this.jam > 0) return;
     const g = this.game, p = g.player, diff = g.difficulty;
     const rage = this.arms.some((a) => !a.pieces[2].on) ? R.rage : 1;
     if (arm.burst > 0) {

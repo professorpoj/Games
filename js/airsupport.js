@@ -8,9 +8,13 @@ import { trace } from './neon.js';
 import { TAU, rand, clamp, damp, angleDiff } from './utils.js';
 
 export class AirSupport {
-  constructor(game) {
+  /** tier 0: the orange escort. 1: a stealth fighter nothing can lock on to. (2 is in jammer.js.) */
+  constructor(game, tier = 2) {
     const p = game.player;
     this.game = game;
+    this.tier = tier;
+    this.cfg = tier === 1 ? { ...C, ...C.stealth } : C;
+    this.color = C.tiers[tier].color;
     this.x = this.px = -60;
     this.y = this.py = clamp(p.y + (p.y > game.H / 2 ? -90 : 90), 60, game.H - GROUND_H - 40);
     this.vx = 700;
@@ -18,7 +22,7 @@ export class AirSupport {
     this.nose = 0;
     this.roll = 0;
     this.thrust = 1;
-    this.left = C.time;
+    this.left = this.cfg.time;
     this.hp = C.hp;
     this.flash = 0;
     this.gunCd = 0.4;
@@ -50,7 +54,7 @@ export class AirSupport {
       this.takeHits();
     }
     // Limited thrust; drag sets the top speed.
-    const a = Math.hypot(ax, ay), max = this.leaving ? 1500 : C.thrust;
+    const a = Math.hypot(ax, ay), max = this.leaving ? 1500 : this.cfg.thrust;
     if (a > max) {
       ax *= max / a;
       ay *= max / a;
@@ -113,7 +117,7 @@ export class AirSupport {
       ax += (mx / miss) * k;
       ay += (my / miss) * k;
     };
-    for (const b of g.eBullets.list) if (!b.dead && Math.abs(b.x - this.x) < 260 && Math.abs(b.y - this.y) < 200) dodge(b.x, b.y, b.vx, b.vy, b.r + 26);
+    if (!this.tier) for (const b of g.eBullets.list) if (!b.dead && Math.abs(b.x - this.x) < 260 && Math.abs(b.y - this.y) < 200) dodge(b.x, b.y, b.vx, b.vy, b.r + 26);
     for (const e of g.enemies) if (!e.dead && Math.abs(e.x - this.x) < 160) dodge(e.x, e.y, e.vx, e.vy, e.r + 40);
     for (const k of g.rocks.list) if (k.wait <= 0) dodge(k.x, k.y, k.vx, k.vy, k.r + 45);
     const ms = g.mothership;
@@ -122,7 +126,7 @@ export class AirSupport {
   }
 
   turnTo(a, dt) {
-    this.nose += clamp(angleDiff(this.nose, a), -C.turn * dt, C.turn * dt);
+    this.nose += clamp(angleDiff(this.nose, a), -this.cfg.turn * dt, this.cfg.turn * dt);
   }
 
   aimAndFire(dt) {
@@ -136,21 +140,22 @@ export class AirSupport {
     this.turnTo(want, dt);
     const c = Math.cos(this.nose), s = Math.sin(this.nose);
     if (this.gunCd <= 0 && Math.abs(angleDiff(this.nose, want)) < 0.12) {
-      this.gunCd = C.every;
-      for (const oy of [-7, 7]) g.firePlayer(this.x + c * 16 - s * oy, this.y + s * 16 + c * oy, c * C.boltSpeed, s * C.boltSpeed, C.damage, 'orange');
+      this.gunCd = this.cfg.every;
+      for (const oy of [-7, 7]) g.firePlayer(this.x + c * 16 - s * oy, this.y + s * 16 + c * oy, c * C.boltSpeed, s * C.boltSpeed, this.cfg.damage, this.cfg.bolt || 'orange');
       g.particles.add('glow', this.x + c * 20, this.y + s * 20, 0, 0, 0.05, 9, '#ffc27a');
       g.sfx.play('shoot');
     }
     if (this.missileCd <= 0) {
-      this.missileCd = C.missileEvery;
-      g.fireHomingSalvo(this.x, this.y, 2);
+      this.missileCd = this.cfg.missileEvery;
+      g.fireHomingSalvo(this.x, this.y, this.cfg.salvo || 2);
     }
   }
 
   /** Rounds that reach it are soaked up by its armour; so are enemy ships it brushes against. */
   takeHits() {
     const g = this.game, R = 11;
-    for (const b of g.eBullets.list) {
+    // Nothing can lock on to the stealth fighter: rounds go past it.
+    if (!this.tier) for (const b of g.eBullets.list) {
       if (b.dead || FUSED.has(b.kind) || (b.x - this.x) ** 2 + (b.y - this.y) ** 2 > (R + b.r) ** 2) continue;
       if (b.kind !== 'well') b.dead = true;
       this.hit(1);
@@ -173,10 +178,10 @@ export class AirSupport {
     if (this.leaving) return;
     this.hp -= n;
     this.flash = 0.12;
-    g.particles.hit(this.x, this.y, C.color);
+    g.particles.hit(this.x, this.y, this.color);
     g.sfx.play('hit');
     if (this.hp <= 0) {
-      g.particles.explosion(this.x, this.y, C.color, 1);
+      g.particles.explosion(this.x, this.y, this.color, 1);
       this.leave('AIR SUPPORT DAMAGED, PULLING OUT');
     }
   }
@@ -184,7 +189,7 @@ export class AirSupport {
   leave(why) {
     if (this.leaving) return;
     this.leaving = true;
-    this.game.particles.text(this.x, this.y - 26, why, C.color, 13);
+    this.game.particles.text(this.x, this.y - 26, why, this.color, 13);
     this.game.sfx.play('flyby');
   }
 
@@ -199,9 +204,10 @@ export class AirSupport {
     // Twin engine flames follow the throttle.
     ctx.globalCompositeOperation = 'lighter';
     const fl = (13 + Math.random() * 5) * this.thrust;
-    for (const oy of [-4.5, 4.5]) {
-      for (const [w, len, color] of [[3.2, fl, 'rgba(90,170,255,0.8)'], [1.6, fl * 0.6, 'rgba(230,245,255,0.95)']]) {
-        trace(ctx, [[-17, oy - w], [-17 - len, oy], [-17, oy + w]]);
+    for (const oy of this.tier ? [0] : [-4.5, 4.5]) {
+      for (const [w, len, color] of [[this.tier ? 4 : 3.2, fl, 'rgba(90,170,255,0.8)'], [1.6, fl * 0.6, 'rgba(230,245,255,0.95)']]) {
+        const from = this.tier ? -27 : -17;
+        trace(ctx, [[from, oy - w], [from - len, oy], [from, oy + w]]);
         ctx.fillStyle = color;
         ctx.fill();
       }
@@ -210,6 +216,11 @@ export class AirSupport {
     // Banks as it climbs and dives: the wings foreshorten.
     ctx.scale(1, 1 - Math.abs(this.roll) * 0.35);
     ctx.lineJoin = 'round';
+    if (this.tier) {
+      this.drawStealth(ctx, hot, t);
+      ctx.restore();
+      return this.drawTime(ctx, x, y);
+    }
     const part = (pts, fill, edge = '#7a3206', lw = 1.2) => {
       trace(ctx, pts);
       ctx.fillStyle = hot ? '#ffffff' : fill;
@@ -241,12 +252,66 @@ export class AirSupport {
     ctx.ellipse(10, -0.9, 3, 0.9, 0, 0, TAU);
     ctx.fill();
     ctx.restore();
-    // Time left, as a thin arc over it.
+    this.drawTime(ctx, x, y);
+  }
+
+  /** The stealth fighter: see-through, with only its outline to give it away. */
+  drawStealth(ctx, hot, t) {
+    const both = (pts) => [...pts, ...pts.slice().reverse().map(([px, py]) => [px, -py])];
+    const ghost = (pts, fill, w = 1.2) => {
+      trace(ctx, pts);
+      ctx.fillStyle = hot ? 'rgba(255,255,255,0.7)' : fill;
+      ctx.fill();
+      ctx.globalAlpha = 0.95;
+      ctx.strokeStyle = this.color;
+      ctx.lineWidth = w;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    };
+    ctx.scale(1.12, 1.12);
+    const glass = 'rgba(70,150,190,0.16)';
+    ghost(both([[9, 6.5], [-8, 23], [-14, 23], [-13, 8]]), glass);                                                   // wings
+    ghost(both([[-14, 7], [-22, 16.5], [-27, 16.5], [-24, 5]]), glass);                                              // tailplanes
+    ghost(both([[32, 0], [22, 3], [15, 5.2], [10, 8], [-12, 8.4], [-22, 6], [-26, 3.6]]), 'rgba(60,130,175,0.2)', 1.5); // chined body and its one nozzle
+    for (const s of [-1, 1]) ghost([[-9, 4.6 * s], [-18, 10.5 * s], [-23, 10 * s], [-19, 4.4 * s]], 'rgba(120,210,240,0.22)', 1.1); // canted tails
+    ctx.strokeStyle = this.color;
+    ctx.globalAlpha = 0.42;
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    for (const s of [-1, 1]) {
+      for (const [x0, y0, x1, y1] of [[12, 4.6, 2, 3], [2, 3, -10, 3], [-10, 3, -12, 8], [2, 3, 0, 8], [3, 12, -11, 13], [22, 3, 15, 1.4]]) {
+        ctx.moveTo(x0, y0 * s);
+        ctx.lineTo(x1, y1 * s);
+      }
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 0.6;
+    ctx.fillStyle = '#ffe6a8';
+    trace(ctx, [[23, 0], [18, -2.3], [10, -2.3], [7, 0], [10, 2.3], [18, 2.3]]); // gold-tinted canopy
+    ctx.fill();
+    // A glint sliding along the skin.
+    const k = (t * 0.7) % 1.6;
+    if (k < 1) {
+      ctx.globalAlpha = 0.6 * Math.sin(Math.PI * k);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(26 - k * 46, -6 - 8 * k);
+      ctx.lineTo(20 - k * 46, 6 + 8 * k);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Time left, as a thin arc round it. */
+  drawTime(ctx, x, y) {
     if (this.leaving) return;
-    ctx.strokeStyle = 'rgba(255,154,46,0.85)';
+    ctx.globalAlpha = this.tier ? 0.55 : 0.85;
+    ctx.strokeStyle = this.color;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(x, y, 27, -Math.PI / 2, -Math.PI / 2 + (this.left / C.time) * TAU);
+    ctx.arc(x, y, this.tier ? 31 : 27, -Math.PI / 2, -Math.PI / 2 + (this.left / this.cfg.time) * TAU);
     ctx.stroke();
+    ctx.globalAlpha = 1;
   }
 }

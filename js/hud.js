@@ -1,4 +1,4 @@
-import { CONTROLS, PLAYER, SHIELD, OVERDRIVE, HOMING, ROBOT, NUKE, PLATOON, BOMB, TIER_UP, THROTTLE } from './config.js';
+import { CONTROLS, PLAYER, SHIELD, OVERDRIVE, HOMING, ROBOT, NUKE, PLATOON, BOMB, TIER_UP, THROTTLE, AIR } from './config.js';
 import { TAU, hexToRgba } from './utils.js';
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -34,7 +34,7 @@ export function drawHud(ctx, g) {
   ctx.fillStyle = '#c9f2ff';
   for (let i = 0; i < g.lives; i++) miniShip(ctx, L + 8 + i * 22, T + 40, 1);
   let bx = L + Math.max(g.lives, 1) * 22 + 14;
-  for (const [n, letter, color] of [[g.pulses, 'P', '#ff5fd2'], [g.bombs, 'B', BOMB.tiers[g.bombTier].color], [g.nukes, 'N', '#d4ff2a'], [g.airs, 'A', '#ff9a2e']]) {
+  for (const [n, letter, color] of [[g.pulses, 'P', '#ff5fd2'], [g.bombs, 'B', BOMB.tiers[g.bombTier].color], [g.nukes, 'N', '#d4ff2a'], [g.airs, 'A', AIR.tiers[g.airTier].color]]) {
     for (let i = 0; i < n; i++, bx += 18) {
       ctx.fillStyle = color;
       ctx.beginPath();
@@ -101,7 +101,8 @@ export function drawHud(ctx, g) {
 
   if (g.ally && !g.ally.leaving) {
     ctx.font = `800 11px ${SANS}`;
-    shadowText(ctx, `AIR SUPPORT ${Math.ceil(g.ally.left)}s`, L, T + (th.level ? 90 : 76), '#ff9a2e');
+    const kind = AIR.tiers[g.ally.tier];
+    shadowText(ctx, `${kind.name} ${Math.max(0, Math.ceil(g.ally.left))}s`, L, T + (th.level ? 90 : 76), kind.color);
   }
 
   // Chain multiplier.
@@ -320,7 +321,7 @@ export function drawControls(ctx, g) {
   if (g.throttle.level) drawThrottleButton(ctx, b.throttle, g.throttle);
   if (g.airs > 0) {
     ctx.globalAlpha = base * (g.ally ? 0.4 : 1);
-    drawButton(ctx, b.air, `x${g.airs}`);
+    drawTiered(ctx, b.air, g.airs, g.airTier, AIR.tiers);
   }
   ctx.globalAlpha = 1;
 }

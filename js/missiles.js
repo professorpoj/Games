@@ -142,7 +142,7 @@ export function drawMissile(ctx, b, x, y, sprites) {
 }
 
 /** The faster it goes, the tighter the cone: its half angle is asin(1 / Mach number). */
-function shockCone(ctx, mach, S) {
+export function shockCone(ctx, mach, S) {
   const mu = Math.asin(1 / mach), len = 40 * S, nose = 11 * S, bx = nose - Math.cos(mu) * len, by = Math.sin(mu) * len;
   const q = ctx.createLinearGradient(nose, 0, bx, 0), k = Math.min(1, (mach - 1) * 5);
   q.addColorStop(0, `rgba(255,255,255,${0.95 * k})`);

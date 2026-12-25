@@ -130,6 +130,9 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted name
   | 4, 5 | All bolts orange, then red |
 
 - **Air support** from orange **A** pickups (the ones with wings). Carry up to 2 and press **AIR** to call in an orange fighter for **20 seconds**. It flies itself: it picks targets near you, leads its shots, fires a pair of homing missiles every 3 seconds, turns round for enemies behind you, and dodges. It soaks up 8 hits before pulling out early. One at a time. Half of all beaten bosses drop an A; other drops are rare. Tuning is `AIR`.
+  - **Tiers:** once you carry 2, every further **A** moves air support up a tier (a message says what you now get), and losing a ship costs one tier. After tier III, As are worth points.
+  - **II, Stealth Lightning** (24 s): a see-through stealth fighter, only an outline. Enemy fire can't lock on to it and goes straight past. Red cannon bolts, 3 homing missiles every 2.2 s, and it's faster and turns harder.
+  - **III, Supersonic Blackbird** (15 s): also a see-through outline, and it never slows down. It crosses the screen at Mach 1.2, turns round out of sight and comes back. On each pass its **jam beam** rattles through a swarm **one ship at a time, 19 pulses a second** with an accent on every fourth. A pulse jams a ship's engine: it coughs, stalls, loses its lift, falls and burns on the ground (you get the score and the pickups). Falling ships wreck ground vehicles they land on. Flagships and hover tanks take several pulses, ground vehicles lose their engine and guns for a few seconds, and bosses only take a little damage. Tuning is `AIR.stealth` and `AIR.jammer`; the code is `js/jammer.js`. To try it: `?wave=24&give=U12A4`.
 - **Chain multiplier** for quick kills in a row, a bonus for wiping out a whole swarm, a bonus for clearing a wave, and an extra ship every 75,000 points.
 - Brief slow motion and screen shake when you're hit. After respawning you're invulnerable for a moment.
 
@@ -499,6 +502,7 @@ js/eelart.js          how it, its rips and the black hole are drawn
 js/shelldrones.js     its barnacle, krill and sponge drones
 js/engines.js         engine, jet and servo sounds of the enemy machines
 js/cannons.js         the cannon modules that U pickups bolt on to your ship
+js/jammer.js          tier III air support: the supersonic jammer, and ships falling with dead engines
 js/throttle.js        the afterburner and running past swarms
 js/fallout.js         the mushroom cloud and fallout a NUKE leaves behind
 js/missiles.js        homing missiles: thrust, steering, sonic booms and shock cones

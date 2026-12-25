@@ -427,10 +427,15 @@ export function maceHead(e) {
 
 /** When a flail dies its mace flies off with whatever momentum it had. */
 export function onEnemyDeath(e, g) {
+  disarm(e, g);
+  e.def.onDeath?.(e, g);
+}
+
+/** Whatever it was swinging flies off on its own. */
+export function disarm(e, g) {
   const m = maceHead(e);
   if (m) slingMace(g, m.x, m.y, (m.x - m.ox) * SIM_HZ, (m.y - m.oy) * SIM_HZ);
   e.chain = null;
-  e.def.onDeath?.(e, g);
 }
 
 // ---------------------------------------------------------------- deflector mirror

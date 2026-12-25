@@ -104,8 +104,8 @@ export class Sfx {
     o.stop(t + dur + 0.02);
   }
 
-  noise(dur, vol, f0, f1) {
-    const c = this.ctx, t = c.currentTime;
+  noise(dur, vol, f0, f1, delay = 0) {
+    const c = this.ctx, t = c.currentTime + delay;
     const src = c.createBufferSource();
     src.buffer = this.noiseBuf;
     src.loop = true;
@@ -326,6 +326,27 @@ export class Sfx {
         if (this.throttle(name, 0.05)) {
           this.tone('triangle', 980, 520, 0.12, 0.09);
           this.tone('sine', 190, 80, 0.12, 0.1);
+        }
+        break;
+      case 'jamPulse': {
+        // One round of the jammer: a dry electric crack. arg 1 = the accent on every fourth.
+        const f = arg ? 2300 : 1750;
+        this.noise(0.028, arg ? 0.2 : 0.13, 7500, 2400);
+        this.tone('square', f, 260, 0.04, arg ? 0.075 : 0.05);
+        if (arg) this.tone('sine', 190, 70, 0.06, 0.14);
+        break;
+      }
+      case 'stall': // an engine coughing, then winding down
+        if (this.throttle(name, 0.13)) {
+          [0, 0.07, 0.17].forEach((d, i) => this.noise(0.035, 0.13 - i * 0.03, 1100, 300, d));
+          this.tone('sawtooth', 420, 45, 0.75, 0.045, 0.05);
+        }
+        break;
+      case 'crashBurn': // into the ground, then the fire catching
+        if (this.throttle(name, 0.07)) {
+          this.noise(0.3, 0.24, 1300, 120);
+          this.tone('sine', 120, 34, 0.32, 0.2);
+          this.noise(0.6, 0.07, 500, 2600, 0.12);
         }
         break;
       case 'flyby':

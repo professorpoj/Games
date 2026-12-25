@@ -210,6 +210,26 @@ export const AIR = {
   boltSpeed: 900,
   missileEvery: 3,       // seconds between pairs of homing missiles
   dropMul: 0.07,         // A drop chance = enemy drop chance x this
+  // An A picked up while carrying `max` moves air support up a tier (a lost ship costs one).
+  deathLoss: 1,
+  tiers: [
+    { color: '#ff9a2e', name: 'FIGHTER ESCORT', about: 'CANNONS AND HOMING MISSILES' },
+    { color: '#8ff0ff', name: 'STEALTH LIGHTNING', about: "ENEMIES CAN'T SEE IT, AIM AT IT OR HIT IT" },
+    { color: '#cdbcff', name: 'SUPERSONIC BLACKBIRD', about: 'JAM PULSES STALL THEIR ENGINES: THEY FALL AND BURN' },
+  ],
+  // Tier II: the stealth fighter. Everything it doesn't list is the same as tier I.
+  stealth: { time: 24, damage: 2, every: 0.09, missileEvery: 2.2, salvo: 3, bolt: 'red', turn: 9, thrust: 1900 },
+  // Tier III: the jammer (see jammer.js).
+  jammer: {
+    time: 15,            // seconds until it goes home
+    speed: 1220,         // HOMING.sound is 1000, so Mach 1.2
+    turn: 0.55,          // seconds out of sight between passes
+    every: 0.052,        // seconds between pulses: 19 a second, one ship each
+    gravity: 780,        // on a ship with no engine
+    crash: 14,           // damage a falling ship does to a ground vehicle it lands on
+    vehicle: 2.6,        // seconds a ground vehicle's engine is out
+    damage: 1.5,         // a pulse into a boss (x4 into a vehicle)
+  },
 };
 
 // Boss that shows up after every 10th wave from wave 5 (Pizzaborg takes the slots

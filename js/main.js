@@ -51,12 +51,12 @@ game.onTouchDetected = refreshUI;
 // ---------------------------------------------------------------- leaderboard
 
 const form = $('name-form'), nameBox = $('name'), note = $('post-note');
-let posted = ''; // name just posted, picked out on the board
+let posted = null; // the run just posted, picked out on the board
 
 function askName() {
   const { practice, wave } = game.director;
   run = { score: game.score, wave };
-  posted = '';
+  posted = null;
   form.hidden = practice || run.score <= 0;
   note.textContent = practice ? "Test links don't count for the leaderboard" : '';
   nameBox.value = lastName();
@@ -80,10 +80,9 @@ form.addEventListener('submit', (e) => {
   }
   nameBox.blur(); // puts the phone's keyboard away
   form.hidden = true;
-  posted = name;
   game.sfx.play('posted');
   note.textContent = 'Posting...';
-  record(name, run.score, run.wave);
+  posted = record(name, run.score, run.wave);
   showBoard();
 });
 
@@ -99,27 +98,30 @@ let boardCall = 0;
 async function showBoard() {
   const boards = [...document.querySelectorAll('.board')], call = ++boardCall;
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+  const mine = (r) => (posted ? r.name === posted.name && r.score === posted.score : r.name === lastName());
   const paint = (status, list) => {
     for (const b of boards) {
       b.replaceChildren(el('h3', '', 'LEADERBOARD'), el('p', 'note', status));
+      b.classList.toggle('long', list.length > 10); // two columns where there's room
       if (!list.length) continue;
       const ol = el('ol', '', '');
       list.forEach((r, i) => {
-        const li = el('li', r.name === (posted || lastName()) ? 'me' : '', '');
+        const li = el('li', mine(r) ? 'me' : '', '');
         li.append(el('span', 'rank', `${i + 1}`), el('span', 'who', r.name), el('span', 'wave', `W${r.wave}`), el('span', 'pts', Number(r.score).toLocaleString('en-US')));
         ol.append(li);
       });
       b.append(ol);
+      const me = posted && ol.querySelector('.me');
+      if (me) ol.scrollTop = me.offsetTop - ol.offsetTop - (ol.clientHeight - me.offsetHeight) / 2;
     }
   };
   paint('Loading...', []);
-  const { online, waiting, list } = await top();
+  const { online, waiting, oldRules, list } = await top();
   if (call !== boardCall) return; // a newer one is on its way
   if (posted) {
-    const row = list.find((r) => r.name === posted);
     note.textContent = waiting ? "Saved. It'll post when you're back online"
-      : row?.score > run.score ? `${posted} already has ${row.score.toLocaleString('en-US')}`
-      : row ? '' : 'Saved, but not in the top 10';
+      : list.some(mine) ? ''
+      : oldRules ? `Saved. ${posted.name} has a better score up` : 'Saved, but not in the top 20';
   }
   paint(online ? (list.length ? '' : 'No scores yet. Be the first!')
     : shared ? "Can't reach the leaderboard. Scores on this phone:" : 'Scores on this phone', list);

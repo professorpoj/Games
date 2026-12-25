@@ -379,8 +379,8 @@ export class Sfx {
         break;
       case 'flyby':
         // A jet going past: the roar swells and its pitch drops as it passes.
-        this.noise(1.3, 0.22, 2600, 180);
-        this.tone('sawtooth', 340, 90, 1.2, 0.05);
+        this.noise(1.3, 0.1, 2600, 180);
+        this.tone('sawtooth', 340, 90, 1.2, 0.022);
         break;
       case 'radio':
         [0, 0.09].forEach((d) => this.tone('square', 1500, 1500, 0.05, 0.03, d));
@@ -485,14 +485,14 @@ export class Sfx {
         break;
       case 'burner':
         // An afterburner lighting: a thud, then a roar tearing upward.
-        this.tone('sine', 130, 36, 0.35, 0.34);
-        this.noise(0.12, 0.3, 5000, 700);
-        this.noise(1.1, 0.16, 500, 3600);
-        this.tone('sawtooth', 70, 190, 0.9, 0.09);
+        this.tone('sine', 130, 36, 0.35, 0.15);
+        this.noise(0.12, 0.135, 5000, 700);
+        this.noise(1.1, 0.072, 500, 3600);
+        this.tone('sawtooth', 70, 190, 0.9, 0.04);
         break;
       case 'burnerOff':
-        this.noise(0.6, 0.12, 2400, 200);
-        this.tone('sawtooth', 170, 45, 0.55, 0.06);
+        this.noise(0.6, 0.054, 2400, 200);
+        this.tone('sawtooth', 170, 45, 0.55, 0.027);
         break;
       case 'implode':
         // Air rushing in to a point (rising), then the clap as it meets. arg = size.

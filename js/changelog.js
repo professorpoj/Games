@@ -2,6 +2,9 @@
 // each day. Add to the top as things change. Each entry is [name, what it means for you].
 export const CHANGELOG = [
   ['December 25, 2026', [
+    ['Quieter engines', 'Every engine and thruster is less than half as loud.'],
+    ['Mothership alarm', 'The mothership has its old warning jingle back.'],
+    ['Bigger leaderboard', 'It shows the top 20 runs, and one player can hold several places.'],
     ['Wingman lasers sooner', 'Wingmen now get their neon lasers at levels 7 and 8 instead of 11 and 12, and their bombs at 9.'],
     ['Carry more nukes', 'You can stock up to 5.'],
     ['Hover tank sound', 'Hover tanks now roar on plasma boosters.'],

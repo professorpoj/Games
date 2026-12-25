@@ -20,19 +20,19 @@ const IDLE_OFF = 1.5;  // a voice is unplugged after this long in silence
  * no beat: it flickers at random up to that speed, like burning gas.
  */
 const VOICES = {
-  truck: { osc: [['sawtooth', 58, 0.45], ['square', 87, 0.2], ['sawtooth', 233, 0.22]], noise: ['bandpass', 1100, 0.8, 0.5], tone: 1500, beat: [19, 0.45], vol: 0.2 },
-  tank: { osc: [['sawtooth', 34, 0.5], ['square', 51, 0.25], ['sawtooth', 171, 0.32]], noise: ['bandpass', 620, 1, 1.1], tone: 1150, beat: [11, 0.6], vol: 0.24 },
-  train: { osc: [['sawtooth', 41, 0.35], ['triangle', 82, 0.4], ['square', 246, 0.14]], noise: ['bandpass', 760, 0.7, 1.1], tone: 1300, beat: [6.5, 0.85], vol: 0.28 },
-  robot: { osc: [['sawtooth', 29, 0.5], ['square', 58.4, 0.25], ['sawtooth', 146, 0.35]], noise: ['bandpass', 520, 1, 1.2], tone: 1050, beat: [8, 0.65], vol: 0.27 },
-  dog: { osc: [['triangle', 420, 0.4], ['sawtooth', 210, 0.22]], noise: ['bandpass', 1700, 1.6, 0.5], tone: 2200, beat: [8, 0.7], vol: 0.12 },
+  truck: { osc: [['sawtooth', 58, 0.45], ['square', 87, 0.2], ['sawtooth', 233, 0.22]], noise: ['bandpass', 1100, 0.8, 0.5], tone: 1500, beat: [19, 0.45], vol: 0.09 },
+  tank: { osc: [['sawtooth', 34, 0.5], ['square', 51, 0.25], ['sawtooth', 171, 0.32]], noise: ['bandpass', 620, 1, 1.1], tone: 1150, beat: [11, 0.6], vol: 0.108 },
+  train: { osc: [['sawtooth', 41, 0.35], ['triangle', 82, 0.4], ['square', 246, 0.14]], noise: ['bandpass', 760, 0.7, 1.1], tone: 1300, beat: [6.5, 0.85], vol: 0.126 },
+  robot: { osc: [['sawtooth', 29, 0.5], ['square', 58.4, 0.25], ['sawtooth', 146, 0.35]], noise: ['bandpass', 520, 1, 1.2], tone: 1050, beat: [8, 0.65], vol: 0.122 },
+  dog: { osc: [['triangle', 420, 0.4], ['sawtooth', 210, 0.22]], noise: ['bandpass', 1700, 1.6, 0.5], tone: 2200, beat: [8, 0.7], vol: 0.054 },
   // Plasma boosters: a deep roar, the jet's own rush and a hot sizzle on top. No motor in it.
-  hover: { osc: [['sine', 46, 0.35]], noise: [['lowpass', 300, 0.5, 1.5], ['bandpass', 760, 0.6, 1.5], ['bandpass', 3400, 0.9, 0.55]], tone: 4200, beat: [11, 0.5], rough: true, vol: 0.13 },
-  jet: { osc: [['sawtooth', 92, 0.12]], noise: ['bandpass', 1150, 0.7, 1.4], tone: 3000, beat: [27, 0.25], vol: 0.12 },
-  rotor: { osc: [['sawtooth', 640, 0.16], ['sine', 1280, 0.3], ['triangle', 320, 0.4]], noise: ['bandpass', 1900, 1.2, 0.6], tone: 3200, beat: [17, 0.35], vol: 0.09 }, // yours: the emerald shield
-  burner: { osc: [['sawtooth', 62, 0.4], ['sawtooth', 93, 0.25]], noise: ['bandpass', 900, 0.5, 1.6], tone: 2800, beat: [33, 0.3], vol: 0.16 }, // yours: the THROTTLE
+  hover: { osc: [['sine', 46, 0.35]], noise: [['lowpass', 300, 0.5, 1.5], ['bandpass', 760, 0.6, 1.5], ['bandpass', 3400, 0.9, 0.55]], tone: 4200, beat: [11, 0.5], rough: true, vol: 0.059 },
+  jet: { osc: [['sawtooth', 92, 0.12]], noise: ['bandpass', 1150, 0.7, 1.4], tone: 3000, beat: [27, 0.25], vol: 0.054 },
+  rotor: { osc: [['sawtooth', 640, 0.16], ['sine', 1280, 0.3], ['triangle', 320, 0.4]], noise: ['bandpass', 1900, 1.2, 0.6], tone: 3200, beat: [17, 0.35], vol: 0.041 }, // yours: the emerald shield
+  burner: { osc: [['sawtooth', 62, 0.4], ['sawtooth', 93, 0.25]], noise: ['bandpass', 900, 0.5, 1.6], tone: 2800, beat: [33, 0.3], vol: 0.072 }, // yours: the THROTTLE
   hole: { osc: [['sine', 34, 0.6], ['sine', 51.5, 0.35], ['triangle', 103, 0.16]], noise: ['bandpass', 240, 0.8, 1.3], tone: 700, beat: [2.6, 0.4], vol: 0.3 }, // the eel's singularity
   eel: { osc: [['sine', 262, 0.4], ['sine', 391, 0.26], ['triangle', 527, 0.12]], noise: null, tone: 2400, beat: [6.2, 0.5], vol: 0.075 },
-  servo: { osc: [['triangle', 330, 0.5], ['sawtooth', 165, 0.14], ['sine', 990, 0.1]], noise: null, tone: 1700, beat: [31, 0.18], vol: 0.085 },
+  servo: { osc: [['triangle', 330, 0.5], ['sawtooth', 165, 0.14], ['sine', 990, 0.1]], noise: null, tone: 1700, beat: [31, 0.18], vol: 0.038 },
 };
 
 function build(sfx, name) {

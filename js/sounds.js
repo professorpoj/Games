@@ -58,12 +58,7 @@ const TARANTELLA = [[659, 0, 0.11], [698, 0.12, 0.11], [659, 0.24, 0.11], [523, 
 
 // How each boss announces itself.
 const ARRIVALS = {
-  MOTHERSHIP(s) { // three blasts of a horn the size of a building
-    for (const [at, k, len] of [[0, 1, 0.5], [0.62, 1, 0.5], [1.24, 0.75, 1.3]]) {
-      [98, 147, 196, 392].forEach((f, i) => s.tone('sawtooth', f * k, f * k * 0.96, len, i > 2 ? 0.035 : 0.085, at));
-      s.noise(len, 0.06, 900, 200, at);
-    }
-  },
+  MOTHERSHIP: (s) => s.play('alarm'), // the classic: three falling beeps
   WHALE(s) { // sonar, and what comes back
     for (const at of [0, 0.95]) {
       s.tone('sine', 1320, 1290, 0.55, 0.12, at);

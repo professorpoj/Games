@@ -1,5 +1,18 @@
 {
   "rules": {
+    "runs": {
+      ".read": true,
+      ".indexOn": "score",
+      "$id": {
+        ".write": "newData.exists() && !data.exists()",
+        ".validate": "$id.matches(/^[a-z0-9]+$/) && $id.length >= 12 && $id.length <= 24 && newData.hasChildren(['name', 'score', 'wave', 'at'])",
+        "name": { ".validate": "newData.isString() && newData.val().matches(/^[A-Z0-9_!-][A-Z0-9 _!-]*$/) && newData.val().length <= 10" },
+        "score": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() < 100000000 && newData.val() % 1 == 0" },
+        "wave": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() < 1000 && newData.val() % 1 == 0" },
+        "at": { ".validate": "newData.val() == now" },
+        "$other": { ".validate": false }
+      }
+    },
     "scores": {
       ".read": true,
       ".indexOn": "score",

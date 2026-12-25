@@ -165,6 +165,18 @@ input::placeholder { color: rgba(255, 255, 255, 0.35); }
   text-align: left;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
+/* Twenty rows: two columns on the board's own screen, and a list that scrolls beside the game over menu. */
+#scores .board.long { width: min(720px, 100%); }
+#scores .board.long ol { display: grid; grid-template-rows: repeat(10, auto); grid-auto-flow: column; grid-auto-columns: 1fr; column-gap: clamp(8px, 3vw, 28px); }
+#gameover .board ol {
+  position: relative;
+  max-height: calc(100vh - 92px);
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-color: rgba(76, 201, 240, 0.6) transparent;
+}
 .board .rank, .board .wave { opacity: 0.55; }
 .board .rank, .board .pts { text-align: right; }
 .board .who { white-space: pre; }

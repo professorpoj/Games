@@ -27,14 +27,15 @@ Phones update themselves. Whenever the title screen shows (and every 5 minutes w
 
 ## Leaderboard
 
-At game over, players type a name (**10 characters at most**) and tap POST. The top 10 shows beside it, and behind **LEADERBOARD** on the title screen. The title screen also shows the best score of all and whose it is. Each name keeps its best score and the wave it reached. The game remembers the last name used on that phone.
+At game over, players type a name (**10 characters at most**) and tap POST. The top 20 shows beside it, and behind **LEADERBOARD** on the title screen. The title screen also shows the best score of all and whose it is. Every run posted gets its own row with the wave it reached, so one player can hold several places. The game remembers the last name used on that phone.
 
-- Names are capitals, numbers, spaces and `- _ !`. Two people using the same name share one row, so agree on names.
+- Names are capitals, numbers, spaces and `- _ !`. Two people using the same name look like one player, so agree on names.
 - A score posted with no signal is saved on the phone and sent the next time the leaderboard opens.
 - Runs from test links (`?wave=N`, `&boss`, `?bonus`, `?give=`) can't be posted.
-- It runs in the browser with no sign-in, so someone technical could post a made-up score. That's fine among friends. To remove a row, delete it under **scores** in the Firebase console.
+- It runs in the browser with no sign-in, so someone technical could post a made-up score. That's fine among friends. To remove a row, delete it under **runs** (or **scores**, for rows from before December 25, 2026) in the Firebase console.
+- The board used to keep only each name's best score, under **scores**. Those rows still show. If the database still has the rules from back then, the game keeps posting each name's best there and saves the other runs on the phone until the new `firebase-rules.json` is published, then sends them.
 
-It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted name can't be deleted or lowered from the game, only from the Firebase console.
+It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted run can't be changed or deleted from the game, only from the Firebase console.
 
 **Connecting it to another database (free):** scores are shared through a Firebase Realtime Database. With no address filled in, each phone keeps its own list and uploads it once connected.
 
@@ -74,7 +75,7 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted name
 - **Every sound means something:** you can tell by ear what's firing at you, what just blew up and what you picked up. It's all in `js/sounds.js`, one short entry per sound.
   - **You:** your guns drop in pitch as they go blue, orange, red, with wingmen and rear guns as quieter layers. Bombs, missile hits, wingman bombs, losing a wingman, the laser EMP and flying in each have their own sound. **All ten pickups** have their own little phrase, and a power tier plays a run of notes, higher for each tier. Every ten kills in a row plays a step up the scale.
   - **Enemies:** every attack has its own wind-up and shot (snipers tick down faster and faster, darters rev and then tear past, flails whirl). Every kind of ship **dies differently** too: spinners wind down, Deflectors break like mirrors, Gravitons implode, Bulwarks fold up. Your hits sound like what they land on: metal, rock, shell, hide or something not quite there.
-  - **Bosses:** each has its own arrival instead of the shared alarm: the mothership's horn, the whale's sonar, claws over a war drum, time running backwards, a bugle for the platoon, the Titan's footsteps, and a shop bell and a tarantella for the pizzas.
+  - **Bosses:** the mothership has the classic three-beep alarm, and the others each have their own arrival: the whale's sonar, claws over a war drum, time running backwards, a bugle for the platoon, the Titan's footsteps, and a shop bell and a tarantella for the pizzas.
   - **In between:** wave start (higher when there's something new in it), wave clear, a swarm wiped out, a boss beaten, pause, resume, game over, menu buttons, and the land changing colour (12 colours on the wheel, 12 notes in the scale, so each stage is a semitone up).
   - **Background:** thunder that arrives after the flash, hail, gusts off the tornadoes, eruptions, rock giving way, gas vents, the machines at the mines and a Geiger counter in the fallout. They all go through a "distance" filter that makes them quiet and dull, and nothing drones on.
 - **Shield sounds:** raising the shield plays a rising energy-bubble sound (pitched higher for the purple and gold shields). An **alarm bell** rings through the **last 3 seconds** before a raised shield runs out, and stops the moment it drops (nothing rings while it recharges). On the 3-second shield levels (1, 5 and 9) that means it rings from the moment you raise a full shield.

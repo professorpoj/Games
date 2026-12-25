@@ -1,4 +1,63 @@
 // Tiny WebAudio synth for placeholder sound effects (no asset files needed).
+
+/** A left/right control, or a plain pass-through on browsers without one. */
+function panner(c, at) {
+  if (!c.createStereoPanner) return c.createGain();
+  const p = c.createStereoPanner();
+  p.pan.value = at;
+  return p;
+}
+
+/**
+ * The laser beam: a bright, slightly detuned buzz through a wide phaser. Each ear gets its own
+ * run of all-pass filters, swept slowly in opposite directions, so the notches slide up one side
+ * while they slide down the other and it never sits still as a drone. Returns its volume control.
+ */
+export function laserVoice(c, out) {
+  const vol = c.createGain(), mix = c.createGain(), tone = c.createBiquadFilter();
+  vol.gain.value = 0;
+  tone.type = 'lowpass';
+  tone.frequency.value = 4200;
+  for (const [type, f, g] of [['sawtooth', 110, 0.8], ['sawtooth', 110.25, 0.8], ['square', 220.3, 0.4], ['sawtooth', 330.4, 0.35]]) {
+    const o = c.createOscillator(), k = c.createGain();
+    o.type = type;
+    o.frequency.value = f;
+    k.gain.value = g;
+    o.connect(k).connect(mix);
+    o.start();
+  }
+  mix.connect(tone);
+  // Two sweeps that never line up, so the pattern doesn't repeat.
+  const lfos = [[0.23, 1900], [0.071, 700]].map(([f, cents]) => {
+    const o = c.createOscillator();
+    o.frequency.value = f;
+    o.start();
+    return [o, cents];
+  });
+  for (const side of [-1, 1]) {
+    const pan = panner(c, side * 0.85), dry = c.createGain(), wet = c.createGain();
+    dry.gain.value = wet.gain.value = 0.5;
+    let node = tone;
+    for (let i = 0; i < 6; i++) {
+      const ap = c.createBiquadFilter();
+      ap.type = 'allpass';
+      ap.frequency.value = 850;
+      ap.Q.value = 0.75;
+      for (const [o, cents] of lfos) {
+        const depth = c.createGain();
+        depth.gain.value = side * cents;
+        o.connect(depth).connect(ap.detune);
+      }
+      node = node.connect(ap);
+    }
+    node.connect(wet).connect(pan);
+    tone.connect(dry).connect(pan);
+    pan.connect(vol);
+  }
+  vol.connect(out);
+  return vol;
+}
+
 export class Sfx {
   constructor() {
     this.ctx = null;
@@ -60,27 +119,12 @@ export class Sfx {
     src.stop(t + dur);
   }
 
-  /** Continuous neon-laser hum; level 0..1 (0 = silent). */
+  /** Continuous neon-laser beam; level 0..1 (0 = silent). */
   setLaser(level) {
     if (!this.ctx || this.ctx.state !== 'running') return;
     if (!this.enabled) level = 0;
-    if (level > 0 && !this.laserGain) {
-      const c = this.ctx;
-      this.laserGain = c.createGain();
-      this.laserGain.gain.value = 0;
-      const filt = c.createBiquadFilter();
-      filt.type = 'lowpass';
-      filt.frequency.value = 1400;
-      for (const [type, f] of [['sawtooth', 110], ['square', 221], ['sine', 880]]) {
-        const o = c.createOscillator();
-        o.type = type;
-        o.frequency.value = f;
-        o.connect(filt);
-        o.start();
-      }
-      filt.connect(this.laserGain).connect(this.out);
-    }
-    if (this.laserGain) this.laserGain.gain.setTargetAtTime(level * 0.05, this.ctx.currentTime, 0.03);
+    if (level > 0 && !this.laserGain) this.laserGain = laserVoice(this.ctx, this.out);
+    if (this.laserGain) this.laserGain.gain.setTargetAtTime(level * 0.08, this.ctx.currentTime, 0.03);
   }
 
   play(name, arg = 0) {

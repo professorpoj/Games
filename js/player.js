@@ -1,4 +1,4 @@
-import { PLAYER, CONTROLS, GROUND_H, WINGMAN, SHIELD, OVERDRIVE, HOMING, REAR } from './config.js';
+import { PLAYER, GROUND_H, WINGMAN, SHIELD, OVERDRIVE, HOMING, REAR } from './config.js';
 import { clamp, damp } from './utils.js';
 
 // Beam chains per power level: [x offset, y offset, angle, damage per bolt].
@@ -270,17 +270,6 @@ export class Player {
       const nx = this.x + (tx - this.x) * damp(9, dt);
       this.vx = (nx - this.x) / dt;
       this.x = nx;
-      input.dragDX = input.dragDY = 0;
-    } else if (input.dragDX || input.dragDY || input.dragActive) {
-      // Touch-drag: ship moves 1:1 with the finger (scaled), the most precise mode.
-      const sens = CONTROLS.dragSensitivity;
-      const dx = input.dragDX * sens, dy = input.dragDY * sens;
-      input.dragDX = input.dragDY = 0;
-      this.x += dx;
-      this.y += dy;
-      const k = damp(18, dt);
-      this.vx += (dx / dt - this.vx) * k;
-      this.vy += (dy / dt - this.vy) * k;
     } else {
       // Analog/digital: smoothly approach the target velocity (snappy, no drift).
       const k = damp(input.analog ? PLAYER.response : PLAYER.responseDigital, dt);

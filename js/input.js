@@ -1,5 +1,5 @@
-// Unified input: multi-touch on-screen controls (floating analog stick or
-// relative touch-drag on the left, FIRE / SHIELD / PULSE / BOMB... on the right) plus
+// Unified input: multi-touch on-screen controls (floating analog stick
+// on the left, FIRE / SHIELD / PULSE / BOMB... on the right) plus
 // keyboard for desktop testing.
 import { CONTROLS } from './config.js';
 
@@ -27,7 +27,6 @@ const hit = (b, p, slack = 1) => {
 export class Input {
   constructor(game) {
     this.game = game;
-    this.mode = 'stick';
     this.keys = new Set();
     this.pointers = new Map();
     this.stick = { id: null, bx: 0, by: 0, kx: 0, ky: 0, homeX: 0, homeY: 0 };
@@ -45,10 +44,6 @@ export class Input {
     this.moveX = 0;
     this.moveY = 0;
     this.analog = false;
-    this.dragDX = 0;
-    this.dragDY = 0;
-    this.dragId = null;
-    this.dragPos = null;
     this.fire = false;
     this.pulseQueued = false;
     this.bombQueued = false;
@@ -98,9 +93,6 @@ export class Input {
     this.keys.clear();
     this.pointers.clear();
     this.stick.id = null;
-    this.dragId = null;
-    this.dragPos = null;
-    this.dragDX = this.dragDY = 0;
     this.pulseQueued = this.bombQueued = this.shieldQueued = this.airQueued = this.pauseQueued = false;
     for (const b of Object.values(this.btn)) b.down = false;
   }
@@ -140,16 +132,12 @@ export class Input {
       if (rec.button === 'shield') this.shieldQueued = true;
       if (rec.button === 'air') this.airQueued = true;
     } else if (p.x < this.leftZone) {
-      if (this.mode === 'stick' && this.stick.id === null) {
+      if (this.stick.id === null) {
         rec.kind = 'stick';
         const s = this.stick;
         s.id = e.pointerId;
         s.bx = s.kx = p.x;
         s.by = s.ky = p.y;
-      } else if (this.mode === 'drag' && this.dragId === null) {
-        rec.kind = 'drag';
-        this.dragId = e.pointerId;
-        this.dragPos = p;
       }
     } else {
       // Right side but not on a button: becomes a "rolling" thumb that can slide onto FIRE.
@@ -212,10 +200,6 @@ export class Input {
       }
       s.kx = p.x;
       s.ky = p.y;
-    } else if (rec.kind === 'drag') {
-      this.dragDX += p.x - rec.x;
-      this.dragDY += p.y - rec.y;
-      this.dragPos = p;
     } else if (rec.kind === 'button' && rec.button === 'fire' || (rec.kind === 'button' && !rec.button)) {
       const cur = rec.button && this.btn[rec.button];
       if (!cur || !hit(cur, p, 1.45)) rec.button = this.rollTarget(p);
@@ -228,10 +212,6 @@ export class Input {
     const rec = this.pointers.get(e.pointerId);
     if (!rec) return;
     if (rec.kind === 'stick') this.stick.id = null;
-    if (rec.kind === 'drag') {
-      this.dragId = null;
-      this.dragPos = null;
-    }
     this.pointers.delete(e.pointerId);
   }
 
@@ -267,7 +247,6 @@ export class Input {
       this.moveY = y;
       this.analog = false;
     }
-    this.dragActive = this.dragId !== null;
     this.fire = b.fire.down || any(KEYS.fire) || this.game.settings.autoFire;
     this.missile = b.missile.down || any(KEYS.missile);
     this.nukeHeld = b.nuke.down || any(KEYS.nuke);

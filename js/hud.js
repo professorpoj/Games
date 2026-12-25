@@ -244,53 +244,37 @@ export function drawControls(ctx, g) {
 
   // Movement control.
   const s = input.stick, R = CONTROLS.stickRadius;
-  if (input.mode === 'stick') {
-    const active = s.id !== null;
-    const bx = active ? s.bx : s.homeX, by = active ? s.by : s.homeY;
-    let kx = active ? s.kx - bx : 0, ky = active ? s.ky - by : 0;
-    const d = Math.hypot(kx, ky);
-    if (d > R) {
-      kx *= R / d;
-      ky *= R / d;
-    }
-    ctx.fillStyle = `rgba(255,255,255,${active ? 0.1 : 0.05})`;
-    ctx.strokeStyle = `rgba(255,255,255,${active ? 0.45 : 0.2})`;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(bx, by, R, 0, TAU);
-    ctx.fill();
-    ctx.stroke();
-    // Dead-zone ring helps with precise small nudges.
-    ctx.strokeStyle = `rgba(255,255,255,${active ? 0.18 : 0.08})`;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(bx, by, R * CONTROLS.deadZone + 6, 0, TAU);
-    ctx.stroke();
-    ctx.fillStyle = `rgba(76,201,240,${active ? 0.55 : 0.2})`;
-    ctx.beginPath();
-    ctx.arc(bx + kx, by + ky, 27, 0, TAU);
-    ctx.fill();
-    if (!active) {
-      ctx.fillStyle = 'rgba(255,255,255,0.3)';
-      ctx.font = `700 10px ${SANS}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('MOVE', bx, by);
-    }
-  } else {
-    if (input.dragPos) {
-      ctx.strokeStyle = 'rgba(76,201,240,0.6)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(input.dragPos.x, input.dragPos.y, 26, 0, TAU);
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = 'rgba(255,255,255,0.25)';
-      ctx.font = `700 11px ${SANS}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('DRAG ANYWHERE HERE TO MOVE', s.homeX + 40, s.homeY + 40);
-    }
+  const active = s.id !== null;
+  const bx = active ? s.bx : s.homeX, by = active ? s.by : s.homeY;
+  let kx = active ? s.kx - bx : 0, ky = active ? s.ky - by : 0;
+  const d = Math.hypot(kx, ky);
+  if (d > R) {
+    kx *= R / d;
+    ky *= R / d;
+  }
+  ctx.fillStyle = `rgba(255,255,255,${active ? 0.1 : 0.05})`;
+  ctx.strokeStyle = `rgba(255,255,255,${active ? 0.45 : 0.2})`;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(bx, by, R, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  // Dead-zone ring helps with precise small nudges.
+  ctx.strokeStyle = `rgba(255,255,255,${active ? 0.18 : 0.08})`;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(bx, by, R * CONTROLS.deadZone + 6, 0, TAU);
+  ctx.stroke();
+  ctx.fillStyle = `rgba(76,201,240,${active ? 0.55 : 0.2})`;
+  ctx.beginPath();
+  ctx.arc(bx + kx, by + ky, 27, 0, TAU);
+  ctx.fill();
+  if (!active) {
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.font = `700 10px ${SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('MOVE', bx, by);
   }
 
   drawButton(ctx, b.fire, g.settings.autoFire ? 'AUTO' : '');

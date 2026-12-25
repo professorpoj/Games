@@ -15,7 +15,6 @@ let run = { score: 0, wave: 0 }; // the run that just ended (the game carries on
 function refreshUI() {
   const s = game.settings;
   const labels = {
-    mode: `CONTROLS: ${s.mode === 'stick' ? 'JOYSTICK' : 'TOUCH-DRAG'}`,
     autoFire: `AUTO-FIRE: ${s.autoFire ? 'ON' : 'OFF'}`,
     sound: `SOUND: ${s.sound ? 'ON' : 'OFF'}`,
     ship: `SHIP: ${{ original: 'ORIGINAL', biplane: 'WW1 BIPLANE', xfighter: 'X-FIGHTER' }[s.ship]}`,

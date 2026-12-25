@@ -201,7 +201,7 @@ A hulking brute of living crystal that can turn up **at any moment**, in any wav
 - **It flings crystal shards** in every direction, standing or on the run. They're heavy enough to fall in an arc, throwing them kicks it backwards, and they hurt whoever they hit. A shield stops them, but touching the golem itself will wreck you.
 - **Breaking it:** slabs of it snap off at two thirds and one third of its health, and each time it gets faster and angrier. At zero it shatters. That's worth 3,000 points and a random pickup, plus a chance of a U.
 - You score as usual for anything it destroys. Left alone, it loses interest after 20-27 s and sprints off. A wave never waits for it, and you can outrun it with the throttle.
-- It comes about every 90 s on average, never twice within 30, one at a time, in one of five gem colours. Add `?golem` to the link to meet one straight away. Tuning is `GOLEM`; the code is `js/golem.js`.
+- It comes about every 90 s on average, never twice within 30 and one at a time. It's cut from dark blue crystal, with aqua and pink growing through it. Add `?golem` to the link to meet one straight away. Tuning is `GOLEM`; the code is `js/golem.js`.
 
 ### Space force platoon
 

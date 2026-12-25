@@ -266,6 +266,18 @@ Every 5 waves the landscape changes as the next wave starts, crossfading over ab
 
 Ships, enemies, bullets and the HUD keep their colours. The decor themes live in `js/decor.js`.
 
+### Weather and geology
+
+The planet is a super-earth with a thick, alien atmosphere, and it has weather. One system at a time builds up in the background, with a pause in between. **It's only for show:** it's all drawn behind the mesas or further away, and nothing in the game reacts to it.
+
+- **Thunderstorm:** a supercell boils up behind the mountains, lit from inside. Each lightning bolt is a dim leader feeling its way down, then the bright return stroke and a flicker or two. A big one can set off a red sprite above the cloud.
+- **Crystal hail:** crystals tumble down on the wind, glinting as their faces turn, and shatter where they land. Bigger ones fall faster.
+- **Tornadoes:** a pair of funnels hang from the cloud. Each foot wanders and drags the rest after it, and debris goes round faster where the funnel is tighter.
+- **Volcano:** a cone is shoved up out of the ground in jolts, then erupts in surges: lava bombs on real arcs, ash that climbs while it's hot and shears off in the high wind, and lava running down the gullies.
+- **Colliding plates:** stress builds until a fault slips and a slab of crust jumps. The cracks between the slabs vent **noble gas** at high pressure, glowing its real colour (neon red-orange, argon violet, krypton green, xenon blue, helium peach). Every slip sends a fresh surge up the vents.
+
+To see one right away, add `?weather=storm`, `hail`, `tornado`, `volcano` or `quake` to the link. It all lives in `js/weather.js`.
+
 ### Mothership (boss)
 
 Boss battles come after every 5th wave, and **each boss has its own Mk count**: the mothership after waves 5, 15, 25..., **Pizzaborg** (below) after waves 10, 20, 50, 70, 100..., the **Space Whale** (below) after waves 30, 60, 90..., and the **Almighty Lobster of the Cosmic Void** (below) after waves 40, 80, 120... (120 is the lobster's, not the whale's). For the mothership, a warning sounds and it moves in on the right side of the screen. Its main weapon is a **big laser**:
@@ -435,6 +447,7 @@ js/brood.js           its nebula mist and energy eggs
 js/shelldrones.js     its barnacle, krill and sponge drones
 js/engines.js         engine, jet and servo sounds of the enemy machines
 js/missiles.js        homing missiles: thrust, steering, sonic booms and shock cones
+js/weather.js         background storms, hail, tornadoes, volcanoes and rising mountains
 js/asteroids.js       falling asteroids that hit everything
 js/orbs.js            the ruby shield's spinning orbs
 js/rotor.js           the emerald shield's laser rotor

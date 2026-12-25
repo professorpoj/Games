@@ -4,6 +4,7 @@
 import { mulberry32, TAU, shiftHue } from './utils.js';
 import { GROUND_H } from './config.js';
 import { DECORS } from './decor.js';
+import { Weather } from './weather.js';
 
 const TILE = 1400;
 
@@ -105,6 +106,7 @@ export class Background {
     this.decor = 0;   // index into DECORS for the near layer's props
     this.prev = null; // previous palette, kept while crossfading
     this.fade = 1;
+    this.weather = new Weather();
   }
 
   build(W, H, scale) {
@@ -130,8 +132,9 @@ export class Background {
     if (this.W) this.rebuild(this.W, this.H, this.scale);
   }
 
-  tick(dt) {
+  tick(dt, scroll) {
     this.tickOrbit(dt);
+    if (this.W) this.weather.tick(dt, { W: this.W, H: this.H, hue: this.hue, scroll });
     if (!this.prev) return;
     this.fade += dt / 2.5;
     if (this.fade >= 1) {
@@ -560,13 +563,15 @@ export class Background {
     const spr = pos.body === 'A' ? set.planetA : set.giant;
     if (spr) ctx.drawImage(spr.canvas, pos.x - spr.w / 2, pos.y - spr.h / 2, spr.w, spr.h);
     const s = this.scale;
-    for (const L of set.layers) {
+    set.layers.forEach((L, i) => {
+      // Weather comes in behind the far ridges, and between them and the mesas.
+      if (i < 2) this.weather.draw(ctx, scroll, i === 0);
       const w = L.canvas.width / s; // exact logical width of the tile bitmap
       const off = (((scroll * L.factor) % w) + w) % w;
       for (let x = -off; x < this.W; x += w) {
         ctx.drawImage(L.canvas, Math.round(x * s) / s, L.top, w, L.h);
       }
-    }
+    });
   }
 
   /** Height of the ground surface at a screen x, matching exactly what is drawn. */

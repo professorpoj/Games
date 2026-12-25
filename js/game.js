@@ -778,7 +778,7 @@ export class Game {
     this.collide();
     this.engines.update(dt);
     this.particles.update(dt);
-    this.bg.tick(dt);
+    this.bg.tick(dt, this.scroll);
 
     compact(this.enemies);
     compact(this.swarms);

@@ -1,6 +1,7 @@
 import { Game } from './game.js';
 import { DT, MAX_STEPS_PER_FRAME } from './config.js';
 import { drawShip, HERO_COLORS } from './player.js';
+import { loadout } from './cannons.js';
 import { tidyName, lastName, record, top, shared } from './leaderboard.js';
 import { autoUpdate } from './update.js';
 
@@ -202,7 +203,7 @@ const preview = $('ship-preview');
 function drawPreview(now) {
   const c = preview.getContext('2d');
   c.clearRect(0, 0, preview.width, preview.height);
-  drawShip(c, preview.width / 2 + 6, preview.height / 2, 0, 0, now / 1000, 3, HERO_COLORS, game.settings.ship);
+  drawShip(c, preview.width / 2 - 6, preview.height / 2, 0, 0, now / 1000, 2.5, HERO_COLORS, game.settings.ship, { tiers: loadout(game.player), kick: 0, heat: 0, laser: 0 });
 }
 
 // Fixed-timestep loop with render interpolation: identical game feel at 60/90/120 Hz.

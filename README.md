@@ -88,6 +88,7 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted name
 
   A cyan shield lets bombs straight through, so dodge the crosshairs until you reach purple. The shield button, its ring, the bubble and the HUD meter all take the tier's colour, and the HUD shows `S<level> <seconds>s`. S drops are rare (any enemy at 20% of its normal drop chance, Bulwarks 30%, and every beaten boss drops one). At level 20 an S is worth 3,000 points. Tuning is `SHIELD` in `js/config.js`.
 - **Ship looks** (pause menu, **SHIP** button with a live preview): Original, WW1 biplane or X-fighter (four wings crossing in an X with a pointed fuselage). Wingmen match. Purely visual: the hitbox, speed, guns and upgrades are the same, and the choice is remembered.
+- **Cannon modules:** every **U** bolts another gun on to your ship, or rebuilds one bigger, in the colour of the bolts it fires: light blue autocannons, then orange heavy cannons with cooling rings and an ammo drum, then red armoured twin barrels, then two pink neon laser emitters. There's a mount for each of the 7 beams on all three ship looks, they recoil and heat up as you fire, and losing power takes them off again. **R** guns get smaller ones under the tail. Only for show: the hitbox is the same. The code is `js/cannons.js`.
 - **Joystick:** the stick appears wherever your left thumb lands and follows it if you drag past the edge, so changing direction is always instant. It has a small dead zone and a gentle response curve for fine adjustments.
 - **Auto-fire** can be turned on in the menu.
 
@@ -497,6 +498,7 @@ js/eel.js             the 5th Dimensional Eel: its course through space and time
 js/eelart.js          how it, its rips and the black hole are drawn
 js/shelldrones.js     its barnacle, krill and sponge drones
 js/engines.js         engine, jet and servo sounds of the enemy machines
+js/cannons.js         the cannon modules that U pickups bolt on to your ship
 js/throttle.js        the afterburner and running past swarms
 js/fallout.js         the mushroom cloud and fallout a NUKE leaves behind
 js/missiles.js        homing missiles: thrust, steering, sonic booms and shock cones

@@ -1,5 +1,6 @@
 import { PLAYER, GROUND_H, WINGMAN, SHIELD, OVERDRIVE, HOMING, REAR } from './config.js';
 import { clamp, damp } from './utils.js';
+import { loadout, drawCannons, drawCannon } from './cannons.js';
 
 // Beam chains per power level: [x offset, y offset, angle, damage per bolt].
 // At max power the order is also the overdrive upgrade order: the centre chain
@@ -44,6 +45,19 @@ export class Player {
     // level 0 = no wingman in that slot.
     this.wings = [-1, 1].map((side) => ({ side, level: 0, x: 0, y: 0, px: 0, py: 0, bombCd: 0, invuln: 0 }));
     this.lastWingUpgraded = 1;
+    this.heat = 0;          // how hard the guns have been working, 0..1 (only for looks)
+    this.fit = Array(7).fill(-9); // when each cannon module was last put on or rebuilt
+    this.tiers = loadout(this);
+  }
+
+  /** What its cannon modules look like right now (see cannons.js). */
+  gear(t) {
+    const now = loadout(this);
+    now.forEach((tier, i) => {
+      if (tier > this.tiers[i]) this.fit[i] = t;
+    });
+    this.tiers = now;
+    return { tiers: now, fit: this.fit, kick: clamp(this.fireCd / PLAYER.fireInterval, 0, 1), heat: this.heat, laser: this.laser };
   }
 
   spawn() {
@@ -302,6 +316,8 @@ export class Player {
       }
     } else if (this.fireCd < 0) this.fireCd = 0;
 
+    this.heat += ((input.fire ? 1 : 0) - this.heat) * damp(5, dt);
+
     // Neon laser snaps to full power while FIRE is held, then cuts out on release.
     const lasing = input.fire && this.entry <= 0 && this.laserSources().length > 0;
     this.laser = lasing ? Math.min(1, this.laser + dt / OVERDRIVE.laserRamp) : Math.max(0, this.laser - dt / 0.1);
@@ -387,8 +403,7 @@ function fillPoly(ctx, pts, fill, stroke, lw = 1.2) {
 }
 
 /** WW1-era biplane from the side: stacked wings, struts and wires, open cockpit, spinning prop. */
-function drawBiplane(ctx, tilt, t, c) {
-  ctx.rotate(tilt * 0.3); // noses up into a climb and down into a dive
+function drawBiplane(ctx, t, c) {
   // Landing gear.
   ctx.strokeStyle = c.edge;
   ctx.lineWidth = 1.3;
@@ -465,10 +480,7 @@ function drawBiplane(ctx, tilt, t, c) {
 }
 
 /** X-shaped fighter: four blade wings crossing in an X, with a needle fuselage running out of it. */
-function drawXFighter(ctx, tilt, c) {
-  ctx.rotate(tilt * 0.16);
-  // Banking closes the X a little.
-  const k = 1 - Math.abs(tilt) * 0.3;
+function drawXFighter(ctx, k, c) {
   for (const s of [-1, 1]) {
     fillPoly(ctx, [[-1, 0], [-8, 0], [-19, 16 * s * k], [-13, 16 * s * k]], c.hull, c.edge); // aft blades
     fillPoly(ctx, [[-7, 0], [1, 0], [10, 14 * s * k], [5, 14 * s * k]], c.hull, c.edge);     // forward blades
@@ -489,12 +501,16 @@ function drawXFighter(ctx, tilt, c) {
 }
 
 /** A ship facing right, in the chosen look. The original is an arrowhead hull with an engine flame. */
-export function drawShip(ctx, x, y, tilt, vx, t, scale, colors, skin = 'original') {
+/** `gear`: its cannon modules, if it has any (see Player.gear). */
+export function drawShip(ctx, x, y, tilt, vx, t, scale, colors, skin = 'original', gear = null) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
   if (skin === 'biplane') {
-    drawBiplane(ctx, tilt, t, colors);
+    ctx.rotate(tilt * 0.3); // noses up into a climb and down into a dive
+    if (gear) drawCannons(ctx, skin, gear, t, true);
+    drawBiplane(ctx, t, colors);
+    if (gear) drawCannons(ctx, skin, gear, t, false);
     ctx.restore();
     return;
   }
@@ -517,7 +533,18 @@ export function drawShip(ctx, x, y, tilt, vx, t, scale, colors, skin = 'original
   ctx.fill();
   ctx.globalCompositeOperation = 'source-over';
   if (skin === 'xfighter') {
-    drawXFighter(ctx, tilt, colors);
+    const k = 1 - Math.abs(tilt) * 0.3; // banking closes the X a little
+    const guns = (under) => {
+      if (!gear) return;
+      ctx.save();
+      ctx.scale(1, k);
+      drawCannons(ctx, skin, gear, t, under);
+      ctx.restore();
+    };
+    ctx.rotate(tilt * 0.16);
+    guns(true);
+    drawXFighter(ctx, k, colors);
+    guns(false);
     ctx.restore();
     return;
   }
@@ -525,6 +552,7 @@ export function drawShip(ctx, x, y, tilt, vx, t, scale, colors, skin = 'original
   // Fake banking: rotate a touch and squash vertically with vertical speed.
   ctx.rotate(tilt * 0.16);
   ctx.scale(1, 1 - Math.abs(tilt) * 0.25);
+  if (gear) drawCannons(ctx, skin, gear, t, true);
   ctx.beginPath();
   ctx.moveTo(HULL[0][0], HULL[0][1]);
   for (let i = 1; i < HULL.length; i++) ctx.lineTo(HULL[i][0], HULL[i][1]);
@@ -541,34 +569,28 @@ export function drawShip(ctx, x, y, tilt, vx, t, scale, colors, skin = 'original
   ctx.fillStyle = colors.edge;
   ctx.fillRect(-11, -14, 6, 2);
   ctx.fillRect(-11, 12, 6, 2);
+  if (gear) drawCannons(ctx, skin, gear, t, false);
   ctx.restore();
 }
 
-/** The hero ship (pale blue) plus its small green wingmen, all in the chosen look. */
-const REAR_TIP = ['#4cc9f0', '#ff9a2e', '#ff3b3b'];
-
-/** Stub barrels on a turret ring at the tail, one per open rear gun, tipped in its bolt colour. */
-function drawRearGuns(ctx, x, y, p) {
+/** Smaller cannon modules under the tail, one per open rear gun. */
+function drawRearGuns(ctx, x, y, p, t) {
   if (!p.rear) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(p.tilt * 0.16);
   for (const [ox, oy, ang, , tier] of p.rearGuns()) {
     ctx.save();
-    ctx.translate(ox * 0.75, oy * 0.8);
+    ctx.translate(ox * 0.9, oy * 0.9);
     ctx.rotate(ang);
-    ctx.fillStyle = '#2b3448';
-    ctx.strokeStyle = HERO_COLORS.hull;
-    ctx.lineWidth = 0.9;
-    ctx.fillRect(-1, -2.6, 9, 5.2);
-    ctx.strokeRect(-1, -2.6, 9, 5.2);
-    ctx.fillStyle = REAR_TIP[tier];
-    ctx.fillRect(7, -1.8, 3, 3.6);
+    ctx.scale(0.75, 0.75);
+    drawCannon(ctx, tier, t, clamp(p.fireCd / PLAYER.fireInterval, 0, 1), p.heat, oy > 0 ? 1 : -1);
     ctx.restore();
   }
   ctx.restore();
 }
 
+/** The hero ship (pale blue) plus its small green wingmen, all in the chosen look. */
 export function drawPlayer(ctx, x, y, p, t, alpha) {
   const skin = p.game.settings.ship, bank = p.game.fallout.bank;
   // Strafing away from a NUKE: every ship rolls up onto one wing with its nose swung out.
@@ -591,8 +613,8 @@ export function drawPlayer(ctx, x, y, p, t, alpha) {
   });
   ctx.globalAlpha = blinking(p.invuln) ? 0.35 : 1;
   banked(x, y, () => {
-    drawShip(ctx, x, y, p.tilt, p.vx, t, 1, HERO_COLORS, skin);
-    drawRearGuns(ctx, x, y, p);
+    drawRearGuns(ctx, x, y, p, t);
+    drawShip(ctx, x, y, p.tilt, p.vx, t, 1, HERO_COLORS, skin, p.gear(t));
   });
   ctx.globalAlpha = 1;
 }

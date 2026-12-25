@@ -310,7 +310,7 @@ Light ships are thrown about, heavy ones barely move. It does no damage of its o
 
 ### Weather and geology
 
-The planet is a super-earth with a thick, alien atmosphere, and it has weather. One system at a time builds up in the background, with a pause in between. **It's only for show:** it's all drawn behind the mesas or further away, and nothing in the game reacts to it.
+The planet is a super-earth with a thick, alien atmosphere, and it has weather. One system at a time builds up in the background, slowly, with about 48 seconds of clear sky in between. (`PAUSE` and `FLOW` at the top of `js/weather.js` set how often it comes and how fast it all moves, mines included.) **It's only for show:** it's all drawn behind the mesas or further away, and nothing in the game reacts to it.
 
 - **Thunderstorm:** a supercell boils up behind the mountains, lit from inside. Each lightning bolt is a dim leader feeling its way down, then the bright return stroke and a flicker or two. A big one can set off a red sprite above the cloud.
 - **Crystal hail:** crystals tumble down on the wind, glinting as their faces turn, and shatter where they land. Bigger ones fall faster.
@@ -500,6 +500,7 @@ js/cheese.js          the blaster's sine wave rounds and falling chunks
 js/hovertanks.js      hover tanks: three species, five tiers, armour that blows off
 js/debris.js          broken-off pieces that fall, bounce, settle and wreck vehicles
 js/leaderboard.js     shared high scores (firebase-rules.json is its database's rules)
+js/changelog.js       what's new, by date, for the UPDATES page on the title screen (add new things to the top)
 js/update.js          reloads the title screen when the site has a newer version
 js/whale.js           the Space Whale: jointed body, inhale, spout and breach
 js/lobster.js         the Almighty Lobster: sections, claws, whiskers, tail and its fight

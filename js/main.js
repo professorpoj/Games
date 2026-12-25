@@ -4,11 +4,12 @@ import { drawShip, HERO_COLORS } from './player.js';
 import { loadout } from './cannons.js';
 import { tidyName, lastName, record, top, shared } from './leaderboard.js';
 import { autoUpdate } from './update.js';
+import { CHANGELOG } from './changelog.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
 const game = new Game(canvas, $('safe-probe'));
-const screens = { title: $('title'), paused: $('pause'), gameover: $('gameover'), scores: $('scores') };
+const screens = { title: $('title'), paused: $('pause'), gameover: $('gameover'), scores: $('scores'), updates: $('updates') };
 const isTouch = () => game.input.showTouch;
 
 let run = { score: 0, wave: 0 }; // the run that just ended (the game carries on behind the menu)
@@ -113,6 +114,23 @@ async function showBoard() {
     : shared ? "Can't reach the leaderboard. Scores on this phone:" : 'Scores on this phone', list);
 }
 
+/** What's new, by day (see changelog.js). */
+function showUpdates() {
+  const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text }), list = $('news');
+  list.replaceChildren(...CHANGELOG.flatMap(([day, items]) => {
+    const ul = el('ul', '');
+    for (const [name, about] of items) {
+      const li = el('li', '');
+      li.append(el('strong', name), el('span', about));
+      ul.append(li);
+    }
+    return [el('h3', day), ul];
+  }));
+  showScreen('updates');
+  list.scrollTop = 0;
+  list.focus({ preventScroll: true }); // so the arrow keys scroll it
+}
+
 let wantFull = true; // until the player turns it off with the FULLSCREEN button
 const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 
@@ -175,6 +193,9 @@ document.addEventListener('click', (e) => {
       break;
     case 'scores':
       showScreen('scores');
+      break;
+    case 'updates':
+      showUpdates();
       break;
     case 'fullscreen':
       toggleFullscreen();

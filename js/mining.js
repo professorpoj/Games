@@ -5,7 +5,7 @@
 //
 // A site is a row of machines on one mesa. What doesn't move is painted once into a canvas; the
 // rest is worked out from the clock, so there's nothing to simulate.
-import { canvas, soft, stamp } from './weather.js';
+import { canvas, soft, stamp, FLOW } from './weather.js';
 import { DECORS } from './decor.js';
 import { TAU, clamp, rand, choose, shuffle } from './utils.js';
 
@@ -368,11 +368,11 @@ export class Mining {
    * New sites open just off the right edge of the screen and come into view with the land.
    */
   tick(dt, bg, scroll) {
-    this.t += dt;
+    this.t += dt * FLOW;
     this.sites = this.sites.filter((s) => s.x - scroll * FACTOR > -s.w);
     if ((this.noise -= dt) <= 0) {
       // Something at one of the sites you can see makes a noise, now and then.
-      this.noise = rand(2.2, 5);
+      this.noise = rand(4, 9);
       const heard = this.sites.filter((s) => s.x - scroll * FACTOR < bg.W);
       if (heard.length) bg.play('mine', choose(choose(heard).units).name);
     }
@@ -383,11 +383,11 @@ export class Mining {
     const kind = this.only !== null ? (PLANS[this.only] ? this.only : choose(['tectonic', 'crystal'])) : quaking ? 'tectonic' : crystals || this.lucky ? 'crystal' : null;
     if (!kind) {
       this.wait = 6;
-      this.lucky = Math.random() < 0.03;
+      this.lucky = Math.random() < 0.015;
       return;
     }
     this.lucky = false;
-    if (this.open(kind, bg, scroll)) this.wait = this.only !== null ? 5 : quaking ? rand(26, 42) : rand(75, 125);
+    if (this.open(kind, bg, scroll)) this.wait = this.only !== null ? 5 : quaking ? rand(45, 70) : rand(150, 250);
     else this.wait = 1;
   }
 

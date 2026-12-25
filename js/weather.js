@@ -9,7 +9,10 @@
 import { TAU, rand, choose, clamp, lerp, shuffle, shiftHue } from './utils.js';
 
 const STEP = 1 / 60;
-const PAUSE = [7, 14];  // seconds of clear weather between systems
+const PAUSE = [38, 58]; // seconds of clear weather between systems
+// How fast it all moves. It's far away and huge, so it's slow. Times inside a system (`last` and the
+// rest) are in its own seconds, 1 / FLOW as long on the clock.
+export const FLOW = 0.55;
 const FAR = 0.07, MID = 0.17; // scroll factors: behind the far ridges (0.1), and between them and the mesas (0.26)
 
 // ---------------------------------------------------------------- sprites
@@ -241,7 +244,7 @@ function* paintCell(cell, g, hue, rain) {
 }
 
 class Storm {
-  constructor(env, { rain = true, every = [0.5, 2.6], last = 34, wide = 0.66 } = {}) {
+  constructor(env, { rain = true, every = [0.5, 2.6], last = 22, wide = 0.66 } = {}) {
     Object.assign(this, { factor: rain ? FAR : MID, far: rain, t: 0, last, every, wait: 3, bolts: [], heat: [0, 0, 0], jet: null });
     this.top = env.H * (rain ? 0.1 : 0.06);
     const w = env.W * wide, h = env.H * (rain ? 0.6 : 0.34), [c, g] = canvas(w, h, CELL_RES);
@@ -353,7 +356,7 @@ const ICE = ['#bff4ff', '#e3d0ff', '#ffffff', '#ffc9ee'];
 /** Long crystals tumbling down on the wind. They glint as their faces catch the light, and burst where they land. */
 class Hail {
   constructor(env) {
-    Object.assign(this, { factor: MID, t: 0, last: 26, list: [], chips: [] });
+    Object.assign(this, { factor: MID, t: 0, last: 17, list: [], chips: [] });
     this.x0 = env.scroll * MID;
     this.wind = -rand(90, 190);
     this.cloud = new Storm(env, { rain: false, every: [1.5, 5], last: this.last + 2, wide: 0.9 });
@@ -524,8 +527,8 @@ class Funnel {
 
 class Tornado {
   constructor(env) {
-    Object.assign(this, { factor: MID, t: 0, last: 34, env });
-    this.cloud = new Storm(env, { rain: false, last: 38, every: [1, 3.5], wide: 0.62 });
+    Object.assign(this, { factor: MID, t: 0, last: 22, env });
+    this.cloud = new Storm(env, { rain: false, last: 25, every: [1, 3.5], wide: 0.62 });
     this.cloud.at(env, 0.85);
     this.x0 = this.cloud.x0;
     this.funnels = [new Funnel(env, -20, 1, 3), new Funnel(env, 170, 0.55, 9)];
@@ -537,7 +540,7 @@ class Tornado {
   }
 
   gone() {
-    return this.t > 38;
+    return this.t > 25;
   }
 
   update(dt, env) {
@@ -622,7 +625,7 @@ const LAVA_G = 210;
 
 class Volcano {
   constructor(env) {
-    Object.assign(this, { factor: FAR, far: true, t: 0, last: 44, ash: [], bombs: [], bolts: [], wait: 0, power: 0, slip: 0, rise: 0, riseV: 0, lift: 0 });
+    Object.assign(this, { factor: FAR, far: true, t: 0, last: 29, ash: [], bombs: [], bolts: [], wait: 0, power: 0, slip: 0, rise: 0, riseV: 0, lift: 0 });
     this.cone = buildCone(env.W * 0.44, env.H * 0.42, env.hue);
     this.peak = env.H * 0.31;
     this.x0 = env.W * rand(0.55, 0.8) + env.scroll * FAR;
@@ -818,7 +821,7 @@ function buildSlab(w, h, hue) {
 /** Two plates grinding together. Stress builds until a fault slips, and the slab jumps. */
 class Quake {
   constructor(env) {
-    Object.assign(this, { factor: MID, t: 0, last: 30, gas: [], dust: [] });
+    Object.assign(this, { factor: MID, t: 0, last: 20, gas: [], dust: [] });
     this.floor = env.H * 0.86;
     this.x0 = env.W * rand(0.42, 0.6) + env.scroll * MID;
     this.slabs = [];
@@ -993,7 +996,7 @@ export class Weather {
     this.spare = Math.min(this.spare + dt, 0.1);
     while (this.spare >= STEP) {
       this.spare -= STEP;
-      for (const e of this.list) e.update(STEP, env);
+      for (const e of this.list) e.update(STEP * FLOW, env);
       this.list = this.list.filter((e) => !e.gone(e.x0 - env.scroll * e.factor));
       if (this.list.some((e) => e.busy) || (this.wait -= STEP) > 0) continue;
       this.wait = this.only ? 2 : rand(...PAUSE);

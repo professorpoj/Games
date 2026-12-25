@@ -168,6 +168,42 @@ input::placeholder { color: rgba(255, 255, 255, 0.35); }
 .board .who { white-space: pre; }
 .board li:first-child { color: var(--gold); }
 .board li.me { background: rgba(76, 201, 240, 0.22); border-radius: 6px; }
+/* What's new: a scrolling list under a heading that stays put. */
+.panel.news { width: min(720px, 100%); height: 100%; overflow: hidden; align-items: stretch; }
+.news-head { display: flex; align-items: center; justify-content: space-between; }
+.news-head h2 { font-size: clamp(20px, 7vh, 36px); }
+.news-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  outline: none;
+  padding: 0 14px 10px 0;
+  text-align: left;
+  scrollbar-color: rgba(76, 201, 240, 0.6) transparent;
+}
+.news-list h3 {
+  position: sticky;
+  top: 0;
+  margin: 0;
+  padding: 6px 10px;
+  font-size: clamp(13px, 4.2vh, 17px);
+  letter-spacing: 0.08em;
+  color: #1a1206;
+  background: var(--gold);
+  border-radius: 6px;
+}
+.news-list ul { margin: 6px 0 16px; padding: 0; list-style: none; }
+.news-list li {
+  padding: 7px 10px;
+  font-size: clamp(13px, 3.7vh, 15px);
+  line-height: 1.35;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.news-list strong { display: block; color: #fff; }
+.news-list span { color: #cfc6ea; }
 /* Phone keyboard up: keep the name box in the strip of screen left above it. */
 @media (pointer: coarse) {
   #gameover:has(input:focus) { align-items: flex-start; }

@@ -28,6 +28,7 @@
         <button data-setting="sound"></button>
         <button data-action="fullscreen">FULLSCREEN</button>
         <button data-action="scores">LEADERBOARD</button>
+        <button data-action="updates">UPDATES</button>
       </div>
       <p class="help touch-help">Left thumb: move &middot; Right thumb: FIRE &middot; SHIELD blocks bullets &middot; PULSE hits every enemy &middot; BOMB drops a heavy bomb &middot; NUKE (hold) wipes out the wave but costs your wingmen and lasers &middot; MISSILE fires homing missiles &middot; AIR calls in a fighter (both once collected)</p>
       <p class="help key-help">WASD / Arrows move &middot; Space fire &middot; V shield &middot; X pulse &middot; B bomb &middot; N nuke (hold) &middot; M missiles &middot; F air support &middot; P pause</p>
@@ -80,6 +81,16 @@
     <div class="panel">
       <div class="board"></div>
       <button data-action="menu">BACK</button>
+    </div>
+  </div>
+
+  <div id="updates" class="overlay hidden">
+    <div class="panel news">
+      <div class="news-head">
+        <h2>UPDATES</h2>
+        <button data-action="menu">BACK</button>
+      </div>
+      <div class="news-list" id="news" tabindex="0"></div>
     </div>
   </div>
 

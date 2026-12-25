@@ -5,6 +5,7 @@ import { mulberry32, TAU, shiftHue } from './utils.js';
 import { GROUND_H } from './config.js';
 import { DECORS } from './decor.js';
 import { Weather } from './weather.js';
+import { Mining } from './mining.js';
 
 const TILE = 1400;
 
@@ -107,6 +108,7 @@ export class Background {
     this.prev = null; // previous palette, kept while crossfading
     this.fade = 1;
     this.weather = new Weather();
+    this.mining = new Mining();
   }
 
   build(W, H, scale) {
@@ -135,6 +137,7 @@ export class Background {
   tick(dt, scroll) {
     this.tickOrbit(dt);
     if (this.W) this.weather.tick(dt, { W: this.W, H: this.H, hue: this.hue, scroll });
+    if (this.W) this.mining.tick(dt, this, scroll);
     if (!this.prev) return;
     this.fade += dt / 2.5;
     if (this.fade >= 1) {
@@ -407,6 +410,16 @@ export class Background {
     });
     const top = base - amp - 6;
     const { c, g } = layerCanvas(TILE, H - top, scale);
+    // The flat tops, for the mining operations. (The bitmap is a hair wider or narrower than TILE.)
+    this.mesaW = c.width / scale;
+    this.mesas = [];
+    segs.reduce((at, s, i) => {
+      const x0 = at + (i ? slopes[i - 1] : 0), x1 = at + s.w - slopes[i], q = this.mesaW / TILE;
+      const last = this.mesas[this.mesas.length - 1];
+      if (last && last.y === s.h) last.w = x1 * q - last.x; // the same mesa carries on
+      else this.mesas.push({ x: x0 * q, w: (x1 - x0) * q, y: s.h });
+      return at + s.w;
+    }, 0);
     const grd = g.createLinearGradient(0, 0, 0, H - top);
     grd.addColorStop(0, '#3a1640');
     grd.addColorStop(1, '#1c0a24');
@@ -574,6 +587,7 @@ export class Background {
       for (let x = -off; x < this.W; x += w) {
         ctx.drawImage(L.canvas, Math.round(x * s) / s, L.top, w, L.h);
       }
+      if (i === 1) this.mining.draw(ctx, scroll);
     });
   }
 

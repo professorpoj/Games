@@ -314,6 +314,8 @@ The planet is a super-earth with a thick, alien atmosphere, and it has weather. 
 
 To see one right away, add `?weather=storm`, `hail`, `tornado`, `volcano` or `quake` to the link. It all lives in `js/weather.js`.
 
+**Mining operations** turn up on the mesas now and then, wherever there's something worth digging for. Where mountains are pushing up or a volcano is erupting, it's drill rigs over open fissures (with their gas flares), smelters pouring metal, and conveyors of glowing ore. In crystal country it's laser cutters slicing up crystal stands and bucket-wheel excavators eating along a seam. Both have winding towers with their cages going up and down, dump trucks shuttling back and forth, and floodlights. Also only for show. Add `?mine=tectonic` or `?mine=crystal` to the link to see them right away; they're in `js/mining.js`.
+
 ### Mothership (boss)
 
 Boss battles come after every 5th wave, and **each boss has its own Mk count**: the mothership after waves 5, 15, 25..., **Pizzaborg** (below) after waves 10, 20, 70, 110..., the **Space Whale** (below) after waves 30, 60, 90..., and the **Almighty Lobster of the Cosmic Void** (below) after waves 40, 80, 120... (120 is the lobster's, not the whale's), and the **5th Dimensional Eel** (below) after waves 50, 100, 150... For the mothership, a warning sounds and it moves in on the right side of the screen. Its main weapon is a **big laser**:
@@ -507,6 +509,7 @@ js/throttle.js        the afterburner and running past swarms
 js/fallout.js         the mushroom cloud and fallout a NUKE leaves behind
 js/missiles.js        homing missiles: thrust, steering, sonic booms and shock cones
 js/weather.js         background storms, hail, tornadoes, volcanoes and rising mountains
+js/mining.js          mining operations on the mesas: rigs, smelters, excavators, laser cutters
 js/air.js             shock waves, the suction behind them, and implosions
 js/asteroids.js       falling asteroids that hit everything
 js/orbs.js            the ruby shield's spinning orbs

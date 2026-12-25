@@ -372,6 +372,17 @@ export class Sfx {
         if (arg) this.noise(0.3, 0.07, 1800, 400);
         else [0, 0.18, 0.36].forEach((d, i) => this.tone('sine', 520 + i * 170, 1300 + i * 260, 0.7, 0.05, d));
         break;
+      case 'burner':
+        // An afterburner lighting: a thud, then a roar tearing upward.
+        this.tone('sine', 130, 36, 0.35, 0.34);
+        this.noise(0.12, 0.3, 5000, 700);
+        this.noise(1.1, 0.16, 500, 3600);
+        this.tone('sawtooth', 70, 190, 0.9, 0.09);
+        break;
+      case 'burnerOff':
+        this.noise(0.6, 0.12, 2400, 200);
+        this.tone('sawtooth', 170, 45, 0.55, 0.06);
+        break;
       case 'implode':
         // Air rushing in to a point (rising), then the clap as it meets. arg = size.
         this.noise(0.42, 0.16 * arg, 260, 4200);

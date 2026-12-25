@@ -401,6 +401,23 @@ export const ROBOT = {
 // Homing missiles from the very rare orange "H" pickup (one per mothership
 // defeated). Each H adds a missile to the salvo, up to 5. Fired with the
 // MISSILE button; each missile chases the nearest enemy.
+// Afterburner from T pickups: tap THROTTLE to run past a swarm (see throttle.js).
+export const THROTTLE = {
+  color: '#5a8cff',
+  times: [2.5, 3.5, 4.5, 6], // seconds a full burn lasts, by level
+  recharge: 5,           // a full recharge takes the burn time x this (the same as the shield)
+  least: 0.25,           // meter needed to light it again
+  speed: 950,            // added to the usual cruise (170): Mach 1.12
+  spool: 3.2,            // how fast it gets there
+  coast: 3,              // and how fast it slows back down
+  surge: 90,             // how hard it pushes the ship toward the right of the screen
+  deathLoss: 1,          // levels lost with a ship
+  bonus: 2000,           // points for a T once maxed
+  dropMul: 0.1,          // T drop chance = enemy drop chance x this
+  bigDrop: 0.2,          // from flagships and tanks
+  bossDrop: 0.5,         // from beaten bosses and the Titan
+};
+
 // Shock waves through the planet's air (see air.js).
 export const AIR_SHOCK = {
   least: 34,             // explosions smaller than this don't raise a wave

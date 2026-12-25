@@ -77,7 +77,7 @@ export class Director {
     // pickups (see Game.start).
     const params = new URLSearchParams(location.search), start = parseInt(params.get('wave'), 10);
     this.alwaysBonus = params.has('bonus');
-    this.gifts = [...(params.get('give') || '').toUpperCase().matchAll(/([UPBSWHNRA])(\d{0,2})/g)];
+    this.gifts = [...(params.get('give') || '').toUpperCase().matchAll(/([UPBSWHNRAT])(\d{0,2})/g)];
     this.practice = start > 1 || this.alwaysBonus || this.gifts.length > 0; // test links don't count for the leaderboard
     if (!demo && start > 1) {
       this.wave = start - 1;

@@ -1,6 +1,6 @@
 import {
   VIEW_H, MIN_ASPECT, MAX_ASPECT, MAX_DPR, SCROLL_SPEED, PLAYER,
-  ENEMY_BULLET_CAP, BULLET_DENSITY, EXTRA_LIFE_EVERY, ROBOT, NUKE, PULSE, BOMB, CHAIN_WINDOW, WINGMAN, SHIELD, OVERDRIVE, U_DROP_RATE, HOMING, TIER_UP, REAR, AIR,
+  ENEMY_BULLET_CAP, BULLET_DENSITY, EXTRA_LIFE_EVERY, ROBOT, NUKE, PULSE, BOMB, CHAIN_WINDOW, WINGMAN, SHIELD, OVERDRIVE, U_DROP_RATE, HOMING, TIER_UP, REAR, AIR, THROTTLE,
 } from './config.js';
 import { Pool, compact, clamp, rand, damp, segDist2, TAU } from './utils.js';
 import { Input } from './input.js';
@@ -29,12 +29,13 @@ import { Asteroids } from './asteroids.js';
 import { Orbs } from './orbs.js';
 import { Rotor } from './rotor.js';
 import { Air } from './air.js';
+import { Throttle } from './throttle.js';
 import { AirSupport } from './airsupport.js';
 import { Sfx } from './audio.js';
 import { drawHud, drawControls } from './hud.js';
 
 const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, rocket: 5, mortar: 6, shell: 5, wave: 6, grenade: 5, egg: 11, blaster: 6, ...ORDNANCE_R };
-const POWERUP_COLOR = { U: '#ffd23f', B: '#ffb347', P: '#ff5fd2', S: '#7df9ff', W: '#5dff7a', H: '#ff7b3a', N: '#d4ff2a', R: '#e4ecff', A: AIR.color };
+const POWERUP_COLOR = { U: '#ffd23f', B: '#ffb347', P: '#ff5fd2', S: '#7df9ff', W: '#5dff7a', H: '#ff7b3a', N: '#d4ff2a', R: '#e4ecff', A: AIR.color, T: THROTTLE.color };
 const PLAYER_SHOT_R = { shot: 5, orange: 5, red: 5, wing: 4, wblue: 4, worange: 4, wred: 4, wbomb: 7, pmissile: 5, pbomb: 6, pnuke: 8 };
 const WING_BOLT_COLOR = { wing: '#5dff7a', wblue: '#4cc9f0', worange: '#ff9a2e', wred: '#ff3b3b' };
 const NEON = '#ff3ec8';
@@ -105,6 +106,7 @@ export class Game {
     this.orbs = new Orbs(this);
     this.rotor = new Rotor(this);
     this.air = new Air(this);
+    this.throttle = new Throttle(this);
     this.ally = null; // the air support fighter, while it's here
     this.pBullets = new Pool(() => ({}));
     this.eBullets = new Pool(() => ({}));
@@ -197,6 +199,7 @@ export class Game {
     this.orbs.reset();
     this.rotor.reset();
     this.air.reset();
+    this.throttle.reset();
     this.vacuum = null; // a NUKE's fireball, about to collapse
     this.ally = null;
     this.airs = 0;
@@ -324,6 +327,7 @@ export class Game {
       this.spawnPowerup('W', x, y - 30);
       this.maybeDropU(x - 30, y - 20);
       if (Math.random() < 0.25) this.spawnPowerup('A', x + 30, y - 50);
+      if (Math.random() < THROTTLE.bigDrop) this.spawnPowerup('T', x - 40, y - 60);
     } else this.maybeDropU(x, y - 20, 0.35);
   }
 
@@ -372,6 +376,7 @@ export class Game {
     if (Math.random() < 0.5) this.spawnPowerup('S', x, y - 60);
     if (Math.random() < NUKE.dropChance) this.spawnPowerup('N', x, y - 90);
     if (Math.random() < 0.5) this.spawnPowerup('A', x - 50, y - 50);
+    if (Math.random() < THROTTLE.bossDrop) this.spawnPowerup('T', x - 20, y + 60);
   }
 
   /** The pickups a beaten boss leaves behind. */
@@ -383,6 +388,7 @@ export class Game {
     this.spawnPowerup('W', x - 30, y);
     if (Math.random() < REAR.bossDrop) this.spawnPowerup('R', x + 20, y - 80);
     if (Math.random() < 0.5) this.spawnPowerup('A', x + 50, y - 40);
+    if (Math.random() < THROTTLE.bossDrop) this.spawnPowerup('T', x - 60, y - 60);
     if (Math.random() < NUKE.dropChance) this.spawnPowerup('N', x - 50, y + 80);
     // Homing missiles: always exactly one H per boss beaten.
     this.spawnPowerup('H', x - 10, y - 60);
@@ -502,6 +508,7 @@ export class Game {
     if (Math.random() < (big ? 0.5 : e.def.drop * WINGMAN.dropMul)) this.spawnPowerup('W', e.x, e.y - 20);
     if (Math.random() < (big ? REAR.bigDrop : e.def.drop * REAR.dropMul)) this.spawnPowerup('R', e.x + 20, e.y - 10);
     if (Math.random() < (big ? 0.2 : e.def.drop * AIR.dropMul)) this.spawnPowerup('A', e.x - 20, e.y - 10);
+    if (Math.random() < (big ? THROTTLE.bigDrop : e.def.drop * THROTTLE.dropMul)) this.spawnPowerup('T', e.x - 10, e.y + 24);
     const wiped = e.swarm.remove(e, true);
     if (wiped && this.player.alive && e.swarm.total >= 4) {
       const bonus = e.swarm.total * 100;
@@ -533,6 +540,9 @@ export class Game {
     for (const w of p.wings) if (w.level) this.wingmanHit(w);
     p.losePowerLevels(PLAYER.deathPowerLoss);
     p.rear = Math.max(0, p.rear - REAR.deathLoss);
+    this.throttle.level = Math.max(0, this.throttle.level - THROTTLE.deathLoss);
+    this.throttle.lit = false;
+    this.throttle.fuel = 1;
     this.bombTier = Math.max(0, this.bombTier - TIER_UP.deathLoss);
     p.homingTier = Math.max(0, p.homingTier - TIER_UP.deathLoss);
     // The shield drops a whole tier, to the same step of the one below.
@@ -745,6 +755,7 @@ export class Game {
       if (input.consumePulse()) this.usePulse();
       if (input.consumeBomb()) this.dropBomb();
       if (input.consumeAir()) this.callAirSupport();
+      if (input.consumeThrottle()) this.throttle.toggle();
       // NUKE needs a deliberate hold, so it can't go off by accident.
       if (input.nukeHeld && this.nukes > 0 && this.player.alive && this.player.entry <= 0) {
         this.nukeHold += dt;
@@ -758,6 +769,7 @@ export class Game {
       input.consumePulse();
       input.consumeBomb();
       input.consumeAir();
+      input.consumeThrottle();
       input.consumeShield();
     }
 
@@ -825,6 +837,7 @@ export class Game {
       const fade = Math.exp(-5 * dt);
       p.knockX *= fade;
       p.knockY *= fade;
+      this.throttle.update(dt);
       p.update(dt, this.input);
       return;
     }
@@ -1191,6 +1204,16 @@ export class Game {
       } else {
         this.score += REAR.bonus;
         this.particles.text(p.x, p.y - 26, `+${REAR.bonus}`, POWERUP_COLOR.R, 14);
+      }
+    } else if (u.kind === 'T') {
+      const th = this.throttle;
+      if (th.level < THROTTLE.times.length) {
+        th.level++;
+        th.fuel = 1;
+        this.particles.text(p.x, p.y - 26, th.level === 1 ? 'AFTERBURNER! PRESS THROTTLE TO RUN' : `THROTTLE ${th.time}s`, THROTTLE.color, 15);
+      } else {
+        this.score += THROTTLE.bonus;
+        this.particles.text(p.x, p.y - 26, `+${THROTTLE.bonus}`, THROTTLE.color, 14);
       }
     } else if (u.kind === 'A') {
       if (this.airs < AIR.max) {
@@ -1703,7 +1726,10 @@ export class Game {
 
     const ally = this.ally;
     if (ally) ally.draw(ctx, L(ally.px, ally.x), L(ally.py, ally.y), t);
-    if (p.alive) drawPlayer(ctx, L(p.px, p.x), L(p.py, p.y), p, t, alpha);
+    if (p.alive) {
+      this.throttle.draw(ctx, L(p.px, p.x), L(p.py, p.y), t);
+      drawPlayer(ctx, L(p.px, p.x), L(p.py, p.y), p, t, alpha);
+    }
 
     this.rotor.draw(ctx, L);
     if (p.alive && p.shieldOn) this.drawShield(ctx, L, t);

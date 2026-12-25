@@ -1,4 +1,4 @@
-import { CONTROLS, PLAYER, SHIELD, OVERDRIVE, HOMING, ROBOT, NUKE, PLATOON, BOMB, TIER_UP } from './config.js';
+import { CONTROLS, PLAYER, SHIELD, OVERDRIVE, HOMING, ROBOT, NUKE, PLATOON, BOMB, TIER_UP, THROTTLE } from './config.js';
 import { TAU, hexToRgba } from './utils.js';
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -89,9 +89,19 @@ export function drawHud(ctx, g) {
   ctx.font = `800 10px ${SANS}`;
   shadowText(ctx, `S${p.shieldLevel} ${p.shieldDuration}s`, L + 48, T + 63, p.shieldColor);
 
+  // Throttle meter, once you have one.
+  const th = g.throttle;
+  if (th.level) {
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillRect(L, T + 77, 42, 5);
+    ctx.fillStyle = th.lit ? '#ffffff' : hexToRgba(THROTTLE.color, th.fuel >= THROTTLE.least ? 1 : 0.4);
+    ctx.fillRect(L, T + 77, 42 * th.fuel, 5);
+    shadowText(ctx, `T${th.level} ${th.time}s`, L + 48, T + 76, THROTTLE.color);
+  }
+
   if (g.ally && !g.ally.leaving) {
     ctx.font = `800 11px ${SANS}`;
-    shadowText(ctx, `AIR SUPPORT ${Math.ceil(g.ally.left)}s`, L, T + 76, '#ff9a2e');
+    shadowText(ctx, `AIR SUPPORT ${Math.ceil(g.ally.left)}s`, L, T + (th.level ? 90 : 76), '#ff9a2e');
   }
 
   // Chain multiplier.
@@ -200,6 +210,19 @@ function drawShieldButton(ctx, b, p) {
   ctx.globalAlpha = base;
 }
 
+/** THROTTLE: like the shield's button, with its meter as a ring. */
+function drawThrottleButton(ctx, b, th) {
+  const base = ctx.globalAlpha;
+  ctx.globalAlpha = base * (th.fuel >= THROTTLE.least || th.lit ? 1 : 0.45);
+  drawButton(ctx, b, th.lit ? 'ON' : `${Math.floor(th.fuel * 100)}%`, b.down || th.lit);
+  ctx.strokeStyle = th.lit ? '#ffffff' : b.color;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(b.x, b.y, b.r + 6, -Math.PI / 2, -Math.PI / 2 + th.fuel * TAU);
+  ctx.stroke();
+  ctx.globalAlpha = base;
+}
+
 /** NUKE: only while you carry one; the ring fills as you hold it down. */
 function drawNukeButton(ctx, b, g) {
   const base = ctx.globalAlpha, t = g.time;
@@ -294,6 +317,7 @@ export function drawControls(ctx, g) {
   drawTiered(ctx, b.bomb, g.bombs, g.bombTier, BOMB.tiers);
   ctx.globalAlpha = base;
   if (g.nukes > 0) drawNukeButton(ctx, b.nuke, g);
+  if (g.throttle.level) drawThrottleButton(ctx, b.throttle, g.throttle);
   if (g.airs > 0) {
     ctx.globalAlpha = base * (g.ally ? 0.4 : 1);
     drawButton(ctx, b.air, `x${g.airs}`);

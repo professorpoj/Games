@@ -49,6 +49,7 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted name
 | Left half: floating joystick | WASD / arrows | Move in any direction |
 | **FIRE** (hold) | Space / , / . | Shoot |
 | **SHIELD** (tap on / tap off) | V / E | Bubble that destroys the enemy rounds touching it. How long it lasts and what it stops depend on its level (see **Shield levels** below). It recharges 5x slower than it drains |
+| **THROTTLE** (tap on / tap off, once collected) | T / Shift | Full afterburner to run past a swarm you can't beat (see **Throttle** below). Runs on a meter like the shield's |
 | **MISSILE** (appears once you have an H; hold to keep firing) | M / Q | Fires a salvo of homing missiles, one per H level, each chasing one of the nearest enemies. Reloads in 1.6 s |
 | **PULSE** | X / C | Shockwave that sweeps the screen and hits every enemy ship once for 14 damage (doesn't touch bullets). Uses one pulse: you start with 2, pink **P** pickups add one (carry up to 5) |
 | **BOMB** | B / L | Drops a very heavy **dumb bomb** (see below). Uses one bomb: you start with 3, amber **B** pickups add one (carry up to 5, then they raise its power tier) |
@@ -112,6 +113,11 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted name
   Each W goes to the weaker wingman, so a lost wingman is rebuilt first until it matches the other. When they're equal, upgrades alternate between them (top, bottom, top...). Once both are at level 16, each W is worth 2,000 points. The HUD shows their levels as `W top/bottom`.
 
   Wingmen get hit like your ship does: one enemy bullet or collision. **A hit costs that wingman 3 levels** (it blinks for 1.5 s of protection) and it keeps flying; it's only **lost** if the hit takes it below level 1 (so a wingman at level 3 or lower is destroyed). **Losing your ship costs each wingman 3 levels the same way**, and the survivors fly back in with you when you respawn. A newly joined wingman gets 1.5 s of protection. The shield gives each wingman its own small bubble. Tuning is under `WINGMAN` in `js/config.js` (`hitLevelLoss`) and `PLAYER.deathPowerLoss`.
+- **Throttle** from the blue **T** pickup: gives you the THROTTLE button. Tap it and the afterburner takes you through the sound barrier to Mach 1.12, so everything else drops back past you. **Whatever goes off the left edge has been outrun:** it's gone for good, but you get no points and no drops for it, and you fly past any pickups too.
+  - **It's an escape, not a shield.** Everything still hits you on the way through, and it comes at you faster. Pick your gap (or raise the shield as well).
+  - It runs on a meter like the shield: a full burn lasts **2.5 s**, each further T makes it **3.5, 4.5, then 6 s**, and it recharges 5x slower than it burns. Tap again to cut it early. After that a T is worth 2,000 points, and losing a ship costs one level.
+  - Ships, trucks, tanks, trains and robot dogs can all be outrun. **Bosses, the Titan and the full trooper squad keep up.**
+  - T drops from about 1 in 10 of the enemies that would drop something, 1 flagship or tank in 5, and half of beaten bosses. Tuning is `THROTTLE`.
 - **Rear guns** from silver **R** pickups, fired with FIRE like the rest. The HUD shows `R#`, and losing a ship costs one level. At level 5 an R is worth 2,000 points. Beaten bosses and the Titan drop one half the time; tanks and flagships 15% of the time; other ships rarely. Tuning is `REAR`.
 
   | Level | Rear guns |
@@ -459,6 +465,7 @@ js/lobsterart.js      its shell plates, soft cores and husks
 js/brood.js           its nebula mist and energy eggs
 js/shelldrones.js     its barnacle, krill and sponge drones
 js/engines.js         engine, jet and servo sounds of the enemy machines
+js/throttle.js        the afterburner and running past swarms
 js/missiles.js        homing missiles: thrust, steering, sonic booms and shock cones
 js/weather.js         background storms, hail, tornadoes, volcanoes and rising mountains
 js/air.js             shock waves, the suction behind them, and implosions

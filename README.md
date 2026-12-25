@@ -16,7 +16,7 @@ There's no build step. It's plain HTML and JavaScript.
 4. After a minute the game is live at `https://<your-username>.github.io/<repo-name>/`. Send that link to your friends.
 
 Tips for phones:
-- **Android (Chrome):** tapping PLAY switches to fullscreen and locks the screen to landscape.
+- **Android (Chrome):** tapping PLAY, PLAY AGAIN or RESUME switches to fullscreen and locks the screen to landscape, unless you turned it off with the FULLSCREEN button. Dropping out of fullscreen mid-game pauses it.
 - **iPhone (Safari):** tap Share → **Add to Home Screen**. Opening it from the home screen runs it fullscreen with no browser bars.
 
 To run it locally: `python3 -m http.server` in this folder, then open http://localhost:8000. ES modules need a web server; opening `index.html` directly won't work. Add `?debug` to the URL to show FPS and entity counts.

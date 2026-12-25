@@ -24,6 +24,8 @@ function refreshUI() {
   for (const el of document.querySelectorAll('[data-bind]')) el.textContent = binds[el.dataset.bind];
   document.body.classList.toggle('touch', isTouch());
   const fsOk = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+  // iPhones and browsers inside other apps can't go fullscreen from a button: say what works.
+  $('fs-tip').hidden = fsOk || !isTouch() || navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
   for (const el of document.querySelectorAll('[data-action="fullscreen"]')) el.hidden = !fsOk;
 }
 
@@ -105,10 +107,13 @@ async function showBoard() {
     : shared ? "Can't reach the leaderboard. Scores on this phone:" : 'Scores on this phone', list);
 }
 
+let wantFull = true; // until the player turns it off with the FULLSCREEN button
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+
 function requestFullscreen() {
   const el = document.documentElement;
   const req = el.requestFullscreen || el.webkitRequestFullscreen;
-  if (!req || document.fullscreenElement || document.webkitFullscreenElement) return Promise.resolve();
+  if (!req || isFull()) return Promise.resolve();
   return Promise.resolve(req.call(el, { navigationUI: 'hide' })).catch(() => {});
 }
 
@@ -120,8 +125,22 @@ function lockLandscape() {
   }
 }
 
+/**
+ * Phones play fullscreen, in landscape (iPhones: add to the home screen instead). The back
+ * gesture, the keyboard, a call or switching apps can all end it, so every button that
+ * goes into the game asks for it again.
+ */
+function enterGame() {
+  if (isTouch() && wantFull) requestFullscreen().then(lockLandscape);
+}
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) {
+  // Knocked out of it mid-game: pause, so RESUME can bring it back.
+  document.addEventListener(ev, () => !isFull() && isTouch() && game.pause());
+}
+
 function toggleFullscreen() {
-  if (document.fullscreenElement || document.webkitFullscreenElement) {
+  wantFull = !isFull();
+  if (!wantFull) {
     (document.exitFullscreen || document.webkitExitFullscreen).call(document);
   } else requestFullscreen().then(lockLandscape);
 }
@@ -133,14 +152,15 @@ document.addEventListener('click', (e) => {
   if (btn.dataset.setting) game.toggleSetting(btn.dataset.setting);
   switch (btn.dataset.action) {
     case 'play':
-      // On phones, go fullscreen + landscape (Android). iOS: add to home screen instead.
-      if (isTouch()) requestFullscreen().then(lockLandscape);
+      enterGame();
       game.start();
       break;
     case 'resume':
+      enterGame();
       game.resume();
       break;
     case 'restart':
+      enterGame();
       game.start();
       break;
     case 'menu':

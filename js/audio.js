@@ -212,6 +212,18 @@ export class Sfx {
       case 'alarm':
         [0, 0.35, 0.7].forEach((d) => this.tone('square', 660, 440, 0.25, 0.06, d));
         break;
+      case 'rifle':
+        if (this.throttle(name, 0.05)) {
+          this.tone('sawtooth', 1500, 260, 0.07, 0.035);
+          this.noise(0.05, 0.05, 5000, 1500);
+        }
+        break;
+      case 'lob':
+        if (this.throttle(name, 0.06)) {
+          this.tone('sine', 260, 520, 0.12, 0.09);
+          this.tone('square', 1900, 1900, 0.03, 0.03, 0.1); // the pin
+        }
+        break;
       case 'mortar':
         if (this.throttle(name, 0.08)) {
           this.tone('sine', 180, 60, 0.18, 0.12);

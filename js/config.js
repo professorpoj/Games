@@ -428,6 +428,31 @@ export const HOVER = {
   shredder: { hp: 28, move: 105, every: [4, 3.8, 3.6, 3.4, 3.2], charge: 1.3, reach: [115, 128, 141, 154, 167], beams: [2, 3, 3, 4, 5], live: [3, 3.3, 3.6, 3.9, 4.2], spin: [1.3, 1.4, 1.6, 1.7, 1.8], spool: 1.6, width: 6 },
 };
 
+// Space force platoon: troopers on jetpacks with automatic blaster rifles and grenades. They
+// come alone at first, then in pairs, then trios, and every so often a full squad of five
+// shows up as a miniboss.
+export const PLATOON = {
+  color: '#ff5d4d',
+  size: [[4, 1], [8, 2], [12, 3]], // [from wave, troopers in the squad]
+  chance: 0.6,           // of a squad joining a wave (each new size is guaranteed once)
+  replaces: 3,           // ordinary ships each trooper takes the place of
+  boss: { from: 16, every: 10, count: 5, hpMul: 4.5, leaderMul: 1.5, bonus: 5000, life: 100, volley: [9, 12] },
+  hp: 18,
+  score: 500,
+  drop: 0.15,
+  life: 40,              // seconds before they pull out
+  // Flight: the pack only pushes along the body, so they have to lean to go anywhere.
+  gravity: 420,
+  thrust: 1050,
+  speed: 190,
+  maxLean: 0.8,          // radians
+  regroup: 2.2,          // seconds between moves; half the squad moves while the rest cover it
+  guns: [1, 1, 2, 2, 2], // most rifles firing at once, by squad size
+  rifle: { aim: 0.5, lock: 0.16, turn: 3, shots: 5, gap: 0.095, speed: 330, climb: 0.022, jitter: 0.012, push: 16, every: [1.5, 2.5] },
+  grenade: { windup: 0.5, every: [[5, 7], [4.5, 6], [4, 5.5], [4, 5.5], [3.5, 5]], flight: 1.5, gravity: 520, blast: 50, hp: 1, damage: 10, scatter: 35 },
+  volleyGap: 150,        // the squad's grenade volley lands this far apart, so there's always a way out
+};
+
 // Swarm size: every swarm starts `startCut` ships below its rolled size at wave 1 and
 // gains `perWave` ships each wave after that (wave 10 = 9 more than wave 1).
 export const SWARM_GROWTH = { startCut: 2, perWave: 1, maxSize: 40 };

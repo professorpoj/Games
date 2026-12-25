@@ -3,7 +3,7 @@
 import { Swarm, swarmSize } from './swarm.js';
 import { shapesFor } from './formations.js';
 import { ENEMY_TYPES } from './enemies.js';
-import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME, HOVER, WHALE } from './config.js';
+import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME, HOVER, WHALE, PLATOON } from './config.js';
 import { rand, randInt, choose, clamp, weightedPick, shuffle } from './utils.js';
 
 const fill = (type, budget, min, max) =>
@@ -52,6 +52,7 @@ export class Director {
     this.bonusBoss = false;  // the boss due (or here) is the random bonus one
     this.robotGap = -1;
     this.robotWave = -1;
+    this.squadSeen = 0;      // biggest trooper squad met so far
     this.queue = [];
     this.phase = 'break';
     this.timer = demo ? 0.3 : 1.6;
@@ -96,7 +97,8 @@ export class Director {
     // and the background decor changes theme. The title demo keeps the first stage.
     if (!this.demo) this.game.bg.setStage(Math.floor((this.wave - 1) / 5));
     const w = this.wave;
-    const nSwarms = w <= 2 ? 2 : clamp(2 + Math.floor((w - 2) / 2), 2, 5);
+    const B = PLATOON.boss, platoon = !this.demo && w >= B.from && (w - B.from) % B.every === 0;
+    const nSwarms = w <= 2 || platoon ? 2 : clamp(2 + Math.floor((w - 2) / 2), 2, 5);
     const available = TEMPLATES.filter((t) => t.unlock <= w);
     this.queue = [];
     for (let i = 0; i < nSwarms; i++) {
@@ -113,6 +115,7 @@ export class Director {
     for (const [type, def] of Object.entries(ENEMY_TYPES)) {
       if (!def.debut || w < def.debut) continue;
       if (w === def.debut) debut = def.name;
+      else if (platoon) continue; // the platoon's wave belongs to the platoon
       const n = Math.min(1 + (w - def.debut) * SWARM_GROWTH.perWave, SWARM_GROWTH.maxSize);
       this.queue.splice(randInt(1, this.queue.length), 0, { delay: rand(3, 5.5), spec: this.newTypeSpec(type, n) });
     }
@@ -124,10 +127,11 @@ export class Director {
       const lo = Math.max(2, w - 5 * gap);
       this.robotWave = lo <= 4 ? 5 * gap + randInt(lo, 4) : -1;
     }
-    if (!this.demo && w === this.robotWave) {
+    if (platoon) this.queue.push({ delay: 5, squad: B.count, boss: true });
+    else if (!this.demo && w === this.robotWave) {
       this.queue.splice(Math.min(1, this.queue.length), 0, { delay: 4, robot: Math.min(gap - 1, 3) });
     } else this.addGroundUnits(w);
-    debut = this.addHoverTanks(w) || debut;
+    if (!platoon) debut = [this.addHoverTanks(w), this.addSquad(w)].find(Boolean) || debut;
     this.phase = 'active';
     const sub = debut ? `NEW ENEMY: ${debut.toUpperCase()}` : w % 5 === 0 ? 'FLAGSHIP INBOUND' : '';
     if (!this.demo) this.game.showBanner(`WAVE ${w}`, sub);
@@ -215,13 +219,32 @@ export class Director {
     }
     const most = HOVER.most.filter(([from]) => w >= from).pop()[1];
     for (const hover of must.concat(shuffle(picks)).slice(0, most)) {
-      for (let i = 0; i < HOVER.replaces + hover.tier; i++) {
-        const big = this.queue.reduce((a, q) => (q.spec && q.spec.members.length > (a ? a.members.length : 3) ? q.spec : a), null);
-        big?.members.pop();
-      }
+      this.thin(HOVER.replaces + hover.tier);
       this.queue.splice(randInt(1, this.queue.length), 0, { delay: rand(2.5, 5), hover });
     }
     return debut;
+  }
+
+  /**
+   * A squad of jetpack troopers: one, then two, then three as the waves go by. Each new size is
+   * guaranteed on the first wave that isn't a Titan's. They replace ordinary ships too.
+   */
+  addSquad(w) {
+    const n = PLATOON.size.filter(([from]) => w >= from).pop()?.[1] || 0;
+    if (!n || this.queue.some((q) => q.robot !== undefined) || (n <= this.squadSeen && Math.random() > PLATOON.chance)) return '';
+    const first = !this.squadSeen && w === PLATOON.size[0][0];
+    this.squadSeen = Math.max(this.squadSeen, n);
+    this.thin(n * PLATOON.replaces);
+    this.queue.splice(randInt(1, this.queue.length), 0, { delay: rand(2.5, 5), squad: n });
+    return first ? ENEMY_TYPES.trooper.name : '';
+  }
+
+  /** Take `n` ordinary ships out of the wave, always from its biggest swarm. */
+  thin(n) {
+    for (let i = 0; i < n; i++) {
+      const big = this.queue.reduce((a, q) => (q.spec && q.spec.members.length > (a ? a.members.length : 3) ? q.spec : a), null);
+      big?.members.pop();
+    }
   }
 
   makeSpec(t) {
@@ -289,6 +312,7 @@ export class Director {
         this.queue.shift();
         if (next.ground) g.spawnVehicle(next.ground);
         else if (next.hover) g.spawnHoverTank(next.hover.species, next.hover.tier);
+        else if (next.squad) g.spawnSquad(next.squad, next.boss);
         else if ('robot' in next) g.spawnRobot(next.robot);
         else g.swarms.push(new Swarm(g, next.spec));
       }

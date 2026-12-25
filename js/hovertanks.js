@@ -484,7 +484,8 @@ export function drawWreckage(ctx, list) {
     ctx.globalAlpha = clamp((d.life || 7) - d.t, 0, 1);
     ctx.translate(d.x, d.y);
     ctx.rotate(d.a);
-    if (d.look) paintChunk(ctx, d.pts, d.color, d.look === 'rock');
+    if (d.draw) d.draw(ctx, d);
+    else if (d.look) paintChunk(ctx, d.pts, d.color, d.look === 'rock');
     else paintPlate(ctx, d.pts, d.color, false);
     ctx.restore();
   }

@@ -154,6 +154,18 @@ A **purple or gold** shield stops all of this ordnance (shells fizzle on the bub
 - `?bonus` makes the bonus boss follow every boss: `.../Games/?wave=10&bonus`.
 - `?give=` starts you with pickups already collected, each letter followed by how many: `.../Games/?give=R5A2S15`.
 
+### Space force platoon
+
+Troopers on **jetpacks**, with automatic blaster rifles and grenades. They come alone from wave 4, in **pairs** from wave 8 and in **trios** from wave 12. At wave 16, and every 10 waves after, a **full squad of five is a miniboss**, with its own health bar, a gold-striped leader and a miniboss haul for beating it. Squads take the place of ordinary ships, so they don't make a wave bigger.
+
+- **They really fly.** The pack only pushes along the body, against gravity, so a trooper has to lean to go anywhere. Hits knock it about, and a hard one breaks its aim.
+- **Rifle:** a thin laser sight shows where it's aiming and turns bright when it locks. Then it fires five quick rounds. The recoil pushes the trooper back and makes the barrel climb, so each burst walks upward.
+- **Grenades** fly in a real arc and go off when the fuse runs out. A dashed circle marks the spot from the moment of the throw, and it closes in as the fuse burns. **Shoot one in the air** and it goes off early: harmless to you, but it hurts the enemies around it. A purple shield or better stops the blast; a cyan one doesn't.
+- **Tactics:** half the squad moves while the rest cover it. Only one rifle fires at a time (two in a squad of three or more). The miniboss squad also throws grenades **all at once**, spread out so there's always a gap.
+- **Shot down,** a trooper loses control of its pack, corkscrews away and explodes. It can crash into ground vehicles on the way.
+
+Tuning is `PLATOON`.
+
 ### Flying wreckage
 
 Big enemies throw heavy chunks when they blow up: flagships, hover tanks, trucks, tanks, train cars and the Titan. The chunks bounce, settle and ride back along the road, and **a ground vehicle that meets one crashes into it**. Damage grows with the chunk's mass and the speed they meet at, so a truck racing in takes far more than one that's parked. Both are thrown back by the same impulse, and a hard enough hit shatters the chunk. Wreckage never hurts you, and you get the points for anything it destroys. Tuning is `DEBRIS`.
@@ -366,6 +378,7 @@ js/whale.js           the Space Whale: jointed body, inhale, spout and breach
 js/asteroids.js       falling asteroids that hit everything
 js/orbs.js            the ruby shield's spinning orbs
 js/airsupport.js      the allied fighter from A pickups
+js/platoon.js         jetpack troopers: flight, squad tactics, rifles and grenades
 js/robot.js           the Titan miniboss: treaded robot, IK arms, dismemberment, self-destruct
 js/vehicles.js        ground vehicles: suspension physics, driving AI, placeholder art
 js/projectiles.js     mortar / tank shell / wave-missile ordnance, blasts and warning markers

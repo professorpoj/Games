@@ -3,6 +3,7 @@
 // at a limited rate, and it picks its own targets, leads them, and slips out of the way of
 // fire while keeping near your side. When its time or its armour runs out, it leaves.
 import { AIR as C, GROUND_H, SCROLL_SPEED } from './config.js';
+import { FUSED } from './projectiles.js';
 import { trace } from './neon.js';
 import { TAU, rand, clamp, damp, angleDiff } from './utils.js';
 
@@ -150,7 +151,7 @@ export class AirSupport {
   takeHits() {
     const g = this.game, R = 11;
     for (const b of g.eBullets.list) {
-      if (b.dead || b.kind === 'mortar' || b.kind === 'shell' || (b.x - this.x) ** 2 + (b.y - this.y) ** 2 > (R + b.r) ** 2) continue;
+      if (b.dead || FUSED.has(b.kind) || (b.x - this.x) ** 2 + (b.y - this.y) ** 2 > (R + b.r) ** 2) continue;
       if (b.kind !== 'well') b.dead = true;
       this.hit(1);
       if (b.kind === 'well') return;

@@ -1,4 +1,4 @@
-import { CONTROLS, PLAYER, SHIELD, OVERDRIVE, HOMING, ROBOT, NUKE } from './config.js';
+import { CONTROLS, PLAYER, SHIELD, OVERDRIVE, HOMING, ROBOT, NUKE, PLATOON } from './config.js';
 import { TAU, hexToRgba } from './utils.js';
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -109,30 +109,30 @@ export function drawHud(ctx, g) {
   ctx.font = `600 11px ${MONO}`;
   shadowText(ctx, `HI ${String(Math.max(g.hiScore, g.score)).padStart(7, '0')}`, W / 2, T + 20, 'rgba(255,255,255,0.6)');
 
+  const bossBar = (fill, color, label, labelColor) => {
+    const bw = Math.min(320, W * 0.32), bx0 = W / 2 - bw / 2, by = T + 38;
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(bx0 - 2, by - 2, bw + 4, 10);
+    ctx.fillStyle = color;
+    ctx.fillRect(bx0, by, bw * Math.max(0, fill), 6);
+    ctx.font = `800 10px ${SANS}`;
+    shadowText(ctx, label, W / 2, by + 10, labelColor);
+  };
   // Titan miniboss armour meter (or its self-destruct countdown).
   const rb = g.vehicles.find((v) => v.kind === 'robot' && !v.dying);
   if (rb && rb.x < W + 60) {
-    const bw = Math.min(320, W * 0.32), bx0 = W / 2 - bw / 2, by = T + 38;
-    const destruct = rb.phase === 'destruct';
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.fillRect(bx0 - 2, by - 2, bw + 4, 10);
-    ctx.fillStyle = destruct ? (Math.floor(g.time * 8) % 2 ? '#ffffff' : '#ff3b5c') : rb.color;
-    ctx.fillRect(bx0, by, destruct ? (bw * Math.max(0, rb.timer)) / ROBOT.destructTime : bw * rb.integrity(), 6);
-    ctx.font = `800 10px ${SANS}`;
-    shadowText(ctx, destruct ? `SELF-DESTRUCT ${Math.max(1, Math.ceil(rb.timer))}` : `TITAN MECH · ${ROBOT.names[rb.tier]}`, W / 2, by + 10, destruct ? '#ff6b7f' : rb.color);
+    if (rb.phase === 'destruct') bossBar(rb.timer / ROBOT.destructTime, Math.floor(g.time * 8) % 2 ? '#ffffff' : '#ff3b5c', `SELF-DESTRUCT ${Math.max(1, Math.ceil(rb.timer))}`, '#ff6b7f');
+    else bossBar(rb.integrity(), rb.color, `TITAN MECH · ${ROBOT.names[rb.tier]}`, rb.color);
   }
+  // Platoon miniboss: the whole squad's health together.
+  const squad = g.swarms.find((s) => s.boss);
+  if (squad) bossBar(squad.health(), PLATOON.color, `${squad.name} · ${squad.alive.length} LEFT`, PLATOON.color);
 
   // Boss meter (the mothership or a pizza boss).
   const ms = g.mothership;
   if (ms && ms.state !== 'retreat') {
     const meter = ms.meter;
-    const bw = Math.min(320, W * 0.32), bx0 = W / 2 - bw / 2, by = T + 38;
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.fillRect(bx0 - 2, by - 2, bw + 4, 10);
-    ctx.fillStyle = ms.flash > 0 ? '#ffffff' : ms.barColor;
-    ctx.fillRect(bx0, by, bw * Math.max(0, meter.fill), 6);
-    ctx.font = `800 10px ${SANS}`;
-    shadowText(ctx, meter.label, W / 2, by + 10, ms.labelColor);
+    bossBar(meter.fill, ms.flash > 0 ? '#ffffff' : ms.barColor, meter.label, ms.labelColor);
   }
 
   // Center banner.

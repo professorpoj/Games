@@ -1,10 +1,13 @@
 // Heavy enemy ordnance from ground vehicles: lobbed mortar airbursts, tank
 // cannon shells with a big proximity blast, and wave-path homing missiles.
 // All the look comes from particles, glow sprites and AOE effects.
-import { PLAYER, VEHICLES as V, WINGMAN } from './config.js';
-import { TAU, rand, clamp, angleDiff, segDist2 } from './utils.js';
+import { PLAYER, VEHICLES as V, WINGMAN, PLATOON } from './config.js';
+import { bounce } from './ordnance.js';
+import { TAU, rand, clamp, angleDiff, segDist2, hexToRgba } from './utils.js';
 
-export const HEAVY = new Set(['mortar', 'shell', 'wave']);
+export const HEAVY = new Set(['mortar', 'shell', 'wave', 'grenade']);
+/** Rounds that go off near you rather than hitting you: touching one isn't what kills you, the blast is. */
+export const FUSED = new Set(['mortar', 'shell', 'grenade']);
 
 const SMOKE = '#4a3d4f';
 const CONTRAIL = '#d9d2e6';
@@ -48,7 +51,37 @@ export function blast(g, x, y, R, color, harmful) {
 
 /** Harmless pop used when the shield or the player's guns stop a heavy round. */
 export function fizzle(g, b) {
+  if (b.kind === 'grenade') return popGrenade(g, b);
   blast(g, b.x, b.y, b.kind === 'shell' ? 30 : 20, b.color, false);
+}
+
+/** Lob a grenade so that it reaches (tx, ty) just as its fuse runs out. */
+export function lobGrenade(g, x, y, tx, ty) {
+  const G = PLATOON.grenade, b = g.fireEnemy('grenade', x, y, 0, 0, PLATOON.color);
+  if (!b) return;
+  b.fuse = G.flight;
+  b.vx = (tx - x) / b.fuse;
+  b.vy = (ty - y) / b.fuse - 0.5 * G.gravity * b.fuse;
+  b.hp = G.hp;
+  b.tx = tx;
+  b.ty = ty;
+  b.spin = 0;
+  g.sfx.play('lob');
+}
+
+/** Shot out of the air: it goes off at once, harmless to you but not to the enemies (or grenades) around it. */
+function popGrenade(g, b) {
+  const G = PLATOON.grenade, R = G.blast;
+  b.dead = true;
+  blast(g, b.x, b.y, R, b.color, false);
+  for (const e of g.enemies) {
+    const dx = e.x - b.x, dy = e.y - b.y, d = Math.hypot(dx, dy) || 1;
+    if (e.dead || d > R + e.r) continue;
+    e.vx += (dx / d) * 220;
+    e.vy += (dy / d) * 220;
+    g.damageEnemy(e, G.damage, e.x, e.y);
+  }
+  for (const o of g.eBullets.list) if (!o.dead && o.kind === 'grenade' && Math.hypot(o.x - b.x, o.y - b.y) < R) popGrenade(g, o);
 }
 
 function nearPlayer(g, b, r) {
@@ -72,6 +105,17 @@ export function updateHeavy(b, dt, g) {
     if (b.t >= b.fuse || nearPlayer(g, b, 16)) {
       blast(g, b.x, b.y, V.truck.aoe, '#ff9a3c', true);
       b.dead = true;
+    }
+  } else if (b.kind === 'grenade') {
+    b.vy += PLATOON.grenade.gravity * dt;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.spin += b.vx * dt * 0.04;
+    if (bounce(b, g, 0.45, 0.7)) g.sfx.play('bounce');
+    if (Math.random() < 0.3) P.smoke(b.x, b.y, rand(-8, 8), rand(-12, 4), 1.8, 0.4, '#6d5f72');
+    if (b.t >= b.fuse || nearPlayer(g, b, 16)) {
+      b.dead = true;
+      blast(g, b.x, b.y, PLATOON.grenade.blast, b.color, true);
     }
   } else if (b.kind === 'shell') {
     b.x += b.vx * dt;
@@ -143,6 +187,28 @@ export function drawHeavy(ctx, b, x, y, t, sprites) {
     ctx.fillStyle = '#ffe2b0';
     ctx.fillRect(3, -1.5, 3, 3);
     ctx.restore();
+  } else if (b.kind === 'grenade') {
+    // A ribbed canister tumbling end over end, with a light that blinks faster as the fuse runs down.
+    const k = clamp(b.t / b.fuse, 0, 1), lit = Math.sin(b.t * b.t * 22 + b.t * 12) > 0;
+    ctx.drawImage(sprites.glow(b.color, lit ? 9 : 5), x - (lit ? 18 : 10), y - (lit ? 18 : 10), lit ? 36 : 20, lit ? 36 : 20);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(b.spin);
+    ctx.fillStyle = '#3c4630';
+    ctx.strokeStyle = '#d5dcc4';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(-6, -4.5, 12, 9, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1c2216';
+    ctx.fillRect(-2.6, -4, 1.4, 8);
+    ctx.fillRect(1.2, -4, 1.4, 8);
+    ctx.fillStyle = '#c9d0b4';
+    ctx.fillRect(6, -2, 3, 4);
+    ctx.fillStyle = lit || k > 0.85 ? '#ffffff' : b.color;
+    ctx.fillRect(-1.2, -1.4, 2.4, 2.8);
+    ctx.restore();
   } else if (b.kind === 'shell') {
     ctx.save();
     ctx.translate(x, y);
@@ -195,6 +261,24 @@ export function drawHeavyWarnings(ctx, b, t) {
     ctx.beginPath();
     ctx.arc(b.tx, b.ty, R * k, 0, TAU);
     ctx.fill();
+    ctx.restore();
+  } else if (b.kind === 'grenade') {
+    // Where it will go off, closing in as the fuse burns down.
+    const k = clamp(b.t / b.fuse, 0, 1), R = PLATOON.grenade.blast;
+    ctx.save();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = hexToRgba(b.color, 0.35 + k * 0.6);
+    ctx.fillStyle = hexToRgba(b.color, 0.06 + k * 0.16);
+    ctx.beginPath();
+    ctx.arc(b.tx, b.ty, R, 0, TAU);
+    ctx.fill();
+    ctx.setLineDash([9, 6]);
+    ctx.lineDashOffset = -t * 40;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(b.tx, b.ty, R * (1 - k), 0, TAU);
+    ctx.stroke();
     ctx.restore();
   } else if (b.kind === 'shell') {
     drawCrosshair(ctx, b.tx, b.ty, V.tank.aoe, t, true);

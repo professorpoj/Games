@@ -18,6 +18,7 @@ function reach(d) {
 export function updateDebris(g, list, dt) {
   for (const d of list) {
     d.t += dt;
+    d.fly?.(g, d, dt); // still under power (see platoon.js)
     if (d.rest) {
       d.x -= SCROLL_SPEED * dt; // lying still on the ground as it scrolls past
       d.y = g.bg.groundY(d.x, g.scroll) - reach(d);

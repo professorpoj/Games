@@ -15,10 +15,11 @@ import { Supreme } from './supreme.js';
 import { Whale } from './whale.js';
 import { makeVehicle } from './vehicles.js';
 import { Robot } from './robot.js';
-import { HEAVY, updateHeavy, drawHeavy, drawHeavyWarnings, fizzle, blast } from './projectiles.js';
+import { HEAVY, FUSED, updateHeavy, drawHeavy, drawHeavyWarnings, fizzle, blast } from './projectiles.js';
 import { updateEnemy, drawEnemy, drawTelegraph, ENHANCED_SCORE, armorHit, reflectBolt, maceHead, onEnemyDeath, MACE_R } from './enemies.js';
 import { ORDNANCE, ORDNANCE_R, updateOrdnance, applyWells, wellPull, drawOrdnance, splitFission } from './ordnance.js';
 import { spawnHoverTank, drawWreckage, drawBlaster } from './hovertanks.js';
+import { Squad } from './platoon.js';
 import { updateDebris, crashDebris, throwChunks } from './debris.js';
 import { Asteroids } from './asteroids.js';
 import { Orbs } from './orbs.js';
@@ -26,7 +27,7 @@ import { AirSupport } from './airsupport.js';
 import { Sfx } from './audio.js';
 import { drawHud, drawControls } from './hud.js';
 
-const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, rocket: 5, mortar: 6, shell: 5, wave: 6, blaster: 6, ...ORDNANCE_R };
+const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, rocket: 5, mortar: 6, shell: 5, wave: 6, grenade: 5, blaster: 6, ...ORDNANCE_R };
 const POWERUP_COLOR = { U: '#ffd23f', B: '#ffb347', P: '#ff5fd2', S: '#7df9ff', W: '#5dff7a', H: '#ff7b3a', N: '#d4ff2a', R: '#e4ecff', A: AIR.color };
 const PLAYER_SHOT_R = { shot: 5, orange: 5, red: 5, wing: 4, wblue: 4, worange: 4, wred: 4, wbomb: 7, pmissile: 5, pbomb: 6, pnuke: 8 };
 const WING_BOLT_COLOR = { wing: '#5dff7a', wblue: '#4cc9f0', worange: '#ff9a2e', wred: '#ff3b3b' };
@@ -267,6 +268,17 @@ export class Game {
     return spawnHoverTank(this, species, tier);
   }
 
+  /** `n` jetpack troopers, or with `boss` the full squad as a miniboss (see platoon.js). */
+  spawnSquad(n, boss = false) {
+    const s = new Squad(this, n, boss);
+    this.swarms.push(s);
+    if (boss) {
+      this.showBanner('WARNING', s.name);
+      this.sfx.play('alarm');
+    }
+    return s;
+  }
+
   /** The Titan miniboss rolls in from the right. tier: 0 aqua, 1 blue, 2 orange, 3 red. */
   spawnRobot(tier) {
     const r = new Robot(this, tier);
@@ -284,15 +296,7 @@ export class Game {
     if (Math.random() < HOMING.dropChance) this.spawnPowerup('H', x + 15, y - 30);
     if (!v) return;
     if (v.kind === 'robot') {
-      // Miniboss haul: a weapon upgrade, a wingman, ammo and sometimes a shield level.
-      this.spawnPowerup('U', x - 20, y - 30);
-      this.spawnPowerup('W', x + 20, y - 40);
-      this.spawnPowerup('B', x - 30, y);
-      this.spawnPowerup('P', x + 30, y);
-      if (Math.random() < REAR.bossDrop) this.spawnPowerup('R', x + 50, y - 20);
-      if (Math.random() < 0.5) this.spawnPowerup('S', x, y - 60);
-      if (Math.random() < NUKE.dropChance) this.spawnPowerup('N', x, y - 90);
-      if (Math.random() < 0.5) this.spawnPowerup('A', x - 50, y - 50);
+      this.dropMinibossLoot(x, y);
     } else if (v.kind === 'tank') {
       this.maybeDropU(x, y - 20);
       if (Math.random() < 0.4) this.spawnPowerup('W', x + 20, y - 40);
@@ -333,6 +337,18 @@ export class Game {
     this.mothership = new Supreme(this, visit);
     this.showBanner('BONUS BOSS', `PIZZABORG SUPREME · MK ${visit}`);
     this.sfx.play('alarm');
+  }
+
+  /** Miniboss haul: a weapon upgrade, a wingman, ammo and sometimes more. */
+  dropMinibossLoot(x, y) {
+    this.spawnPowerup('U', x - 20, y - 30);
+    this.spawnPowerup('W', x + 20, y - 40);
+    this.spawnPowerup('B', x - 30, y);
+    this.spawnPowerup('P', x + 30, y);
+    if (Math.random() < REAR.bossDrop) this.spawnPowerup('R', x + 50, y - 20);
+    if (Math.random() < 0.5) this.spawnPowerup('S', x, y - 60);
+    if (Math.random() < NUKE.dropChance) this.spawnPowerup('N', x, y - 90);
+    if (Math.random() < 0.5) this.spawnPowerup('A', x - 50, y - 50);
   }
 
   /** The pickups a beaten boss leaves behind. */
@@ -561,8 +577,8 @@ export class Game {
     for (const e of this.enemies) if (!e.dead && n++ < 80) P.explosion(e.x, e.y, e.def.color, 0.8);
     for (const e of this.enemies) e.dead = true;
     this.enemies.length = 0;
+    let boss = this.swarms.find((s) => s.boss)?.name || '';
     this.swarms.length = 0;
-    let boss = '';
     if (this.vehicles.some((v) => v.kind === 'robot' && !v.dying)) boss = 'TITAN MECH';
     if (this.mothership) boss = this.mothership.name;
     else if (d.phase === 'bossWarn') boss = d.nextBoss;
@@ -1311,7 +1327,7 @@ export class Game {
       if (!w.level || w.invuln > 0) continue;
       let hit = false;
       for (const b of this.eBullets.list) {
-        if (b.dead || b.kind === 'mortar' || b.kind === 'shell') continue;
+        if (b.dead || FUSED.has(b.kind)) continue;
         const rr = hr + b.r * 0.8;
         if (segDist2(w.x, w.y, b.px, b.py, b.x, b.y) < rr * rr) {
           if (b.kind !== 'well') b.dead = true;
@@ -1484,7 +1500,7 @@ export class Game {
       }
     }
     for (const b of this.eBullets.list) {
-      if (b.dead || b.kind === 'mortar' || b.kind === 'shell') continue;
+      if (b.dead || FUSED.has(b.kind)) continue;
       if (b.kind === 'well' && p.shieldOn) continue;
       const rr = hr + b.r * 0.8;
       // Swept test so fast needles can't tunnel through the tiny hitbox.

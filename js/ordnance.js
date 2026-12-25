@@ -28,7 +28,7 @@ export const WELL = { max: 3, launch: 430, drag: 1.8, drift: -35, life: 4.2, ram
 export const MACE = { gravity: 180, restitution: 0.35, friction: 0.7, hp: 4, color: '#c9b8a6' };
 
 /** Bounce a ball-like round off the terrain (moving at the scroll speed) and the screen top. */
-function bounce(b, g, e, mu) {
+export function bounce(b, g, e, mu) {
   const r = b.r;
   if (b.y - r < 0 && b.vy < 0) {
     b.y = r;

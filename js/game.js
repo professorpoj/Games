@@ -14,6 +14,7 @@ import { Pizzaborg } from './pizzaborg.js';
 import { Supreme } from './supreme.js';
 import { Whale } from './whale.js';
 import { Lobster } from './lobster.js';
+import { Engines } from './engines.js';
 import { launchMissile, flyMissile, drawMissile } from './missiles.js';
 import { makeVehicle } from './vehicles.js';
 import { Pack } from './dogs.js';
@@ -80,6 +81,7 @@ export class Game {
     if (!SHIP_SKINS.includes(this.settings.ship)) this.settings.ship = SHIP_SKINS[0];
 
     this.sfx = new Sfx();
+    this.engines = new Engines(this);
     this.sfx.enabled = this.settings.sound;
     this.input = new Input(this);
     this.bg = new Background();
@@ -177,6 +179,7 @@ export class Game {
   setState(s) {
     this.state = s;
     this.sfx.setLaser(0);
+    this.engines.hush();
     this.input.reset();
     this.onStateChange?.(s);
   }
@@ -767,6 +770,7 @@ export class Game {
     this.updatePowerups(dt);
     this.updatePulse(dt);
     this.collide();
+    this.engines.update(dt);
     this.particles.update(dt);
     this.bg.tick(dt);
 

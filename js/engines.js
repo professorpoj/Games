@@ -1,0 +1,173 @@
+// The sound of the machines: an engine loop for each kind of enemy vehicle, the troopers'
+// jets, and the servos that turn turrets and robot arms.
+//
+// There's one voice per kind, not per machine, so a crowd never turns into a wall of noise.
+// Each voice is driven by what the machines are really doing: revs follow their speed over
+// the ground, loudness follows how hard they're working (so a tank that's just cruising drops
+// to a murmur), and it comes from where they are on the screen. A servo is silent unless its
+// turret or arm is actually turning.
+import { SCROLL_SPEED } from './config.js';
+import { panner } from './audio.js';
+import { clamp, angleDiff } from './utils.js';
+
+const EVERY = 1 / 30;  // how often the voices are updated (seconds)
+const IDLE_OFF = 1.5;  // a voice is unplugged after this long in silence
+
+/**
+ * [oscillators (type, Hz, level), noise (filter type, Hz, Q, level) or null, tone filter Hz,
+ *  beat: how fast the engine note throbs at rest and how deep, overall volume].
+ * The beat is what makes a piston engine or a pair of tracks sound like one.
+ */
+const VOICES = {
+  truck: { osc: [['sawtooth', 58, 0.45], ['square', 87, 0.2], ['sawtooth', 233, 0.22]], noise: ['bandpass', 1100, 0.8, 0.5], tone: 1500, beat: [19, 0.45], vol: 0.2 },
+  tank: { osc: [['sawtooth', 34, 0.5], ['square', 51, 0.25], ['sawtooth', 171, 0.32]], noise: ['bandpass', 620, 1, 1.1], tone: 1150, beat: [11, 0.6], vol: 0.24 },
+  train: { osc: [['sawtooth', 41, 0.35], ['triangle', 82, 0.4], ['square', 246, 0.14]], noise: ['bandpass', 760, 0.7, 1.1], tone: 1300, beat: [6.5, 0.85], vol: 0.28 },
+  robot: { osc: [['sawtooth', 29, 0.5], ['square', 58.4, 0.25], ['sawtooth', 146, 0.35]], noise: ['bandpass', 520, 1, 1.2], tone: 1050, beat: [8, 0.65], vol: 0.27 },
+  dog: { osc: [['triangle', 420, 0.4], ['sawtooth', 210, 0.22]], noise: ['bandpass', 1700, 1.6, 0.5], tone: 2200, beat: [8, 0.7], vol: 0.12 },
+  hover: { osc: [['sine', 310, 0.42], ['triangle', 466, 0.2], ['sine', 74, 0.4]], noise: ['bandpass', 1400, 1.4, 0.7], tone: 2100, beat: [5.5, 0.22], vol: 0.15 },
+  jet: { osc: [['sawtooth', 92, 0.12]], noise: ['bandpass', 1150, 0.7, 1.4], tone: 3000, beat: [27, 0.25], vol: 0.12 },
+  servo: { osc: [['triangle', 330, 0.5], ['sawtooth', 165, 0.14], ['sine', 990, 0.1]], noise: null, tone: 1700, beat: [31, 0.18], vol: 0.085 },
+};
+
+function build(sfx, name) {
+  const c = sfx.ctx, V = VOICES[name], out = c.createGain(), throb = c.createGain(), tone = c.createBiquadFilter(), pan = panner(c, 0);
+  out.gain.value = 0;
+  tone.type = 'lowpass';
+  tone.frequency.value = V.tone;
+  const oscs = V.osc.map(([type, f, level]) => {
+    const o = c.createOscillator(), k = c.createGain();
+    o.type = type;
+    o.frequency.value = f;
+    k.gain.value = level;
+    o.connect(k).connect(tone);
+    o.start();
+    return [o, f];
+  });
+  let hiss = null;
+  if (V.noise) {
+    const [type, f, q, level] = V.noise, src = c.createBufferSource(), k = c.createGain();
+    hiss = c.createBiquadFilter();
+    src.buffer = sfx.noiseBuf;
+    src.loop = true;
+    hiss.type = type;
+    hiss.frequency.value = f;
+    hiss.Q.value = q;
+    k.gain.value = level;
+    src.connect(hiss).connect(k).connect(tone);
+    src.start(0, Math.random());
+  }
+  const lfo = c.createOscillator(), depth = c.createGain();
+  lfo.type = name === 'train' || name === 'dog' ? 'sawtooth' : 'sine';
+  lfo.frequency.value = V.beat[0];
+  depth.gain.value = V.beat[1] / 2;
+  throb.gain.value = 1 - V.beat[1] / 2;
+  lfo.connect(depth).connect(throb.gain);
+  lfo.start();
+  tone.connect(throb).connect(out).connect(pan);
+  return { V, out, pan, tone, hiss, lfo, oscs, plugged: false, quiet: 0 };
+}
+
+export class Engines {
+  constructor(game) {
+    this.game = game;
+    this.voices = {};
+    this.angles = new WeakMap(); // what each turret pointed at last time
+    this.wait = 0;
+  }
+
+  /** Everything off (paused, on the title screen, sound switched off). */
+  hush() {
+    for (const v of Object.values(this.voices)) this.set(v, 0, 1, 0);
+  }
+
+  set(v, level, revs, pan, load = 1) {
+    const c = this.game.sfx.ctx, t = c.currentTime, V = v.V;
+    v.level = level;
+    if (level > 0.002) {
+      v.quiet = 0;
+      if (!v.plugged) v.pan.connect(this.game.sfx.out);
+      v.plugged = true;
+    } else if (v.plugged && (v.quiet += EVERY) > IDLE_OFF) {
+      v.pan.disconnect();
+      v.plugged = false;
+    }
+    if (!v.plugged) return;
+    v.out.gain.setTargetAtTime(level * V.vol, t, 0.08);
+    if (level <= 0.002) return;
+    for (const [o, f] of v.oscs) o.frequency.setTargetAtTime(f * revs, t, 0.09);
+    v.lfo.frequency.setTargetAtTime(V.beat[0] * revs, t, 0.09);
+    v.tone.frequency.setTargetAtTime(V.tone * (0.55 + 0.75 * load), t, 0.09);
+    if (v.hiss) v.hiss.frequency.setTargetAtTime(V.noise[1] * (0.7 + 0.5 * revs), t, 0.09);
+    if (v.pan.pan) v.pan.pan.setTargetAtTime(pan, t, 0.1);
+  }
+
+  /** How fast something turned since the last look (radians/s). */
+  turned(key, angle, dt) {
+    const was = this.angles.get(key);
+    this.angles.set(key, angle);
+    return was === undefined ? 0 : Math.abs(angleDiff(was, angle)) / dt;
+  }
+
+  update(dt) {
+    const g = this.game, sfx = g.sfx;
+    if (!sfx.ctx || sfx.ctx.state !== 'running') return;
+    if (!sfx.enabled || g.state !== 'playing') return this.hush();
+    if ((this.wait += dt) < EVERY) return;
+    const step = this.wait;
+    this.wait = 0;
+    const mix = {}; // per kind: loudness, and loudness-weighted revs, load and position
+    const add = (kind, x, level, revs, load = 1) => {
+      // Fades in from beyond the edge of the screen.
+      const near = clamp(1 - Math.max(-x, x - g.W, 0) / 260, 0, 1);
+      level *= near;
+      if (level <= 0) return;
+      const m = (mix[kind] ||= { power: 0, sum: 0, revs: 0, load: 0, x: 0 });
+      m.power += level * level;
+      m.sum += level;
+      m.revs += level * revs;
+      m.load += level * load;
+      m.x += level * x;
+    };
+    const servo = (key, angle, x, size) => {
+      // Slow creep is silent; it takes a real swing to spin the motor up.
+      const w = this.turned(key, angle, step), level = clamp((w - 0.25) / 2.2, 0, 1);
+      if (level > 0) add('servo', x, level * (0.55 + 0.45 * size), (1.55 - 0.65 * size) * (0.8 + 0.5 * level), level);
+    };
+
+    for (const v of g.vehicles) {
+      if (v.dead || v.dying) continue;
+      const speed = Math.abs(v.u) / SCROLL_SPEED, work = clamp(Math.abs(v.accel || 0) / 260, 0, 1);
+      if (VOICES[v.kind]) add(v.kind, v.x, 0.42 + 0.58 * work, clamp(0.62 + 0.4 * speed + 0.18 * work, 0.6, 2.1), 0.4 + 0.6 * work);
+      if (v.kind === 'truck' || v.kind === 'tank') servo(v, v.turret, v.x, v.kind === 'tank' ? 1 : 0.6);
+      else if (v.kind === 'dog') servo(v, v.aim, v.x, 0.1);
+      else if (v.kind === 'robot') for (const arm of v.arms) if (arm.pieces.some((q) => q.on)) servo(arm, arm.angle, v.x, 1);
+    }
+    for (const e of g.enemies) {
+      if (e.dead) continue;
+      if (e.throttle !== undefined && e.squad) add('jet', e.x, 0.25 + 0.75 * e.throttle, 0.75 + 0.5 * e.throttle, e.throttle);
+      else if (e.def.species) {
+        const v = Math.hypot(e.vx, e.vy);
+        add('hover', e.x, 0.4 + 0.6 * clamp(v / 260, 0, 1), clamp(0.8 + v / 420, 0.8, 1.7), 0.5 + 0.5 * clamp(v / 260, 0, 1));
+        if (e.aim !== undefined) servo(e, e.aim, e.x, 0.75);
+      }
+    }
+    const ms = g.mothership;
+    if (ms?.aim !== undefined) servo(ms, ms.aim, ms.x, 1); // a pizza boss swinging its point round
+    if (ms?.live && ms.can?.turrets && ms.state === 'fight') {
+      const p = g.player;
+      for (const part of ms.live('turret')) {
+        const at = ms.partPos(part);
+        servo(part, Math.atan2(p.y - at.y, p.x - at.x), at.x, 0.9);
+      }
+    }
+
+    for (const kind of Object.keys(VOICES)) {
+      const m = mix[kind];
+      if (!m && !this.voices[kind]) continue;
+      const v = (this.voices[kind] ||= build(sfx, kind));
+      // Several of a kind are louder than one, but only a little.
+      if (m) this.set(v, Math.min(1.25, Math.sqrt(m.power)), m.revs / m.sum, clamp((m.x / m.sum / g.W) * 1.6 - 0.8, -0.8, 0.8), m.load / m.sum);
+      else this.set(v, 0, 1, 0);
+    }
+  }
+}

@@ -1,7 +1,7 @@
 // Tiny WebAudio synth for placeholder sound effects (no asset files needed).
 
 /** A left/right control, or a plain pass-through on browsers without one. */
-function panner(c, at) {
+export function panner(c, at) {
   if (!c.createStereoPanner) return c.createGain();
   const p = c.createStereoPanner();
   p.pan.value = at;

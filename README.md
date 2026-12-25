@@ -191,6 +191,18 @@ Any shield stops their shots. Tuning is `DOGS`.
 - `?bonus` makes the bonus boss follow every boss: `.../Games/?wave=10&bonus`.
 - `?give=` starts you with pickups already collected, each letter followed by how many: `.../Games/?give=R5A2S15`.
 
+### Crystal Golem (wild card)
+
+A hulking brute of living crystal that can turn up **at any moment**, in any wave or boss fight, starting with the first one. It's on nobody's side: it picks a victim at random and goes berserk on it, whether that's an enemy swarm, a tank, a boss or you.
+
+- **It runs people down.** It sprints both ways across the ground on sprung legs, with only as much grip as its feet can get, so it skids and leans when it turns.
+- **It leaps at what's in the air,** both fists flying. It crouches first (0.3 s), and the jump is aimed once, at take-off: after that it's a thrown weight, so move and it sails past. It comes down hard, with a shock wave and a spray of shards. It can't reach the top of the sky.
+- **It pounds what's on the road** for a second or so at a time.
+- **It flings crystal shards** in every direction, standing or on the run. They're heavy enough to fall in an arc, throwing them kicks it backwards, and they hurt whoever they hit. A shield stops them, but touching the golem itself will wreck you.
+- **Breaking it:** slabs of it snap off at two thirds and one third of its health, and each time it gets faster and angrier. At zero it shatters. That's worth 3,000 points and a random pickup, plus a chance of a U.
+- You score as usual for anything it destroys. Left alone, it loses interest after 20-27 s and sprints off. A wave never waits for it, and you can outrun it with the throttle.
+- It comes about every 90 s on average, never twice within 30, one at a time, in one of five gem colours. Add `?golem` to the link to meet one straight away. Tuning is `GOLEM`; the code is `js/golem.js`.
+
 ### Space force platoon
 
 Troopers on **jetpacks**, with automatic blaster rifles and grenades. They come alone from wave 4, in **pairs** from wave 8 and in **trios** from wave 12. At wave 16, and every 10 waves after, a **full squad of five is a miniboss**, with its own health bar, a gold-striped leader and a miniboss haul for beating it. Squads take the place of ordinary ships, so they don't make a wave bigger.
@@ -476,6 +488,7 @@ js/airsupport.js      the allied fighter from A pickups
 js/platoon.js         jetpack troopers: flight, squad tactics, rifles and grenades
 js/robot.js           the Titan miniboss: treaded robot, IK arms, dismemberment, self-destruct
 js/dogs.js            robot dog packs: gallop, skid, turrets
+js/golem.js           the Crystal Golem: berserk wild card that fights everyone
 js/vehicles.js        ground vehicles: suspension physics, driving AI, placeholder art
 js/projectiles.js     mortar / tank shell / wave-missile ordnance, blasts and warning markers
 js/ordnance.js        new-enemy physics ordnance: bouncing balls, fission cores, gravity wells, flail maces

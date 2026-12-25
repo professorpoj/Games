@@ -57,7 +57,7 @@ export class Pack {
     const mid = lo < hi ? clamp(g.W * this.station, lo, hi) : hi;
     let x = mid + (all.indexOf(dog) - (n - 1) / 2) * C.spacing + Math.sin(this.t * dog.sway + dog.seed) * 14;
     for (const o of g.vehicles) {
-      if (o.kind === 'dog' || o.dead || o.retreating || x + dog.frontLen + 12 < o.left || x - dog.backLen - 12 > o.right) continue;
+      if (o.kind === 'dog' || o.dead || o.wild || o.retreating || x + dog.frontLen + 12 < o.left || x - dog.backLen - 12 > o.right) continue;
       x = dog.x < o.x ? o.left - dog.frontLen - 14 : o.right + dog.backLen + 14;
     }
     return x;

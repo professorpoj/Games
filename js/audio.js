@@ -1,5 +1,7 @@
 // Tiny WebAudio synth for placeholder sound effects (no asset files needed).
 
+import { rand } from './utils.js';
+
 /** A left/right control, or a plain pass-through on browsers without one. */
 export function panner(c, at) {
   if (!c.createStereoPanner) return c.createGain();
@@ -371,6 +373,41 @@ export class Sfx {
         if (!this.throttle(name + arg, 0.12)) break;
         if (arg) this.noise(0.3, 0.07, 1800, 400);
         else [0, 0.18, 0.36].forEach((d, i) => this.tone('sine', 520 + i * 170, 1300 + i * 260, 0.7, 0.05, d));
+        break;
+      case 'golemRoar':
+        // Rock grinding on glass, with a ring to it.
+        if (this.throttle(name, 0.5)) {
+          this.tone('sawtooth', 150, 44, 1.1, 0.16);
+          this.tone('square', 97, 38, 1.2, 0.09);
+          this.noise(1, 0.2, 2600, 160);
+          for (const [f, at] of [[1870, 0.05], [2630, 0.12], [3410, 0.22]]) this.tone('sine', f, f * 0.94, 0.7, 0.025, at);
+        }
+        break;
+      case 'golemStep':
+        if (this.throttle(name, 0.1)) {
+          this.tone('sine', 105, 38, 0.14, 0.15);
+          this.noise(0.07, 0.07, 1500, 200);
+        }
+        break;
+      case 'golemSlam':
+        this.tone('sine', 88, 26, 0.5, 0.34);
+        this.noise(0.45, 0.24, 1900, 90);
+        this.tone('sine', 2300, 2100, 0.35, 0.03, 0.03);
+        break;
+      case 'golemHit':
+        if (this.throttle(name, 0.05)) {
+          this.tone('triangle', 210, 60, 0.12, 0.14);
+          this.noise(0.08, 0.13, 4200, 500);
+          this.tone('sine', rand(1900, 3300), 1700, 0.16, 0.03);
+        }
+        break;
+      case 'shard':
+        if (this.throttle(name, 0.04)) this.tone('sine', rand(2300, 4200), 2000, 0.13, 0.028);
+        break;
+      case 'shatter':
+        this.noise(0.6, 0.24, 9000, 900);
+        this.tone('sine', 120, 40, 0.4, 0.2);
+        for (let i = 0; i < 9; i++) this.tone('sine', rand(1500, 5200), rand(1200, 3000), rand(0.15, 0.5), 0.03, i * 0.04);
         break;
       case 'burner':
         // An afterburner lighting: a thud, then a roar tearing upward.

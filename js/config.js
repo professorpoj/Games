@@ -418,6 +418,34 @@ export const THROTTLE = {
   bossDrop: 0.5,         // from beaten bosses and the Titan
 };
 
+// The Crystal Golem: a wild card that fights everyone, you and the enemy alike (see golem.js).
+export const GOLEM = {
+  gap: [30, 60],         // seconds between visits: at least the first, plus a random wait averaging the second
+  hp: 85,                // x difficulty HP
+  score: 3000,
+  life: [20, 27],        // seconds before it loses interest and sprints off
+  run: 340,              // how fast it closes on somebody (screen speed)
+  grip: 2400,            // how hard its feet can stop and turn it
+  you: 0.3,              // chance its next victim is you (the rest share what's left)
+  leap: 0.62,            // chance it leaps at something in the air (or else it stands and throws)
+  windup: 0.3,           // seconds it crouches first
+  gravity: 1150,
+  highest: 215,          // the most a leap lifts it: the top of the sky is out of its reach
+  leapSpeed: 470,
+  punch: 5,              // damage of a blow (x difficulty HP)
+  again: 0.16,           // seconds before it can hit the same one again
+  volley: [0.7, 1.1],    // seconds it stands there throwing
+  every: 0.13,           // seconds between shards from each arm
+  spread: 1.05,          // how wild its aim is (radians either way)
+  mania: [0.9, 1.9],     // seconds between shards thrown on the run
+  slam: 6,               // shards knocked up when it lands
+  shard: 3,              // damage of a shard to anyone but you (x difficulty HP)
+  speed: [260, 390],
+  fall: 190,             // shards are heavy (units/s^2)
+  recoil: 26,
+  most: 30,              // its shards in the air at once
+};
+
 // Shock waves through the planet's air (see air.js).
 export const AIR_SHOCK = {
   least: 34,             // explosions smaller than this don't raise a wave
@@ -473,7 +501,7 @@ export const ROCKS = {
   toughness: 40,         // HP = radius squared / this
   splitAbove: 17,        // bigger ones break into pieces, the rest crumble
   damage: 5,             // per unit of mass per 100 units/s (mass 1 = radius 20)
-  stops: new Set(['orb', 'big', 'needle', 'missile', 'rocket', 'blaster', 'ball', 'fission', 'cheese', 'cheesebit', 'spray']),
+  stops: new Set(['orb', 'big', 'needle', 'missile', 'rocket', 'blaster', 'ball', 'fission', 'cheese', 'cheesebit', 'spray', 'crystal']),
 };
 
 // Heavy wreckage. Big enemies throw chunks of hull when they blow up, and a chunk that
@@ -484,7 +512,7 @@ export const DEBRIS = {
   minSpeed: 90,          // gentler contact than this does nothing
   bounce: 0.35,
   breakAt: 1.1,          // mass x closing speed / 100 that shatters a chunk
-  vehicleMass: { dog: 1.8, truck: 4, tank: 14, train: 20, robot: 16 },
+  vehicleMass: { dog: 1.8, truck: 4, tank: 14, train: 20, robot: 16, golem: 8 },
   max: 70,               // most pieces lying around at once
 };
 

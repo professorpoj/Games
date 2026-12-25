@@ -2,7 +2,7 @@ import {
   VIEW_H, MIN_ASPECT, MAX_ASPECT, MAX_DPR, SCROLL_SPEED, PLAYER,
   ENEMY_BULLET_CAP, BULLET_DENSITY, EXTRA_LIFE_EVERY, ROBOT, NUKE, PULSE, BOMB, CHAIN_WINDOW, WINGMAN, SHIELD, OVERDRIVE, U_DROP_RATE, HOMING, TIER_UP, REAR, AIR, THROTTLE,
 } from './config.js';
-import { Pool, compact, clamp, rand, damp, segDist2, TAU } from './utils.js';
+import { Pool, compact, clamp, rand, damp, choose, segDist2, TAU } from './utils.js';
 import { Input } from './input.js';
 import { Player, drawPlayer, SHIP_SKINS } from './player.js';
 import { Background } from './background.js';
@@ -30,11 +30,12 @@ import { Orbs } from './orbs.js';
 import { Rotor } from './rotor.js';
 import { Air } from './air.js';
 import { Throttle } from './throttle.js';
+import { Golem, Wildcard, flyShard, drawShard } from './golem.js';
 import { AirSupport } from './airsupport.js';
 import { Sfx } from './audio.js';
 import { drawHud, drawControls } from './hud.js';
 
-const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, rocket: 5, mortar: 6, shell: 5, wave: 6, grenade: 5, egg: 11, blaster: 6, ...ORDNANCE_R };
+const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, rocket: 5, mortar: 6, shell: 5, wave: 6, grenade: 5, egg: 11, blaster: 6, crystal: 5, ...ORDNANCE_R };
 const POWERUP_COLOR = { U: '#ffd23f', B: '#ffb347', P: '#ff5fd2', S: '#7df9ff', W: '#5dff7a', H: '#ff7b3a', N: '#d4ff2a', R: '#e4ecff', A: AIR.color, T: THROTTLE.color };
 const PLAYER_SHOT_R = { shot: 5, orange: 5, red: 5, wing: 4, wblue: 4, worange: 4, wred: 4, wbomb: 7, pmissile: 5, pbomb: 6, pnuke: 8 };
 const WING_BOLT_COLOR = { wing: '#5dff7a', wblue: '#4cc9f0', worange: '#ff9a2e', wred: '#ff3b3b' };
@@ -107,6 +108,7 @@ export class Game {
     this.rotor = new Rotor(this);
     this.air = new Air(this);
     this.throttle = new Throttle(this);
+    this.wildcard = new Wildcard(this);
     this.ally = null; // the air support fighter, while it's here
     this.pBullets = new Pool(() => ({}));
     this.eBullets = new Pool(() => ({}));
@@ -200,6 +202,7 @@ export class Game {
     this.rotor.reset();
     this.air.reset();
     this.throttle.reset();
+    this.wildcard.reset();
     this.vacuum = null; // a NUKE's fireball, about to collapse
     this.ally = null;
     this.airs = 0;
@@ -309,6 +312,14 @@ export class Game {
     return r;
   }
 
+  /** The Crystal Golem, on nobody's side, comes sprinting in from the right. */
+  spawnGolem() {
+    const m = new Golem(this);
+    this.vehicles.push(m);
+    if (!this.banner) this.showBanner('CRYSTAL GOLEM', 'IT ATTACKS EVERYONE');
+    return m;
+  }
+
   /** Called by vehicles when destroyed (v = null for a single train car). */
   onVehicleDestroyed(v, score, x, y) {
     if (this.player.alive) this.addScore(score, x, y);
@@ -328,6 +339,9 @@ export class Game {
       this.maybeDropU(x - 30, y - 20);
       if (Math.random() < 0.25) this.spawnPowerup('A', x + 30, y - 50);
       if (Math.random() < THROTTLE.bigDrop) this.spawnPowerup('T', x - 40, y - 60);
+    } else if (v.kind === 'golem') {
+      this.maybeDropU(x, y - 20);
+      this.spawnPowerup(choose(['S', 'P', 'B', 'W', 'R', 'T']), x + 30, y - 30);
     } else this.maybeDropU(x, y - 20, 0.35);
   }
 
@@ -777,6 +791,7 @@ export class Game {
     this.updateLasers(dt);
     this.updateFireMul();
     this.director.update(dt);
+    this.wildcard.update(dt);
     for (const s of this.swarms) s.update(dt);
     for (const v of this.vehicles) v.update(dt);
     if (this.mothership) {
@@ -1091,6 +1106,7 @@ export class Game {
       b.px = b.x;
       b.py = b.y;
       b.t += dt;
+      if (b.kind === 'crystal') flyShard(this, b, dt);
       if (b.kind === 'rocket') {
         // Straight rocket: launches slow, then the motor pushes it up to full speed.
         const sp = Math.hypot(b.vx, b.vy) || 1, ns = Math.min(b.speed, sp + 520 * dt);
@@ -1826,6 +1842,10 @@ export class Game {
       }
       if (ORDNANCE.has(b.kind)) {
         drawOrdnance(ctx, b, x, y, this.time, this.sprites);
+        continue;
+      }
+      if (b.kind === 'crystal') {
+        drawShard(ctx, b, x, y, this.sprites);
         continue;
       }
       if (b.kind === 'blaster') {

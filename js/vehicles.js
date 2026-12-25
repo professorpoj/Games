@@ -201,7 +201,7 @@ export class Vehicle {
     let tx = g.W * this.station + Math.sin(this.age * wanderFreq + this.wanderPhase) * g.W * wanderAmp;
     tx = lo < hi ? clamp(tx, lo, hi) : (lo + hi) / 2;
     for (const o of g.vehicles) {
-      if (o === this || o.dead) continue;
+      if (o === this || o.dead || o.wild) continue;
       const myL = tx - this.backLen - 30, myR = tx + this.frontLen + 30;
       if (myR > o.left && myL < o.right) {
         tx = this.x < o.x ? o.left - this.frontLen - 30 : o.right + this.backLen + 30;

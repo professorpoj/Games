@@ -191,12 +191,17 @@ export class Director {
     }
   }
 
+  /** No ground vehicles left (the golem doesn't count: it isn't part of any wave). */
+  get roadClear() {
+    return this.game.vehicles.every((v) => v.wild);
+  }
+
   /** Whether another vehicle of this type fits beside the ones already in the attack zone. */
   vehicleFits(type) {
     const g = this.game;
     const len = typeof type === 'number' ? type * DOGS.spacing : { truck: 72, tank: 122, train: 380 }[type]; // a number: a pack of dogs
     let used = 0;
-    for (const v of g.vehicles) if (!v.retreating) used += v.backLen + v.frontLen + 30;
+    for (const v of g.vehicles) if (!v.retreating && !v.wild) used += v.backLen + v.frontLen + 30;
     return used === 0 || used + len <= g.W * (1 - VEHICLES.zone);
   }
 
@@ -341,7 +346,7 @@ export class Director {
       }
       const next = this.queue[0];
       // Keep the action flowing: don't leave the screen empty for long.
-      if (g.swarms.length === 0 && g.vehicles.length === 0) next.delay = Math.min(next.delay, 0.6);
+      if (g.swarms.length === 0 && this.roadClear) next.delay = Math.min(next.delay, 0.6);
       next.delay -= dt;
       if (next.delay <= 0) {
         this.queue.shift();
@@ -352,7 +357,7 @@ export class Director {
         else if ('robot' in next) g.spawnRobot(next.robot);
         else g.swarms.push(new Swarm(g, next.spec));
       }
-    } else if (g.swarms.length === 0 && g.vehicles.length === 0) {
+    } else if (g.swarms.length === 0 && this.roadClear) {
       this.phase = 'break';
       this.timer = 3;
       if (!this.demo && g.player.alive) {

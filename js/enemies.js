@@ -155,6 +155,7 @@ export function updateEnemy(e, dt, g) {
       if (e.state === 'fly' && e.fireCd <= 0) {
         e.fireCd = rand(def.fire[0], def.fire[1]);
         g.fireEnemy('orb', e.x - 6, e.y, angleTo(e, p) + rand(-0.18, 0.18), 165 * diff.speed, def.color);
+        g.sfx.play('droneShot');
       }
       break;
 
@@ -165,7 +166,7 @@ export function updateEnemy(e, dt, g) {
           e.state = 'windup';
           e.timer = 0.55;
           g.dashers++;
-          g.sfx.play('charge');
+          g.sfx.play('dartCharge');
         }
       } else if (e.state === 'windup') {
         // Brake and recoil backwards while locking onto where the player is heading.
@@ -181,6 +182,7 @@ export function updateEnemy(e, dt, g) {
           e.timer = e.dashes ? 0.7 : 1.0;
           e.vx = Math.cos(e.aim) * sp;
           e.vy = Math.sin(e.aim) * sp;
+          g.sfx.play('dash');
         }
       } else if (e.state === 'dash') {
         e.timer -= dt;
@@ -220,6 +222,7 @@ export function updateEnemy(e, dt, g) {
         if ((e.spiralCd -= dt) <= 0) {
           e.spiralCd = 0.09;
           for (let k = 0; k < 3; k++) g.fireEnemy('orb', e.x, e.y, e.spin + (k * TAU) / 3, 150 * diff.speed, SPECIAL_COLOR);
+          g.sfx.play('spiralShot', e.spin);
         }
         break;
       }
@@ -229,7 +232,7 @@ export function updateEnemy(e, dt, g) {
         for (let i = 0; i < count; i++) {
           g.fireEnemy('orb', e.x, e.y, e.spin + (i / count) * TAU, 125 * diff.speed, def.color);
         }
-        g.sfx.play('enemyShot');
+        g.sfx.play('ringShot');
       }
       break;
 
@@ -238,7 +241,7 @@ export function updateEnemy(e, dt, g) {
         e.state = 'aim';
         e.timer = SNIPER_AIM_TIME;
         e.aim = angleTo(e, p);
-        g.sfx.play('charge');
+        g.sfx.play('sniperAim');
       } else if (e.state === 'aim') {
         e.timer -= dt;
         if (e.timer > SNIPER_LOCK_TIME) e.aim += angleDiff(e.aim, angleTo(e, p)) * damp(6, dt);
@@ -282,7 +285,7 @@ export function updateEnemy(e, dt, g) {
             if (m) m.hp = 2;
           }
         }
-        g.sfx.play('enemyShot');
+        g.sfx.play(e.altFire ? 'broadside' : 'homingAway');
       }
       break;
 
@@ -352,7 +355,7 @@ function updateFlail(e, dt, g) {
     e.state = 'wind';
     e.timer = 0;
     e.spinDir = Math.random() < 0.5 ? -1 : 1;
-    g.sfx.play('charge');
+    g.sfx.play('chainWind');
   }
   if (e.state === 'wind' && !p.alive) e.state = 'fly';
 
@@ -509,7 +512,7 @@ function doSpecial(e, g) {
       // Scatter fan: 5 fast rounds.
       const base = angleTo(e, p);
       for (let i = 0; i < 5; i++) g.fireEnemy('orb', e.x - 6, e.y, base + (i - 2) * 0.14, 215 * diff.speed, SPECIAL_COLOR);
-      g.sfx.play('enemyShot');
+      g.sfx.play('fanShot');
       break;
     }
     case 'darter':
@@ -530,6 +533,7 @@ function doSpecial(e, g) {
       e.timer = SNIPER_AIM_TIME;
       e.aim = angleTo(e, p);
       e.triple = true;
+      g.sfx.play('sniperAim');
       break;
     case 'bulwark': {
       // Nova: a dense ring of heavy rounds plus a missile salvo.
@@ -540,7 +544,7 @@ function doSpecial(e, g) {
           if (m) m.hp = 2;
         }
       }
-      g.sfx.play('enemyShot');
+      g.sfx.play('broadside', 1);
       g.shake = Math.max(g.shake, 5);
       break;
     }

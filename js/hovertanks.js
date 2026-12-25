@@ -242,7 +242,7 @@ const SPECIES = {
       if (ready(e, g)) {
         e.mode = 'charge';
         e.timer = c.charge;
-        g.sfx.play('charge');
+        g.sfx.play('tankCharge');
       } else if (e.mode === 'charge' && e.timer <= 0) {
         const cx = Math.cos(e.aim), cy = Math.sin(e.aim);
         g.fireEnemy('blaster', e.x + cx * MUZZLE, e.y + cy * MUZZLE, e.aim, e.def.shot * g.difficulty.speed, e.def.color);
@@ -271,7 +271,7 @@ const SPECIES = {
         e.timer = c.charge;
         e.left = c.waves[e.def.tier];
         e.goal = { x: e.x + e.vx * 0.3, y: e.y + e.vy * 0.3 }; // brake and hold
-        g.sfx.play('laserCharge');
+        g.sfx.play('quakeCharge');
       } else if (e.mode === 'charge') {
         // Air is drawn in while it charges.
         if (e.left === c.waves[e.def.tier] && Math.random() < 0.5) {
@@ -329,11 +329,11 @@ const SPECIES = {
         e.mode = 'charge';
         e.timer = c.charge;
         e.spinDir = Math.random() < 0.5 ? -1 : 1;
-        g.sfx.play('laserCharge');
+        g.sfx.play('sawCharge');
       } else if (e.mode === 'charge' && e.timer <= 0) {
         e.mode = 'live';
         e.timer = c.live[e.def.tier];
-        g.sfx.play('laserFire');
+        g.sfx.play('sawLive');
       } else if (live && e.timer <= 0) rest(e);
     },
     hurts(e, x, y, r) {

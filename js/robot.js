@@ -211,7 +211,7 @@ export class Robot extends Vehicle {
     else this.bodyFlash = quiet ? Math.max(this.bodyFlash, 0.03) : 0.06;
     if (!quiet) {
       g.particles.hit(hx, hy, weak ? this.color : '#ffd27a');
-      g.sfx.play('hit');
+      g.sfx.play('strike', 'metal');
     }
     if (target.piece.hp <= 0) this.detach(target.arm, target.piece);
   }
@@ -231,7 +231,7 @@ export class Robot extends Vehicle {
     });
     g.particles.explosion(a.x, a.y, this.color, 1.1);
     for (let i = 0; i < 14; i++) g.particles.add('spark', a.x, a.y, rand(-260, 260), rand(-300, 60), rand(0.25, 0.6), 2, i % 2 ? '#ffd27a' : this.color);
-    g.sfx.play('explode');
+    g.sfx.play('partOff');
     g.shake = Math.max(g.shake, 6);
     if (g.player.alive) g.addScore(R.pieceScore * (this.tier + 1), a.x, a.y - 10);
     this.cache = this.shapes();
@@ -393,7 +393,7 @@ export class Robot extends Vehicle {
         } else {
           const n = R.spread[this.tier] + (rage > 1 ? 2 : 0);
           for (let k = 0; k < n; k++) this.shoot(arm, pose, 'big', arm.angle + (k - (n - 1) / 2) * 0.16, R.plasmaSpeed * diff.speed);
-          g.sfx.play('enemyShot');
+          g.sfx.play('plasma');
         }
       }
       return;
@@ -405,7 +405,7 @@ export class Robot extends Vehicle {
       const iv = arm.i ? R.plasmaInterval : R.blasterInterval;
       arm.cd = rand(iv[0], iv[1]);
       arm.charge = R.charge;
-      g.sfx.play('charge');
+      g.sfx.play('gunCharge');
     }
   }
 
@@ -445,7 +445,7 @@ export class Robot extends Vehicle {
       if (g.fireMul > 0.25 && g.player.alive) {
         const n = 10 + this.tier * 2, off = rand(TAU);
         for (let i = 0; i < n; i++) g.fireEnemy('orb', pose.core.x, pose.core.y, off + (i / n) * TAU, 150 * g.difficulty.speed, this.color);
-        g.sfx.play('enemyShot');
+        g.sfx.play('ringShot');
       }
     }
     const c = pose.core;

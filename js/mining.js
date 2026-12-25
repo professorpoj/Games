@@ -357,6 +357,7 @@ export class Mining {
     this.sites = [];
     this.wait = 14;
     this.t = 0;
+    this.noise = 2; // seconds to the next sound from a site
     this.used = {}; // how often each machine has turned up, so they take turns
     this.only = new URLSearchParams(location.search).get('mine'); // ?mine=tectonic or ?mine=crystal
     if (this.only !== null) this.wait = 0.5;
@@ -369,6 +370,12 @@ export class Mining {
   tick(dt, bg, scroll) {
     this.t += dt;
     this.sites = this.sites.filter((s) => s.x - scroll * FACTOR > -s.w);
+    if ((this.noise -= dt) <= 0) {
+      // Something at one of the sites you can see makes a noise, now and then.
+      this.noise = rand(2.2, 5);
+      const heard = this.sites.filter((s) => s.x - scroll * FACTOR < bg.W);
+      if (heard.length) bg.play('mine', choose(choose(heard).units).name);
+    }
     if (!bg.mesas || (this.wait -= dt) > 0) return;
     // The crust breaking open brings the drills; crystal country, the cutters. Now and then
     // there's a vein somewhere else worth stopping for.
@@ -376,11 +383,11 @@ export class Mining {
     const kind = this.only !== null ? (PLANS[this.only] ? this.only : choose(['tectonic', 'crystal'])) : quaking ? 'tectonic' : crystals || this.lucky ? 'crystal' : null;
     if (!kind) {
       this.wait = 6;
-      this.lucky = Math.random() < 0.07;
+      this.lucky = Math.random() < 0.03;
       return;
     }
     this.lucky = false;
-    if (this.open(kind, bg, scroll)) this.wait = this.only !== null ? 5 : quaking ? rand(9, 16) : rand(26, 48);
+    if (this.open(kind, bg, scroll)) this.wait = this.only !== null ? 5 : quaking ? rand(26, 42) : rand(75, 125);
     else this.wait = 1;
   }
 

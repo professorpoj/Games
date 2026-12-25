@@ -205,7 +205,7 @@ export class Whale {
     if (deep && Math.random() < (quiet ? 0.12 : 0.5)) g.particles.add('glow', hx, hy, 0, 0, 0.2, 26, '#ff6ad5');
     if (!quiet) {
       g.particles.hit(hx, hy, deep ? '#ff9ae4' : GLOW);
-      g.sfx.play(deep ? 'splat' : 'hit');
+      g.sfx.play(deep ? 'splat' : 'strike', 'hide');
     }
     if (this.hp <= 0) this.defeat();
   }
@@ -217,13 +217,13 @@ export class Whale {
     part.flash = quiet ? Math.max(part.flash, 0.02) : 0.06;
     if (!quiet) {
       g.particles.hit(hx, hy, '#ffd27a');
-      g.sfx.play('hit');
+      g.sfx.play('strike', 'shell');
     }
     if (part.hp > 0) return;
     part.alive = false;
     const p = this.partPos(part);
     g.particles.explosion(p.x, p.y, '#ffb27a', 1.2);
-    g.sfx.play('explode');
+    g.sfx.play('partOff');
     if (g.player.alive) g.addScore(C.barnacle.score, p.x, p.y);
   }
 
@@ -319,7 +319,7 @@ export class Whale {
     const m = this.partPos(choose(ready)), a = Math.atan2(p.y - m.y, p.x - m.x), n = this.visit > 1 ? 1 : 0;
     for (let i = -n; i <= n; i++) g.fireEnemy('big', m.x, m.y, a + i * 0.2, C.barnacle.speed * g.difficulty.speed, '#ffb27a');
     g.particles.add('glow', m.x, m.y, 0, 0, 0.15, 18, '#ffb27a');
-    g.sfx.play('enemyShot');
+    g.sfx.play('barnacle');
   }
 
   inhale(dt, g, p) {
@@ -348,7 +348,7 @@ export class Whale {
     if (this.timer <= 0) {
       this.begin('spout', C.spout.warn + C.spout.time);
       this.sprayCd = 0;
-      g.sfx.play('laserCharge');
+      g.sfx.play('spoutCharge');
     }
   }
 
@@ -501,6 +501,7 @@ export class Whale {
     g.shake = 18;
     g.sfx.play('bigExplode');
     g.sfx.play('whaleSong', 1);
+    g.sfx.play('victory', 1);
     const at = this.mouth;
     g.dropBossLoot(clamp(at.x, 80, g.W - 60), clamp(at.y, 90, g.H - 160), this.visit + 1);
     // Limp from here: every joint keeps the speed it had.

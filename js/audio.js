@@ -1,6 +1,7 @@
 // Tiny WebAudio synth for placeholder sound effects (no asset files needed).
 
 import { rand } from './utils.js';
+import { SOUNDS, DISTANT } from './sounds.js';
 
 /** A left/right control, or a plain pass-through on browsers without one. */
 export function panner(c, at) {
@@ -84,6 +85,25 @@ export class Sfx {
     if (this.ctx.state === 'suspended') this.ctx.resume();
   }
 
+  /** For buttons: the very first tap is what wakes the audio up, so wait for that and then play. */
+  ui(name, arg) {
+    if (!this.ctx || this.ctx.state === 'running') return this.play(name, arg);
+    this.ctx.resume().then(() => this.play(name, arg)).catch(() => {});
+  }
+
+  /** Where far-off sounds go: turned down, and the highs lost on the way. */
+  get distance() {
+    if (!this.away) {
+      const air = this.ctx.createBiquadFilter();
+      air.type = 'lowpass';
+      air.frequency.value = 1500;
+      this.away = this.ctx.createGain();
+      this.away.gain.value = 0.4;
+      this.away.connect(air).connect(this.out);
+    }
+    return this.away;
+  }
+
   throttle(name, gap) {
     const now = this.ctx.currentTime;
     if (this.last[name] !== undefined && now - this.last[name] < gap) return false;
@@ -99,7 +119,7 @@ export class Sfx {
     o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + dur);
     gn.gain.setValueAtTime(vol, t);
     gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(gn).connect(this.out);
+    o.connect(gn).connect(this.dest || this.out);
     o.start(t);
     o.stop(t + dur + 0.02);
   }
@@ -116,8 +136,28 @@ export class Sfx {
     const gn = c.createGain();
     gn.gain.setValueAtTime(vol, t);
     gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(filt).connect(gn).connect(this.out);
-    src.start(t);
+    src.connect(filt).connect(gn).connect(this.dest || this.out);
+    src.start(t, Math.random());
+    src.stop(t + dur);
+  }
+
+  /** A rush of air that rises, peaks `peak` of the way through and dies away; f0 to f1 is its pitch. */
+  swell(dur, vol, f0, f1, delay = 0, peak = 0.6) {
+    const c = this.ctx, t = c.currentTime + delay;
+    const src = c.createBufferSource();
+    src.buffer = this.noiseBuf;
+    src.loop = true;
+    const filt = c.createBiquadFilter();
+    filt.type = 'bandpass';
+    filt.Q.value = 1.1;
+    filt.frequency.setValueAtTime(f0, t);
+    filt.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const gn = c.createGain();
+    gn.gain.setValueAtTime(0.0001, t);
+    gn.gain.exponentialRampToValueAtTime(vol * 1.6, t + dur * peak);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(filt).connect(gn).connect(this.dest || this.out);
+    src.start(t, Math.random());
     src.stop(t + dur);
   }
 
@@ -132,9 +172,6 @@ export class Sfx {
   play(name, arg = 0) {
     if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
     switch (name) {
-      case 'shoot':
-        if (this.throttle(name, 0.07)) this.tone('square', 1300, 650, 0.04, 0.02);
-        break;
       case 'hit':
         if (this.throttle(name, 0.04)) this.tone('triangle', 420, 240, 0.05, 0.05);
         break;
@@ -151,10 +188,6 @@ export class Sfx {
       case 'playerDie':
         this.noise(1.0, 0.4, 2500, 80);
         this.tone('sawtooth', 500, 40, 0.9, 0.12);
-        break;
-      case 'power':
-        this.tone('sine', 520, 1250, 0.16, 0.12);
-        this.tone('sine', 780, 1560, 0.16, 0.08, 0.06);
         break;
       case 'pulse':
         this.noise(1.2, 0.45, 3000, 50);
@@ -192,12 +225,6 @@ export class Sfx {
         // Release clunk, then the classic falling whistle.
         this.tone('square', 160, 90, 0.06, 0.05);
         this.tone('sine', 1500, 520, 1.0, 0.035, 0.05);
-        break;
-      case 'enemyShot':
-        if (this.throttle(name, 0.09)) this.tone('sine', 700, 360, 0.08, 0.035);
-        break;
-      case 'charge':
-        if (this.throttle(name, 0.15)) this.tone('sawtooth', 180, 720, 0.45, 0.02);
         break;
       case 'blaster':
         if (this.throttle(name, 0.05)) {
@@ -299,10 +326,6 @@ export class Sfx {
         break;
       case 'specialCharge':
         if (this.throttle(name, 0.12)) this.tone('triangle', 300, 1200, 0.5, 0.04);
-        break;
-      case 'playerMissile':
-        this.noise(0.25, 0.1, 3000, 600);
-        this.tone('triangle', 300, 900, 0.22, 0.05);
         break;
       case 'sonicBoom':
         // A double crack: the shock off the nose, then the one off the tail.
@@ -517,6 +540,13 @@ export class Sfx {
       case 'extra':
         [660, 880, 1320].forEach((f, i) => this.tone('triangle', f, f, 0.12, 0.1, i * 0.09));
         break;
+      default: {
+        const far = name in DISTANT, [gap, sound] = (far ? DISTANT : SOUNDS)[name];
+        if (gap && !this.throttle(name, gap)) return;
+        this.dest = far ? this.distance : null;
+        sound(this, arg);
+        this.dest = null;
+      }
     }
   }
 }

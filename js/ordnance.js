@@ -61,7 +61,7 @@ export function lobBall(g, e) {
   b.vy = -rand(150, 260);
   b.hp = BALL.hp;
   b.life = 9;
-  g.sfx.play('enemyShot');
+  g.sfx.play('ballAway');
 }
 
 function setGen(b, gen) {
@@ -76,7 +76,7 @@ function setGen(b, gen) {
 export function fireFission(g, x, y, ang) {
   const b = g.fireEnemy('fission', x, y, ang, FISSION.speed * g.difficulty.speed, FISSION.color);
   if (b) setGen(b, 0);
-  g.sfx.play('enemyShot');
+  g.sfx.play('coreAway');
 }
 
 /** Split a core in two. Returns false (and just removes it) once it's the last generation. */
@@ -105,7 +105,7 @@ export function launchWell(g, e) {
   b.power = 0;
   b.active = false;
   b.life = 12;
-  g.sfx.play('charge');
+  g.sfx.play('wellAway');
 }
 
 export function countWells(g) {

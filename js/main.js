@@ -76,6 +76,7 @@ form.addEventListener('submit', (e) => {
   nameBox.blur(); // puts the phone's keyboard away
   form.hidden = true;
   posted = name;
+  game.sfx.play('posted');
   note.textContent = 'Posting...';
   record(name, run.score, run.wave);
   showBoard();
@@ -155,6 +156,7 @@ document.addEventListener('click', (e) => {
   if (!btn) return;
   game.sfx.unlock();
   if (btn.dataset.setting) game.toggleSetting(btn.dataset.setting);
+  if (!['play', 'restart', 'resume'].includes(btn.dataset.action)) game.sfx.ui('tap'); // those make their own
   switch (btn.dataset.action) {
     case 'play':
       enterGame();

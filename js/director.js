@@ -153,7 +153,9 @@ export class Director {
     if (!platoon) debut = [this.addHoverTanks(w), this.addSquad(w)].find(Boolean) || debut;
     this.phase = 'active';
     const sub = debut ? `NEW ENEMY: ${debut.toUpperCase()}` : w % 5 === 0 ? 'FLAGSHIP INBOUND' : '';
-    if (!this.demo) this.game.showBanner(`WAVE ${w}`, sub);
+    if (this.demo) return;
+    this.game.showBanner(`WAVE ${w}`, sub);
+    this.game.sfx.play('waveStart', sub ? 1 : 0);
   }
 
   newTypeSpec(type, n) {
@@ -365,6 +367,7 @@ export class Director {
         const bonus = 500 * this.wave;
         g.score += bonus;
         g.showBanner(`WAVE ${this.wave} CLEAR`, `BONUS +${bonus}`);
+        g.sfx.play('waveClear');
       }
       if (!this.demo && this.wave % 5 === 0) {
         // Every 5 waves a boss comes calling (see Game.startBoss).

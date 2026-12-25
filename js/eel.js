@@ -164,7 +164,7 @@ export class Eel {
     this.flash = quiet ? Math.max(this.flash, 0.025) : 0.05;
     if (!quiet) {
       g.particles.hit(hx, hy, this.plain ? '#c9d67a' : face ? '#ffffff' : CYAN);
-      g.sfx.play('hit');
+      g.sfx.play('strike', 'scale');
     }
     if (this.hp <= 0) this.defeat();
   }
@@ -177,6 +177,7 @@ export class Eel {
     this.then = [];
     if (g.player.alive) g.score += bonus;
     g.showBanner(this.plain ? 'FRIED EEL' : 'BANISHED FROM SPACETIME', `BONUS +${bonus}`);
+    g.sfx.play('victory');
     g.shake = 18;
     g.sfx.play('bigExplode');
     g.dropBossLoot(clamp(spot.x - 120, 120, g.W * 0.6), clamp(spot.y, 120, g.H - 190), this.visit + 1);

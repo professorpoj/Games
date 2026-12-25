@@ -17,7 +17,7 @@ const CONTRAIL = '#d9d2e6';
  * Area-of-effect explosion. Harmful blasts kill the player / wingmen inside the
  * radius unless a purple or gold shield is up (a cyan shield doesn't stop blasts).
  */
-export function blast(g, x, y, R, color, harmful) {
+export function blast(g, x, y, R, color, harmful, sound = R > 45 ? 'bigExplode' : 'blastShell') {
   const P = g.particles;
   P.add('glow', x, y, 0, 0, 0.16, R * 1.7, '#ffffff');
   P.add('glow', x, y, 0, 0, 0.5, R * 1.15, color);
@@ -38,7 +38,7 @@ export function blast(g, x, y, R, color, harmful) {
     P.smoke(x + Math.cos(a) * d, y + Math.sin(a) * d, rand(-20, 20), rand(-40, -10), R * rand(0.25, 0.4), rand(0.9, 1.5), SMOKE);
   }
   g.shake = Math.max(g.shake, R * 0.13);
-  g.sfx.play(R > 45 ? 'bigExplode' : 'explode');
+  if (sound) g.sfx.play(sound);
   g.air.burst(x, y, R * 1.15);
   if (!harmful) return;
 

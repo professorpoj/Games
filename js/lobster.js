@@ -219,7 +219,7 @@ export class Lobster {
       s.shell -= d;
       if (!quiet) {
         P.hit(hx, hy, '#ffb08a');
-        g.sfx.play('hit');
+        g.sfx.play('strike', 'shell');
       }
       if (s.shell <= 0) this.crack(s);
       return;
@@ -485,14 +485,14 @@ export class Lobster {
       this.arm = able.find((a) => a.near === (mode === 'swipe') && Math.random() < 0.7) || choose(able);
       this.again = this.visit > 1 && able.length > 1;
       this.down = Math.random() < 0.5;
-      g.sfx.play('charge');
+      g.sfx.play('clawWind');
       return true;
     }
     if (mode === 'mist' && this.head.state === 2) return false;
     if (mode === 'drones' && (!this.sections.some((s) => s.state === 0) || this.flying() >= this.tier(C.drones.airborne))) return false;
     this.begin(mode);
     this.count = 0;
-    g.sfx.play(mode === 'mist' ? 'mist' : mode === 'eggs' ? 'laserCharge' : 'rumble');
+    g.sfx.play(mode === 'mist' ? 'mist' : mode === 'eggs' ? 'eggCharge' : 'rumble');
     return true;
   }
 
@@ -734,7 +734,7 @@ export class Lobster {
     this.brood.push(hatch(g, type, o.x, o.y, (dx / d) * 170 - 130, (dy / d) * 190));
     g.particles.explosion(o.x, o.y, '#c9bcd6', 0.6);
     for (let i = 0; i < 5; i++) g.particles.add('debris', o.x, o.y, rand(-160, 60), rand(-180, 60), rand(0.4, 0.8), rand(2, 4), '#8f80a2');
-    g.sfx.play('missileLaunch');
+    g.sfx.play('shellPop');
   }
 
   // ------------------------------------------------------------- the end
@@ -746,6 +746,7 @@ export class Lobster {
     this.arm = this.path = null;
     if (g.player.alive) g.score += bonus;
     g.showBanner('SWALLOWED BY THE VOID', `BONUS +${bonus}`);
+    g.sfx.play('victory');
     g.flash = 0.35;
     g.shake = 20;
     g.sfx.play('bigExplode');

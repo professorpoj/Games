@@ -143,7 +143,7 @@ export class AirSupport {
       this.gunCd = this.cfg.every;
       for (const oy of [-7, 7]) g.firePlayer(this.x + c * 16 - s * oy, this.y + s * 16 + c * oy, c * C.boltSpeed, s * C.boltSpeed, this.cfg.damage, this.cfg.bolt || 'orange');
       g.particles.add('glow', this.x + c * 20, this.y + s * 20, 0, 0, 0.05, 9, '#ffc27a');
-      g.sfx.play('shoot');
+      g.sfx.play('allyGun');
     }
     if (this.missileCd <= 0) {
       this.missileCd = this.cfg.missileEvery;
@@ -179,7 +179,7 @@ export class AirSupport {
     this.hp -= n;
     this.flash = 0.12;
     g.particles.hit(this.x, this.y, this.color);
-    g.sfx.play('hit');
+    g.sfx.play('strike', 'metal');
     if (this.hp <= 0) {
       g.particles.explosion(this.x, this.y, this.color, 1);
       this.leave('AIR SUPPORT DAMAGED, PULLING OUT');

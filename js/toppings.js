@@ -66,7 +66,7 @@ const PIE_TOPPINGS = {
           e.state = 'windup';
           e.windup = 0.5;
           e.curve = Math.random() < 0.5 ? -1 : 1;
-          g.sfx.play('charge');
+          g.sfx.play('spinUp');
         }
       } else if (e.state === 'windup') {
         // Spins up on the spot, showing the arc it's about to fly.
@@ -179,7 +179,7 @@ const PIE_TOPPINGS = {
         e.burst--;
         e.burstCd = 0.1;
         g.fireEnemy('needle', e.x, e.y, e.aim, 330 * g.difficulty.speed, '#3dff8a');
-        g.sfx.play('enemyShot');
+        g.sfx.play('toppingGun', 'pepper');
       }
     },
     draw: spun('pepper'),
@@ -301,7 +301,7 @@ function flyShip(e, dt, g) {
   if (e.mode === 'attack' && e.fireCd <= 0 && e.visibleTime > 0.6 && d > 140 && e.x > p.x + 90 && Math.abs(angleDiff(e.heading, bearing)) < 0.2) {
     e.fireCd = rand(s.fire[0], s.fire[1]);
     s.gun(e, g, d);
-    g.sfx.play('enemyShot');
+    g.sfx.play('toppingGun', e.type.replace('Ship', ''));
   }
   if (e.burst > 0 && (e.burstCd -= dt) <= 0) {
     e.burst--;

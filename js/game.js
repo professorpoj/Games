@@ -91,7 +91,7 @@ export class Game {
     this.engines = new Engines(this);
     this.sfx.enabled = this.settings.sound;
     this.input = new Input(this);
-    this.bg = new Background();
+    this.bg = new Background((name, arg) => this.state !== 'title' && this.sfx.play(name, arg));
     this.particles = new Particles();
     this.sprites = new Sprites();
     this.player = new Player(this);
@@ -264,6 +264,7 @@ export class Game {
     this.sfx.enabled = this.settings.sound;
     this.particles.clear();
     this.setState('playing');
+    this.sfx.ui('launch');
   }
 
   toTitle() {
@@ -272,17 +273,22 @@ export class Game {
   }
 
   pause() {
-    if (this.state === 'playing') this.setState('paused');
+    if (this.state !== 'playing') return;
+    this.setState('paused');
+    this.sfx.play('pauseGame');
   }
 
   resume() {
-    if (this.state === 'paused') this.setState('playing');
+    if (this.state !== 'paused') return;
+    this.setState('playing');
+    this.sfx.ui('resumeGame');
   }
 
   endGame() {
     if (this.score > this.hiScore) this.hiScore = this.score;
     this.persist();
     this.setState('gameover');
+    this.sfx.play('gameOver');
   }
 
   spawnVehicle(type) {
@@ -300,7 +306,7 @@ export class Game {
     this.swarms.push(s);
     if (boss) {
       this.showBanner('WARNING', s.name);
-      this.sfx.play('alarm');
+      this.sfx.play('arrive', 'PLATOON');
     }
     return s;
   }
@@ -316,7 +322,7 @@ export class Game {
     const r = new Robot(this, tier);
     this.vehicles.push(r);
     this.showBanner('WARNING', `TITAN MECH · ${ROBOT.names[r.tier]}`);
-    this.sfx.play('alarm');
+    this.sfx.play('arrive', 'TITAN');
     return r;
   }
 
@@ -333,7 +339,8 @@ export class Game {
     if (this.player.alive) this.addScore(score, x, y);
     const small = !v || v.kind === 'dog';
     this.shake = Math.max(this.shake, small ? 6 : 12);
-    this.sfx.play(v?.kind === 'dog' ? 'explode' : 'bigExplode');
+    if (v?.kind === 'dog') this.sfx.play('dogDown');
+    else this.sfx.play('wreck', small ? 1 : 0);
     if (Math.random() < HOMING.dropChance) this.spawnPowerup('H', x + 15, y - 30);
     if (!v || v.kind === 'dog') return; // a pack drops something for the last one (see dogs.js)
     if (v.kind === 'robot') {
@@ -366,33 +373,33 @@ export class Game {
   startEel(visit) {
     this.mothership = new Eel(this, visit);
     this.showBanner('WARNING', visit === 1 ? 'THE 5TH DIMENSIONAL EEL' : `THE 5TH DIMENSIONAL EEL · MK ${visit}`);
-    this.sfx.play('alarm');
+    this.sfx.play('arrive', 'EEL');
   }
 
   startLobster(visit) {
     this.mothership = new Lobster(this, visit);
     this.showBanner('WARNING', visit === 1 ? 'ALMIGHTY LOBSTER OF THE COSMIC VOID' : `ALMIGHTY LOBSTER OF THE COSMIC VOID · MK ${visit}`);
-    this.sfx.play('alarm');
+    this.sfx.play('arrive', 'LOBSTER');
   }
 
   startWhale(visit) {
     this.mothership = new Whale(this, visit);
     this.showBanner('WARNING', visit === 1 ? 'SPACE WHALE SURFACING' : `SPACE WHALE RETURNS · MK ${visit}`);
-    this.sfx.play('alarm');
+    this.sfx.play('arrive', 'WHALE');
   }
 
   /** `this.mothership` holds whichever big boss is on (they share one interface). */
   startPizzaborg(visit) {
     this.mothership = new Pizzaborg(this, visit);
     this.showBanner('WARNING', visit === 1 ? 'PIZZABORG HAS BEEN DELIVERED' : `PIZZABORG REHEATED · MK ${visit}`);
-    this.sfx.play('alarm');
+    this.sfx.play('arrive', 'PIZZABORG');
   }
 
   /** The whole pie: a random bonus boss right behind a regular one (see Director). */
   startSupreme(visit) {
     this.mothership = new Supreme(this, visit);
     this.showBanner('BONUS BOSS', `PIZZABORG SUPREME · MK ${visit}`);
-    this.sfx.play('alarm');
+    this.sfx.play('arrive', 'SUPREME');
   }
 
   /** Miniboss haul: a weapon upgrade, a wingman, ammo and sometimes more. */
@@ -427,7 +434,7 @@ export class Game {
   startMothership(visit) {
     this.mothership = new Mothership(this, visit);
     this.showBanner('WARNING', visit === 1 ? 'MOTHERSHIP APPROACHING' : `MOTHERSHIP RETURNS · MK ${visit}`);
-    this.sfx.play('alarm');
+    this.sfx.play('arrive', 'MOTHERSHIP');
   }
 
   showBanner(text, sub = '') {
@@ -489,6 +496,7 @@ export class Game {
   addScore(base, x, y) {
     this.chain++;
     this.chainTimer = CHAIN_WINDOW;
+    if (this.chain % 10 === 0 && this.chain <= 60) this.sfx.play('chain', this.chain / 10 - 1);
     const pts = Math.round((base * this.multiplier()) / 10) * 10;
     this.score += pts;
     this.particles.text(x, y - 12, String(pts), this.chain > 10 ? '#ffd23f' : '#ffffff', 12 + Math.min(this.chain, 20) * 0.3);
@@ -514,7 +522,7 @@ export class Game {
     onEnemyDeath(e, this);
     this.particles.explosion(e.x, e.y, e.def.color, big ? 3 : e.r / 12);
     this.air.burst(e.x, e.y, big ? 95 : e.r * 2);
-    this.sfx.play(big ? 'bigExplode' : 'explode');
+    this.sfx.play('pop', e.type);
     this.shake = Math.max(this.shake, big ? 12 : 2.5);
     if (big) throwChunks(this, e.x, e.y, 4, { color: e.def.color, size: 15, vx: e.vx, vy: e.vy });
     this.bounty(e);
@@ -549,6 +557,7 @@ export class Game {
       const bonus = e.swarm.total * 100;
       this.score += bonus;
       this.particles.text(e.x, e.y - 34, `SWARM WIPED +${bonus}`, '#7dffcf', 15);
+      this.sfx.play('swarmWiped');
       this.maybeDropU(e.x, e.y, 0.5);
     }
   }
@@ -683,6 +692,7 @@ export class Game {
     p.clearWings();
     if (p.burnOutLasers()) {
       news = 'NUKE EMP: LASER MODULES KILLED';
+      this.sfx.play('emp');
       for (let i = 0; i < 18; i++) {
         const a = rand(TAU), v = rand(80, 300);
         P.add('spark', p.x + 12, p.y, Math.cos(a) * v, Math.sin(a) * v, rand(0.3, 0.7), 2, i % 2 ? NEON : '#bfefff');
@@ -754,7 +764,8 @@ export class Game {
     }
     this.rocks.blast(x, y, R, PULSE.damage * M, T.knockback);
     // Fireball plus a ring showing the full damage radius, and dirt thrown up.
-    blast(this, x, y, 72 * T.size, T.color, false);
+    blast(this, x, y, 72 * T.size, T.color, false, null);
+    this.sfx.play('bombBlast', tier);
     this.particles.ring(x, y, tier ? T.color : '#ffe2a8', 10, R, 0.45, 3 + tier);
     if (tier) this.particles.ring(x, y, '#ffffff', 6, R * 0.6, 0.35, 2);
     for (let i = 0; i < 18 + tier * 8; i++) {
@@ -893,6 +904,7 @@ export class Game {
     p.py = p.y;
     if (this.state === 'playing' && this.lives > 0 && p.respawnTimer > 0 && (p.respawnTimer -= dt) <= 0) {
       p.spawn();
+      this.sfx.play('launch');
       this.pulses = Math.max(this.pulses, PLAYER.startPulses);
       this.bombs = Math.max(this.bombs, PLAYER.startBombs);
       this.clearEnemyBullets(true);
@@ -932,13 +944,14 @@ export class Game {
       launchMissile(b, tier, a, targets.length ? targets[i % targets.length] : null);
     }
     this.particles.add('glow', x, y, 0, 0, 0.1, 14, '#ffb03b');
-    this.sfx.play('playerMissile');
+    this.sfx.play('missileAway', tier);
   }
 
   missileBurst(b) {
     if (b.kind !== 'pmissile') return;
     const T = HOMING.tiers[b.tier], R = T.splash, dmg = b.dmg / 2;
     this.particles.explosion(b.x, b.y, T.color, 0.7 * T.size);
+    this.sfx.play('missileHit', b.tier);
     this.air.burst(b.x, b.y, R * 0.7);
     this.particles.ring(b.x, b.y, b.tier ? T.color : '#ffd27a', 4, R || 26, 0.25, 3);
     if (!R) return;
@@ -1206,7 +1219,7 @@ export class Game {
 
   collect(u) {
     const p = this.player;
-    this.sfx.play('power');
+    this.sfx.play('pickup', u.kind);
     this.particles.ring(u.x, u.y, POWERUP_COLOR[u.kind], 6, 36, 0.3, 3);
     if (u.kind === 'H') {
       if (p.homing < HOMING.max) {
@@ -1281,7 +1294,6 @@ export class Game {
       if (this.nukes < NUKE.max) {
         this.nukes++;
         this.particles.text(p.x, p.y - 26, 'NUKE! HOLD NUKE TO DROP', POWERUP_COLOR.N, 15);
-        this.sfx.play('extra');
       } else {
         this.score += NUKE.bonus;
         this.particles.text(p.x, p.y - 26, `+${NUKE.bonus}`, POWERUP_COLOR.N, 14);
@@ -1317,7 +1329,7 @@ export class Game {
     const p = this.player;
     this.particles.text(p.x, p.y - 30, `${what} POWER TIER ${tier + 1}`, color, 18);
     this.particles.ring(p.x, p.y, color, 8, 90, 0.5, 4);
-    this.sfx.play('extra');
+    this.sfx.play('tierUp', tier);
   }
 
   maxedOut(points, color) {
@@ -1364,7 +1376,7 @@ export class Game {
     const R = WINGMAN.bombRadius, R2 = R * R;
     this.particles.explosion(x, y, '#5dff7a', 1.2);
     this.particles.ring(x, y, '#b6ffc4', 6, R, 0.3, 4);
-    this.sfx.play('explode');
+    this.sfx.play('wingBlast');
     this.shake = Math.max(this.shake, 4);
     for (const e of this.enemies) {
       if (e.dead) continue;
@@ -1492,11 +1504,12 @@ export class Game {
       w.invuln = WINGMAN.spawnInvuln;
       this.particles.explosion(w.x, w.y, '#5dff7a', 0.6);
       this.particles.text(w.x, w.y - 18, `WINGMAN -${WINGMAN.hitLevelLoss}`, '#ffd23f', 13);
+      this.sfx.play('wingHit');
     } else {
       this.particles.explosion(w.x, w.y, '#5dff7a', 1.3);
       this.particles.text(w.x, w.y - 18, 'WINGMAN DOWN', '#ff6b6b', 13);
+      this.sfx.play('wingDown');
     }
-    this.sfx.play('explode');
     this.shake = Math.max(this.shake, 6);
     try {
       navigator.vibrate?.(40);

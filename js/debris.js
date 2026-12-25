@@ -39,7 +39,7 @@ export function updateDebris(g, list, dt) {
       if (d.shape === 'rod') d.av = d.av * 0.45 + (Math.round(d.a / Math.PI) * Math.PI - d.a) * 6;
       if (d.vy < -40) {
         g.particles.add('spark', d.x, gy, rand(-80, 80), rand(-120, -40), 0.25, 1.5, '#ffd27a');
-        g.sfx.play('bounce');
+        g.sfx.play('clank');
       }
     } else {
       // Resting contact: balls roll, rods slide and tip down flat.

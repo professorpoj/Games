@@ -58,6 +58,7 @@ export class Fallout {
     if (t > 1 && this.flakes.length < C.flakes && Math.random() < 55 * heavy * dt) {
       this.flakes.push({ x: rand(0, g.W * 1.25), y: -8, vx: -rand(50, 150), vy: rand(38, 95), r: rand(0.8, 2.1), hot: Math.random() < 0.42, seed: rand(TAU) });
     }
+    if (t > 2 && Math.random() < 7 * heavy * dt) g.sfx.play('geiger');
     for (const f of this.flakes) {
       f.x += (f.vx - g.throttle.v * 0.6 + Math.sin(t * 2 + f.seed) * 26) * dt;
       f.y += f.vy * dt;

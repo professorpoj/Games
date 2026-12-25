@@ -282,11 +282,15 @@ class Storm {
       if (this.far && Math.random() < 0.7) {
         const x = C.w * rand(-0.26, 0.26);
         this.bolts.push(new Bolt(x, this.top + C.base, x + rand(-60, 60), env.H * rand(0.62, 0.7)));
-      } else this.flicker(0.8);
+      } else {
+        this.flicker(0.8);
+        if (Math.random() < 0.4) env.play('thunder', 0.5);
+      }
     }
     for (const b of this.bolts) {
       if (!b.update(dt)) continue;
       this.flicker(1);
+      env.play('thunder', 1);
       // Now and then a big stroke sets off a red sprite, high above the anvil.
       if (!this.jet && Math.random() < 0.22) this.jet = { x: b.x + rand(-40, 40), t: 0, lines: Array.from({ length: 9 }, () => [rand(-34, 34), rand(20, 46), rand(-7, 7)]) };
     }
@@ -381,6 +385,7 @@ class Hail {
       s.a += s.spin * dt;
       if (s.y < s.floor) continue;
       s.dead = true;
+      if (Math.random() < 0.3) env.play('hail');
       for (let i = 0; i < 3; i++) this.chips.push({ x: s.x, y: s.floor, vx: rand(-60, 60) + gust * 0.2, vy: -rand(40, 130), t: 0.45, c: s.c });
     }
     for (const c of this.chips) {
@@ -540,6 +545,10 @@ class Tornado {
     if (this.cloud.job) return;
     this.t += dt;
     for (const f of this.funnels) f.update(dt, clamp((this.last - this.t) / 5, 0, 1));
+    if (this.busy && (this.gust = (this.gust ?? 2) - dt) <= 0) {
+      this.gust = rand(3, 5.5);
+      env.play('gust');
+    }
   }
 
   draw(ctx, x, k) {
@@ -635,6 +644,7 @@ class Volcano {
     if (this.lift < 1 && (this.slip -= dt) <= 0) {
       this.lift = Math.min(1, this.lift + rand(0.1, 0.22));
       this.slip = rand(0.35, 0.9);
+      env.play('crust');
     }
     this.riseV += ((this.lift - this.rise) * 60 - this.riseV * 9) * dt;
     this.rise += this.riseV * dt;
@@ -644,6 +654,7 @@ class Volcano {
     if (roar > 0 && this.wait <= 0) {
       this.power = rand(0.7, 1);
       this.wait = rand(1.3, 3.4);
+      env.play('eruption', this.power * roar);
       for (let i = 0; i < 13 * roar; i++) {
         const a = -Math.PI / 2 + rand(-0.62, 0.62), v = rand(90, 190) * (0.7 + 0.3 * this.power);
         this.bombs.push({ x: rand(-9, 9), y: top + 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: rand(1.2, 3.2), t: 0, trail: [] });
@@ -839,7 +850,7 @@ class Quake {
     return this.floor - s.d * s.h + y;
   }
 
-  update(dt) {
+  update(dt, env) {
     this.t += dt;
     this.slabs.forEach((s, i) => {
       if (s.up < 1 && (s.stress += s.rate * dt) > s.limit) {
@@ -847,6 +858,8 @@ class Quake {
         s.up = Math.min(1, s.up + s.stress * rand(0.22, 0.36));
         s.stress = 0;
         s.limit = rand(0.3, 0.9);
+        env.play('crust');
+        if (this.vents[i - 1] || this.vents[i]) env.play('vent');
         for (const j of [i - 1, i]) if (this.vents[j]) this.vents[j].p = Math.min(1, this.vents[j].p + rand(0.45, 0.8));
         for (let k = 0; k < 5; k++) this.dust.push({ x: s.x + rand(s.w), y: this.floor - rand(0.12, 0.2) * s.h - 20, vx: rand(-26, 26), vy: -rand(6, 34), r: rand(9, 17), t: 0, i: k % 4 });
       }

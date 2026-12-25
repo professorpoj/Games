@@ -112,7 +112,7 @@ export class Squad {
     });
     const lead = this.alive[0];
     g.particles.text(lead.x, lead.y - 44, 'GRENADES!', lead.leader ? GOLD : C.color, 16);
-    g.sfx.play('radio');
+    g.sfx.play('grenades');
   }
 
   startThrow(e, offset, extra = 0) {
@@ -144,6 +144,7 @@ export class Squad {
     if (this.boss && this.lost === this.total && g.player.alive) {
       g.score += C.boss.bonus;
       g.showBanner('PLATOON DEFEATED', `BONUS +${C.boss.bonus}`);
+      g.sfx.play('victory');
       g.dropMinibossLoot(e.x, e.y);
     }
     return false;
@@ -289,7 +290,7 @@ function runaway(g, d, dt) {
   d.dead = true;
   g.particles.explosion(d.x, d.y, '#ff9a3c', 1.5);
   for (let i = 0; i < 4; i++) g.particles.smoke(d.x, d.y, rand(-60, 60), rand(-60, 20), 8, 0.9, '#4a4452');
-  g.sfx.play('explode');
+  g.sfx.play('trooperDown');
 }
 
 // ---------------------------------------------------------------- drawing (facing +x)

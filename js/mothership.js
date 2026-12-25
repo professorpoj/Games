@@ -118,7 +118,7 @@ export class Mothership {
     part.flash = quiet ? Math.max(part.flash, 0.02) : 0.06;
     if (!quiet) {
       g.particles.hit(hx, hy, '#ffd27a');
-      g.sfx.play('hit');
+      g.sfx.play('strike', 'metal');
     }
     if (part.hp > 0) return;
     part.alive = false;
@@ -169,7 +169,7 @@ export class Mothership {
     this.flash = quiet ? Math.max(this.flash, 0.02) : 0.05;
     if (!quiet) {
       this.game.particles.hit(hx, hy, '#b9bfff');
-      this.game.sfx.play('hit');
+      this.game.sfx.play('strike', 'metal');
     }
     if (this.hp <= 0) this.retreat();
   }
@@ -183,6 +183,7 @@ export class Mothership {
     const bonus = M.retreatBonus * this.visit;
     if (g.player.alive) g.score += bonus;
     g.showBanner('MOTHERSHIP RETREATS', `BONUS +${bonus}`);
+    g.sfx.play('victory');
     g.sfx.play('bigExplode');
     g.shake = 16;
     g.flash = 0.3;
@@ -343,7 +344,7 @@ export class Mothership {
       origin,
     }));
     this.hangarFlash = 0.6;
-    g.sfx.play('charge');
+    g.sfx.play('hangar');
   }
 
   updateTurrets(dt) {
@@ -359,7 +360,7 @@ export class Mothership {
       const base = Math.atan2(p.y - t.y, p.x - t.x);
       for (let i = 0; i < n; i++) g.fireEnemy('orb', t.x, t.y, base + (i - (n - 1) / 2) * 0.13, 190 * g.difficulty.speed, '#ff9f5c');
     }
-    g.sfx.play('enemyShot');
+    g.sfx.play('turret');
   }
 
   /** Each rocket launcher ripples three straight rockets at where you are. */
@@ -402,7 +403,7 @@ export class Mothership {
         if (m) m.hp = 2;
       }
     }
-    g.sfx.play('enemyShot');
+    g.sfx.play('homingAway');
   }
 
   // ------------------------------------------------------------- drawing

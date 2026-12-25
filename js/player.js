@@ -376,7 +376,9 @@ export class Player {
     this.shootWings();
     if (fired) {
       g.particles.muzzle(this.x + 24, this.y);
-      g.sfx.play('shoot');
+      g.sfx.play('bolt', Math.max(...this.chains.map((_, i) => this.chainTier(i) % 3)));
+      if (this.rear) g.sfx.play('rearBolt');
+      if (this.wings.some((w) => w.level && w.x > 0)) g.sfx.play('wingBolt');
     }
   }
 }

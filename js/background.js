@@ -97,7 +97,9 @@ function wrapDraw(x, halfWidth, fn) {
 }
 
 export class Background {
-  constructor(seed = 20261024) {
+  /** play(name, arg): where the weather and the mines make their noises (see sounds.js). */
+  constructor(play = () => {}, seed = 20261024) {
+    this.play = play;
     this.seed = seed;
     this.layers = [];
     this.sky = null;
@@ -129,6 +131,7 @@ export class Background {
     if (hue === this.hue && decor === this.decor) return;
     this.prev = fade && this.sky ? { sky: this.sky, layers: this.layers, planetA: this.planetA, giant: this.giant } : null;
     this.fade = this.prev ? 0 : 1;
+    if (this.prev) this.play('stage', n % 12);
     this.hue = hue;
     this.decor = decor;
     if (this.W) this.rebuild(this.W, this.H, this.scale);
@@ -136,7 +139,7 @@ export class Background {
 
   tick(dt, scroll) {
     this.tickOrbit(dt);
-    if (this.W) this.weather.tick(dt, { W: this.W, H: this.H, hue: this.hue, scroll });
+    if (this.W) this.weather.tick(dt, { W: this.W, H: this.H, hue: this.hue, scroll, play: this.play });
     if (this.W) this.mining.tick(dt, this, scroll);
     if (!this.prev) return;
     this.fade += dt / 2.5;

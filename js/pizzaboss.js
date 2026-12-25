@@ -158,6 +158,7 @@ export class PizzaBoss {
     this.timer = 2.6;
     if (g.player.alive) g.score += bonus;
     g.showBanner(this.beatenText, `BONUS +${bonus}`);
+    g.sfx.play('victory');
     g.flash = 0.3;
     g.shake = 18;
     g.sfx.play('bigExplode');
@@ -243,7 +244,7 @@ export class PizzaBoss {
     this.timer = this.chargeTime = time;
     this.volley = 0;
     this.wavePhase = rand(TAU);
-    this.game.sfx.play('laserCharge');
+    this.game.sfx.play('ovenCharge', time);
   }
 
   charge(dt, g, p) {

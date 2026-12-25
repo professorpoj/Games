@@ -180,7 +180,7 @@ export class Asteroids {
     k.flash = quiet ? 0.03 : 0.05;
     if (!quiet) {
       this.game.particles.hit(hx, hy, '#c9b2a4');
-      this.game.sfx.play('hit');
+      this.game.sfx.play('strike', 'rock');
     }
     if (k.hp <= 0) {
       if (this.game.player.alive) this.game.addScore(k.r > C.splitAbove ? 150 : 50, k.x, k.y);
@@ -242,7 +242,7 @@ export class Asteroids {
     }
     if (k.r > 13) throwChunks(g, k.x, gy - 12, k.r > 22 ? 3 : 2, { size: k.r * 0.5, vx: k.vx * 0.4, look: 'rock' });
     g.shake = Math.max(g.shake, 5 * big);
-    g.sfx.play('explode');
+    g.sfx.play('gravel');
     k.dead = true;
   }
 

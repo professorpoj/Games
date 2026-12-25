@@ -42,7 +42,7 @@ function flyBarnacle(e, dt, g) {
   e.vx -= c * 130; // recoil
   e.vy -= s * 130;
   e.kick = 1;
-  g.sfx.play('enemyShot');
+  g.sfx.play('shellShot');
 }
 
 function flyKrill(e, dt, g) {

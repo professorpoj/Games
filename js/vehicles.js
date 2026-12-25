@@ -255,7 +255,7 @@ export class Vehicle {
     part.flash = quiet ? Math.max(part.flash, 0.03) : 0.06;
     if (!quiet) {
       this.game.particles.hit(hx, hy, '#ffd27a');
-      this.game.sfx.play('hit');
+      this.game.sfx.play('strike', 'metal');
     }
     if (part.hp <= 0) this.partDestroyed(part);
   }
@@ -530,7 +530,7 @@ export class Tank extends Vehicle {
       if (this.timer <= 0 && this.canFire(this.x)) {
         this.state = 'aim';
         this.timer = this.aimTime;
-        g.sfx.play('charge');
+        g.sfx.play('aim');
       }
     } else if (this.state === 'aim') {
       this.timer -= dt;

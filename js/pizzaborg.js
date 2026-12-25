@@ -119,7 +119,7 @@ export class Pizzaborg extends PizzaBoss {
   takeOff(e, part) {
     const g = this.game, side = part.y < 0 ? -1 : 1;
     takeFlight(e, g, this.aim - side * 0.9, { x: e.x - 150, y: side < 0 ? rand(50, 120) : g.H - rand(130, 190) });
-    g.sfx.play('missileLaunch');
+    g.sfx.play('takeOff');
   }
 
   // ------------------------------------------------------------- movement

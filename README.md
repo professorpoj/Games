@@ -66,7 +66,7 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted name
   | 2 (red) | 4.5x pulse | 195 | 10 | 55 | Mach 0.9 |
   | 3 (violet) | 6.5x pulse | 235 | 18 | 85 | Mach 1.55 |
 
-  **Tier 3 missiles are supersonic.** They boom as they break the sound barrier, then trail a shock cone (drawn at the real Mach angle) whose shock wave shoves light enemy ships aside without hurting them. Missiles brake in hard turns, so the fast ones don't end up circling. Anything inside the splash takes half damage. A heavier bomb falls exactly as fast as a light one. Tuning is `tiers` in `BOMB` and `HOMING`, plus `TIER_UP`.
+  **Tier 3 missiles are supersonic.** They boom as they break the sound barrier, then trail a shock cone (drawn at the real Mach angle) whose shock wave shoves light enemy ships aside without hurting them (see **Shock waves and air pressure**). Missiles brake in hard turns, so the fast ones don't end up circling. Anything inside the splash takes half damage. A heavier bomb falls exactly as fast as a light one. Tuning is `tiers` in `BOMB` and `HOMING`, plus `TIER_UP`.
 - **Engine sounds:** trucks, tanks, trains, hover tanks, robot dogs, the Titan and the troopers' jetpacks each have their own engine note. Revs follow their real speed, they get louder as they work harder, and in stereo they come from where they are on the screen. **Servos** whir when a turret or a robot arm is actually turning to a new target, and stop when it does. There's one voice per kind of machine, so a crowd doesn't become a roar. Tuning is `VOICES` in `js/engines.js`.
 - **Shield sounds:** raising the shield plays a rising energy-bubble sound (pitched higher for the purple and gold shields). An **alarm bell** rings through the **last 3 seconds** before a raised shield runs out, and stops the moment it drops (nothing rings while it recharges). On the 3-second shield levels (1, 5 and 9) that means it rings from the moment you raise a full shield.
 - **NUKE** from the yellow-green **N** pickup: a defeated boss (the mothership driven off, either pizza boss beaten or the Titan destroyed) drops one **1 time in 2**. You can carry one (another N is worth 5,000 points). **Hold NUKE** and it drops like the dumb bomb, then goes off on the ground in a blinding flash with a mushroom cloud. It **annihilates the whole wave you're in**: every enemy ship, ground vehicle and bullet, plus anything still to come in that wave, and **it always kills a boss**: the mothership is destroyed outright (no retreat) and the Titan is torn apart with no self-destruct. Nothing scores and nothing drops (they were annihilated), and there's no wave bonus; you just move on to the next wave, which comes at full strength as usual. **The price: every wingman is gone, and the EMP burns out your neon lasers**, dropping the ship back to the full red blaster, so you need more **U** pickups to earn the lasers again. Everything else is kept: weapon power, orange and red beams, homing missiles, shield level, lives, score, pulses and bombs. If you nuke the wave before a boss, the boss still arrives afterwards. Tuning is `NUKE` in `js/config.js`.
@@ -266,6 +266,19 @@ Every 5 waves the landscape changes as the next wave starts, crossfading over ab
 
 Ships, enemies, bullets and the HUD keep their colours. The decor themes live in `js/decor.js`.
 
+### Shock waves and air pressure
+
+The planet has air, so explosions push it around. Every bomb, blown-up vehicle, flagship, grenade, energy egg and boss drives a **shock wave** through it:
+
+- **The front slows as it spreads,** from several times the speed of sound down to Mach 1 (1,000 units/s, the same speed of sound tier 3 missiles break).
+- **The pressure jumps across it.** How much, and how hard the wind behind it blows, comes from the real shock equations (Rankine-Hugoniot), so a front at Mach 2 carries 14 times the pressure jump of one at Mach 1.1.
+- **Then it sucks back in.** Behind the front the pressure drops below normal, so ships, debris and smoke are thrown outward and then drawn back. In big blasts the cold there turns to fog.
+- **It bounces off the ground,** and where the two fronts meet a vertical one (a Mach stem) races along the surface. Vehicles rock on their springs as it passes.
+- **Implosions** run inward, get stronger as they close, meet in the middle and burst back out. A **NUKE** is followed by one when its fireball collapses, a **gravity well** dies in a small one, and the Almighty Lobster's black hole slams shut in a big one.
+- **Supersonic missiles** drag a shock along their Mach cone, so it reaches a ship off to the side only after the missile has gone by, weaker the further away it is.
+
+Light ships are thrown about, heavy ones barely move. It does no damage of its own. Your ship only ever feels a gentle nudge (at most 70 units/s, half that with the shield up), and **enemy rounds are never pushed**, so a shot you're dodging won't change course. Tuning is `AIR_SHOCK`.
+
 ### Weather and geology
 
 The planet is a super-earth with a thick, alien atmosphere, and it has weather. One system at a time builds up in the background, with a pause in between. **It's only for show:** it's all drawn behind the mesas or further away, and nothing in the game reacts to it.
@@ -448,6 +461,7 @@ js/shelldrones.js     its barnacle, krill and sponge drones
 js/engines.js         engine, jet and servo sounds of the enemy machines
 js/missiles.js        homing missiles: thrust, steering, sonic booms and shock cones
 js/weather.js         background storms, hail, tornadoes, volcanoes and rising mountains
+js/air.js             shock waves, the suction behind them, and implosions
 js/asteroids.js       falling asteroids that hit everything
 js/orbs.js            the ruby shield's spinning orbs
 js/rotor.js           the emerald shield's laser rotor

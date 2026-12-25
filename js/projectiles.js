@@ -39,6 +39,7 @@ export function blast(g, x, y, R, color, harmful) {
   }
   g.shake = Math.max(g.shake, R * 0.13);
   g.sfx.play(R > 45 ? 'bigExplode' : 'explode');
+  g.air.burst(x, y, R * 1.15);
   if (!harmful) return;
 
   const p = g.player;

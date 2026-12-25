@@ -179,6 +179,7 @@ export function updateOrdnance(b, dt, g) {
         if (left <= 0) {
           b.dead = true;
           g.particles.ring(b.x, b.y, WELL.color, WELL.range * 0.4, 4, 0.3, 3);
+          g.air.implode(b.x, b.y, 85); // the air it was holding apart falls in
           return;
         }
       }

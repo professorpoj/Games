@@ -65,19 +65,26 @@ function sonicBoom(g, b, T) {
   g.sfx.play('sonicBoom');
 }
 
-/** The shock wave throws lighter ships it passes out to the side, once each. */
+/**
+ * The pressure jump trailing a supersonic missile. It lies along the Mach cone, so it gets to
+ * a ship off to the side only after the missile has gone past, and it weakens with distance
+ * as the 3/4 power (Whitham's law). Once per ship.
+ */
 function shove(g, b) {
   if (!b.shoved) return;
-  const R = HOMING.shock, nx = -Math.sin(b.ang), ny = Math.cos(b.ang);
+  const M = b.sp / HOMING.sound, spread = Math.sqrt(M * M - 1), R = HOMING.shock, c = Math.cos(b.ang), s = Math.sin(b.ang);
   for (const e of g.enemies) {
     if (e.dead || e === b.tgt?.ref || b.shoved.has(e)) continue;
-    const dx = e.x - b.x, dy = e.y - b.y;
-    if (dx * dx + dy * dy > (R + e.r) ** 2) continue;
+    const dx = e.x - b.x, dy = e.y - b.y, behind = -(dx * c + dy * s), side = dy * c - dx * s, off = Math.abs(side);
+    if (off > R + e.r || behind > R * 2 || behind < (off - e.r) * spread) continue;
     b.shoved.add(e);
-    const side = dx * nx + dy * ny < 0 ? -1 : 1, kick = HOMING.shove * Math.min(1, 14 / e.r);
-    e.vx += nx * side * kick;
-    e.vy += ny * side * kick;
-    g.particles.add('spark', e.x, e.y, nx * side * kick, ny * side * kick, 0.25, 2, '#ffffff');
+    // Square to the cone: mostly outward, a little along with the missile.
+    const out = Math.sign(side || 1) * Math.sqrt(1 - 1 / (M * M)), along = 1 / M;
+    const kick = HOMING.shove * Math.pow(M * M - 1, 1 / 8) * Math.pow(12 / Math.max(12, off), 0.75) * Math.min(1, 14 / e.r);
+    const kx = (-s * out + c * along) * kick, ky = (c * out + s * along) * kick;
+    e.vx += kx;
+    e.vy += ky;
+    g.particles.add('spark', e.x, e.y, kx, ky, 0.25, 2, '#ffffff');
   }
 }
 

@@ -372,6 +372,18 @@ export class Sfx {
         if (arg) this.noise(0.3, 0.07, 1800, 400);
         else [0, 0.18, 0.36].forEach((d, i) => this.tone('sine', 520 + i * 170, 1300 + i * 260, 0.7, 0.05, d));
         break;
+      case 'implode':
+        // Air rushing in to a point (rising), then the clap as it meets. arg = size.
+        this.noise(0.42, 0.16 * arg, 260, 4200);
+        this.tone('sine', 55, 210, 0.4, 0.2 * arg);
+        this.tone('sine', 150, 30, 0.5, 0.34 * arg, 0.4);
+        break;
+      case 'airThump':
+        // A pressure front going over you. arg = how big the jump is.
+        if (!this.throttle(name, 0.15)) break;
+        this.tone('sine', 95, 38, 0.22, 0.3 * arg);
+        this.noise(0.14, 0.07 * arg, 700, 120);
+        break;
       case 'voidCollapse':
         this.tone('sine', 240, 26, 3.4, 0.3);
         this.tone('triangle', 90, 700, 3.6, 0.06, 0.2);

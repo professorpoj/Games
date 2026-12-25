@@ -401,6 +401,19 @@ export const ROBOT = {
 // Homing missiles from the very rare orange "H" pickup (one per mothership
 // defeated). Each H adds a missile to the salvo, up to 5. Fired with the
 // MISSILE button; each missile chases the nearest enemy.
+// Shock waves through the planet's air (see air.js).
+export const AIR_SHOCK = {
+  least: 34,             // explosions smaller than this don't raise a wave
+  most: 9,               // waves at once
+  range: 7,              // a wave is over at this many times its size
+  dusty: 60,             // waves this big also stir the smoke and sparks
+  heavy: 0.055,          // seconds a small ship takes to be carried along by the wind (bigger things take longer)
+  echo: 0.65,            // strength of the reflection off the ground
+  inward: 0.55,          // implosions close at this much of their Mach number, slow enough to see
+  player: 0.3,           // your ship feels this much of it...
+  playerMost: 70,        // ...and never more than this (units/s)
+};
+
 export const HOMING = {
   max: 5,
   cooldown: 1.6,         // seconds between salvos
@@ -412,8 +425,8 @@ export const HOMING = {
     { damage: 18, speed: 1550, thrust: 3600, turn: 13, splash: 85, size: 1.5, color: '#b07cff' },
   ],
   sound: 1000,           // the speed of sound: only the top tier gets past it
-  shock: 46,             // its shock wave reaches this far out to the side...
-  shove: 230,            // ...and pushes a light ship aside this fast
+  shock: 110,            // its shock wave is felt this far out to the side...
+  shove: 340,            // ...and pushes a light ship aside this fast up close (it weakens with distance)
   life: 4,
   bonus: 5000,           // points for an H once maxed
   dropChance: 0.001,     // any destroyed enemy (or vehicle / train car) has a 0.1% chance to drop an H

@@ -83,6 +83,7 @@ export class Mothership {
     for (let i = 0; i < 30; i++) {
       g.particles.ember(this.x + rand(-M.rx, M.rx) * 0.7, this.y + rand(-M.ry, M.ry) * 0.7, rand(-260, 200), rand(-360, 60), rand(1, 1.8), rand(3, 6), i % 2 ? '#5a5f8a' : '#3d4170');
     }
+    g.air.burst(this.x, this.y, 170);
     this.done = true;
   }
 
@@ -186,6 +187,7 @@ export class Mothership {
     g.shake = 16;
     g.flash = 0.3;
     for (let i = 0; i < 6; i++) g.particles.explosion(this.x + rand(-M.rx, M.rx) * 0.7, this.y + rand(-M.ry, M.ry) * 0.7, '#b46bff', 1.6);
+    g.air.burst(this.x, this.y, 150);
     g.dropBossLoot(this.x - M.rx, this.y, this.visit);
   }
 

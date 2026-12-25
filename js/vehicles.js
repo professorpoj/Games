@@ -269,6 +269,7 @@ export class Vehicle {
     const g = this.game, ch = part.ch;
     const cx = ch.x + (part.front - part.back) / 2, cy = ch.y - part.top / 2;
     g.particles.explosion(cx, cy, '#ff9a3c', size);
+    g.air.burst(cx, cy, size * 36);
     for (let i = 0; i < 8; i++) g.particles.ember(cx, cy, rand(-160, 160), rand(-320, -120), rand(0.8, 1.4), rand(3, 6), '#3a2f3f');
     for (let i = 0; i < 4; i++) g.particles.smoke(cx + rand(-20, 20), cy, rand(-60, 0), rand(-50, -20), rand(8, 14), rand(1, 1.6), '#2e2533');
     // Heavy pieces of it fly off and can wreck whatever is driving behind.

@@ -191,6 +191,7 @@ function blowArmour(e, g) {
   e.vy -= 120;
   e.tiltV += rand(-5, 5);
   g.particles.explosion(e.x, e.y, color, 1.5);
+  g.air.burst(e.x, e.y, 55);
   for (let i = 0; i < 5; i++) g.particles.smoke(e.x + rand(-20, 20), e.y + rand(-15, 15), rand(-50, 50), rand(-60, -10), 9, 0.9, '#4a4452');
   g.shake = Math.max(g.shake, 6);
   g.sfx.play('armourBreak');

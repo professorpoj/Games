@@ -797,6 +797,7 @@ export class Lobster {
       P.add('spark', h.x + Math.cos(a) * d, h.y + Math.sin(a) * d, -Math.cos(a) * sp - Math.sin(a) * sp * 0.7, -Math.sin(a) * sp + Math.cos(a) * sp * 0.7, rand(0.25, 0.5), rand(1, 2.4), choose([VOID, '#ff6ad5', '#ffffff', ORANGE]));
     }
     if (left > 0) return;
+    g.air.implode(h.x, h.y, 230); // the hole it leaves in the air slams shut
     P.ring(h.x, h.y, '#ffffff', 10, 320, 0.5, 6);
     P.add('glow', h.x, h.y, 0, 0, 0.5, 90, '#ff6ad5');
     g.flash = Math.max(g.flash, 0.25);

@@ -28,6 +28,7 @@ import { updateDebris, crashDebris, throwChunks } from './debris.js';
 import { Asteroids } from './asteroids.js';
 import { Orbs } from './orbs.js';
 import { Rotor } from './rotor.js';
+import { Air } from './air.js';
 import { AirSupport } from './airsupport.js';
 import { Sfx } from './audio.js';
 import { drawHud, drawControls } from './hud.js';
@@ -103,6 +104,7 @@ export class Game {
     this.rocks = new Asteroids(this);
     this.orbs = new Orbs(this);
     this.rotor = new Rotor(this);
+    this.air = new Air(this);
     this.ally = null; // the air support fighter, while it's here
     this.pBullets = new Pool(() => ({}));
     this.eBullets = new Pool(() => ({}));
@@ -194,6 +196,8 @@ export class Game {
     this.rocks.reset();
     this.orbs.reset();
     this.rotor.reset();
+    this.air.reset();
+    this.vacuum = null; // a NUKE's fireball, about to collapse
     this.ally = null;
     this.airs = 0;
     this.pBullets.clear();
@@ -474,6 +478,7 @@ export class Game {
     const big = e.type === 'bulwark';
     onEnemyDeath(e, this);
     this.particles.explosion(e.x, e.y, e.def.color, big ? 3 : e.r / 12);
+    this.air.burst(e.x, e.y, big ? 95 : e.r * 2);
     this.sfx.play(big ? 'bigExplode' : 'explode');
     this.shake = Math.max(this.shake, big ? 12 : 2.5);
     if (big) throwChunks(this, e.x, e.y, 4, { color: e.def.color, size: 15, vx: e.vx, vy: e.vy });
@@ -511,6 +516,7 @@ export class Game {
     p.alive = false;
     p.respawnTimer = PLAYER.respawnDelay;
     this.particles.explosion(p.x, p.y, '#9fe8ff', 2.4);
+    this.air.burst(p.x, p.y, 85);
     this.particles.ring(p.x, p.y, '#ffffff', 10, 140, 0.6, 4);
     this.sfx.play('playerDie');
     this.shake = 16;
@@ -581,7 +587,7 @@ export class Game {
     this.sfx.play('nuke');
     P.add('glow', x, y, 0, 0, 1.4, 260, '#ffffff');
     P.add('glow', x, y, 0, 0, 2.2, 180, '#ffd27a');
-    for (const [r1, life, w] of [[this.W * 1.6, 1.4, 10], [this.W * 1.1, 1.0, 6], [this.W * 0.7, 0.8, 4]]) P.ring(x, y, '#ffffff', 10, r1, life, w);
+    P.ring(x, y, '#ffffff', 10, this.W * 0.7, 0.8, 4);
     for (let i = 0; i < 26; i++) {
       const s = P.smoke(x + rand(-18, 18), y - i * 7, -60 + rand(-20, 20), -rand(110, 190), rand(14, 22), rand(2.2, 3.2), i % 3 ? '#6a4a3a' : '#a8643a');
       if (s) s.drag = 0.6;
@@ -633,6 +639,10 @@ export class Game {
     }
     this.ally?.leave('AIR SUPPORT CLEARING THE BLAST');
     d.annihilate();
+    // The shock clears the sky, and then the air comes back to fill the hole.
+    this.air.reset();
+    this.air.burst(x, y, 330);
+    this.vacuum = { x, y: y - 60, t: 0.75 };
     this.showBanner(boss ? `${boss} DESTROYED` : `WAVE ${d.wave} ANNIHILATED`, news);
   }
 
@@ -776,6 +786,11 @@ export class Game {
     this.updatePowerups(dt);
     this.updatePulse(dt);
     this.collide();
+    if (this.vacuum && (this.vacuum.t -= dt) <= 0) {
+      this.air.implode(this.vacuum.x, this.vacuum.y, 300);
+      this.vacuum = null;
+    }
+    this.air.update(dt);
     this.engines.update(dt);
     this.particles.update(dt);
     this.bg.tick(dt, this.scroll);
@@ -863,6 +878,7 @@ export class Game {
     if (b.kind !== 'pmissile') return;
     const T = HOMING.tiers[b.tier], R = T.splash, dmg = b.dmg / 2;
     this.particles.explosion(b.x, b.y, T.color, 0.7 * T.size);
+    this.air.burst(b.x, b.y, R * 0.7);
     this.particles.ring(b.x, b.y, b.tier ? T.color : '#ffd27a', 4, R || 26, 0.25, 3);
     if (!R) return;
     // Upgraded warheads catch whatever is close to the one they hit, too.
@@ -1694,6 +1710,7 @@ export class Game {
     this.orbs.draw(ctx, L, this.sprites);
     this.drawEnemyBullets(ctx, L);
     this.particles.render(ctx, this.sprites);
+    this.air.draw(ctx, alpha);
     if (ms) ms.drawLaser(ctx, t);
     for (const b of this.eBullets.list) if (HEAVY.has(b.kind)) drawHeavyWarnings(ctx, b, t);
     this.rocks.drawWarnings(ctx, t);

@@ -313,7 +313,22 @@ Light ships are thrown about, heavy ones barely move. It does no damage of its o
 
 ### Weather and geology
 
-The planet is a super-earth with a thick, alien atmosphere, and it has weather. One system at a time builds up in the background, slowly, with about 48 seconds of clear sky in between. (`PAUSE` and `FLOW` at the top of `js/weather.js` set how often it comes and how fast it all moves, mines included.) **It's only for show:** it's all drawn behind the mesas or further away, and nothing in the game reacts to it.
+The planet is a super-earth with a thick, alien atmosphere, and it has weather. One system at a time builds up in the background, slowly. **It's only for show:** it's all drawn behind the mesas or further away, and nothing in the game reacts to it.
+
+**You don't get it all at once.** The planet starts out bare, and every five waves brings one new sight, soon after the landscape changes:
+
+| Waves | New in the background |
+|---|---|
+| 1–5 | Nothing: just the landscape and the planets |
+| 6–10 | Thunderstorms |
+| 11–15 | Crystal hail |
+| 16–20 | Tornadoes |
+| 21–25 | Volcanoes |
+| 26–30 | Drill rigs and smelters around the volcanoes |
+| 31–35 | Colliding plates and their mountains |
+| 36–40 | Crystal mines |
+
+Earlier sights can come back later, but sparingly: about two minutes of clear sky between them at first, down to 48 seconds from wave 31. The title screen stays bare. The order is `SIGHTS` at the top of `js/weather.js`, next to `pause` (how often) and `FLOW` (how fast it all moves, mines included).
 
 - **Thunderstorm:** a supercell boils up behind the mountains, lit from inside. Each lightning bolt is a dim leader feeling its way down, then the bright return stroke and a flicker or two. A big one can set off a red sprite above the cloud.
 - **Crystal hail:** crystals tumble down on the wind, glinting as their faces turn, and shatter where they land. Bigger ones fall faster.
@@ -323,7 +338,7 @@ The planet is a super-earth with a thick, alien atmosphere, and it has weather. 
 
 To see one right away, add `?weather=storm`, `hail`, `tornado`, `volcano` or `quake` to the link. It all lives in `js/weather.js`.
 
-**Mining operations** turn up on the mesas now and then, wherever there's something worth digging for. Where mountains are pushing up or a volcano is erupting, it's drill rigs over open fissures (with their gas flares), smelters pouring metal, and conveyors of glowing ore. In crystal country it's laser cutters slicing up crystal stands and bucket-wheel excavators eating along a seam. Both have winding towers with their cages going up and down, dump trucks shuttling back and forth, and floodlights. Also only for show. Add `?mine=tectonic` or `?mine=crystal` to the link to see them right away; they're in `js/mining.js`.
+**Mining operations** turn up on the mesas now and then in the later waves, wherever there's something worth digging for. Where mountains are pushing up or a volcano is erupting, it's drill rigs over open fissures (with their gas flares), smelters pouring metal, and conveyors of glowing ore. In crystal country it's laser cutters slicing up crystal stands and bucket-wheel excavators eating along a seam. Both have winding towers with their cages going up and down, dump trucks shuttling back and forth, and floodlights. Also only for show. Add `?mine=tectonic` or `?mine=crystal` to the link to see them right away; they're in `js/mining.js`.
 
 ### Mothership (boss)
 

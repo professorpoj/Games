@@ -5,7 +5,7 @@
 //
 // A site is a row of machines on one mesa. What doesn't move is painted once into a canvas; the
 // rest is worked out from the clock, so there's nothing to simulate.
-import { canvas, soft, stamp, FLOW } from './weather.js';
+import { canvas, soft, stamp, unlocked, FLOW, REVEAL, SIGHTS } from './weather.js';
 import { DECORS } from './decor.js';
 import { TAU, clamp, rand, choose, shuffle } from './utils.js';
 
@@ -360,7 +360,17 @@ export class Mining {
     this.noise = 2; // seconds to the next sound from a site
     this.used = {}; // how often each machine has turned up, so they take turns
     this.only = new URLSearchParams(location.search).get('mine'); // ?mine=tectonic or ?mine=crystal
+    this.setStage(0, true);
+  }
+
+  /** The next five waves (see SIGHTS in weather.js). `fresh`: a new game, before anyone moved in. */
+  setStage(n, fresh = false) {
+    if (n === this.stage && !fresh) return;
+    this.stage = n;
+    if (fresh) this.sites = [];
+    this.lucky = SIGHTS[n] === 'cutters'; // the first crystal mine doesn't wait for luck
     if (this.only !== null) this.wait = 0.5;
+    else if (this.lucky) this.wait = rand(...REVEAL);
   }
 
   /**
@@ -379,16 +389,18 @@ export class Mining {
     if (!bg.mesas || (this.wait -= dt) > 0) return;
     // The crust breaking open brings the drills; crystal country, the cutters. Now and then
     // there's a vein somewhere else worth stopping for.
+    const rigs = unlocked('rigs', this.stage), cutters = unlocked('cutters', this.stage);
     const quaking = bg.weather.list.some((e) => (e.slabs || e.flows) && e.busy), crystals = DECORS[bg.decor].name === 'crystals';
-    const kind = this.only !== null ? (PLANS[this.only] ? this.only : choose(['tectonic', 'crystal'])) : quaking ? 'tectonic' : crystals || this.lucky ? 'crystal' : null;
+    const kind = this.only !== null ? (PLANS[this.only] ? this.only : choose(['tectonic', 'crystal'])) : quaking && rigs ? 'tectonic' : cutters && (crystals || this.lucky) ? 'crystal' : null;
     if (!kind) {
       this.wait = 6;
       this.lucky = Math.random() < 0.015;
       return;
     }
-    this.lucky = false;
-    if (this.open(kind, bg, scroll)) this.wait = this.only !== null ? 5 : quaking ? rand(45, 70) : rand(150, 250);
-    else this.wait = 1;
+    if (this.open(kind, bg, scroll)) {
+      this.wait = this.only !== null ? 5 : quaking ? rand(45, 70) : rand(150, 250);
+      if (kind === 'crystal') this.lucky = false;
+    } else this.wait = 1;
   }
 
   open(kind, bg, scroll) {

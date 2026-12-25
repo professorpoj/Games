@@ -125,8 +125,11 @@ export class Background {
    * a couple of seconds. The two cycles count independently: when the decor
    * list runs out it starts over, but the colour wheel just keeps turning
    * (13 themes vs 12 colours, so each decor round lands on new colours).
+   * Each stage also lets one more kind of weather or mine appear. fade = false: a new game.
    */
   setStage(n, fade = true) {
+    this.weather.setStage(n, !fade);
+    this.mining.setStage(n, !fade);
     const hue = (((n * 30) % 360) + 360) % 360, decor = n % DECORS.length;
     if (hue === this.hue && decor === this.decor) return;
     this.prev = fade && this.sky ? { sky: this.sky, layers: this.layers, planetA: this.planetA, giant: this.giant } : null;

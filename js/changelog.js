@@ -2,6 +2,7 @@
 // each day. Add to the top as things change. Each entry is [name, what it means for you].
 export const CHANGELOG = [
   ['December 25, 2026', [
+    ['Backgrounds build up', 'The planet starts out bare. Every 5 waves brings one new sight, from the first storm to crystal mines.'],
     ['Quieter engines', 'Every engine and thruster is less than half as loud.'],
     ['Mothership alarm', 'The mothership has its old warning jingle back.'],
     ['Bigger leaderboard', 'It shows the top 20 runs, and one player can hold several places.'],

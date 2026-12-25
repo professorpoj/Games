@@ -8,8 +8,25 @@
 // shows just that one, straight away.
 import { TAU, rand, choose, clamp, lerp, shuffle, shiftHue } from './utils.js';
 
+// The planet starts out bare. Each stage (five waves) adds one new sight, and it turns up soon after
+// the landscape changes. Earlier ones can come back, but never often: see `pause`.
+export const SIGHTS = [
+  null,      // waves 1-5: nothing but the landscape
+  'storm',   // 6-10
+  'hail',    // 11-15
+  'tornado', // 16-20
+  'volcano', // 21-25
+  'rigs',    // 26-30: drill rigs and smelters move in around the volcanoes (mining.js)
+  'quake',   // 31-35: plates collide and throw up mountains
+  'cutters', // 36-40: crystal mines (mining.js)
+];
+/** Whether a stage is far enough along for a sight. */
+export const unlocked = (sight, stage) => stage >= SIGHTS.indexOf(sight);
+export const REVEAL = [14, 24]; // seconds into a stage before its new sight arrives
+
 const STEP = 1 / 60;
-const PAUSE = [38, 58]; // seconds of clear weather between systems
+/** Seconds of clear sky between systems: about two minutes at first, down to 48 s from wave 31 on. */
+const pause = (stage) => rand(38, 58) * Math.max(1, 2.8 - 0.3 * stage);
 // How fast it all moves. It's far away and huge, so it's slow. Times inside a system (`last` and the
 // rest) are in its own seconds, 1 / FLOW as long on the clock.
 export const FLOW = 0.55;
@@ -985,7 +1002,23 @@ export class Weather {
     this.spare = 0;
     const only = new URLSearchParams(location.search).get('weather');
     this.only = KINDS[only] ? only : null;
-    this.wait = this.only ? 1 : 6;
+    this.setStage(0, true);
+  }
+
+  /** The next five waves. `fresh`: a new game, so the sky is cleared. */
+  setStage(n, fresh = false) {
+    if (n === this.stage && !fresh) return;
+    this.stage = n;
+    if (fresh) this.list = [];
+    const sight = SIGHTS[n] === 'rigs' ? 'volcano' : SIGHTS[n]; // the rigs need something to dig at
+    this.deck = shuffle(this.kinds().filter((k) => k !== sight));
+    if (KINDS[sight]) this.deck.push(sight); // dealt from the end, so it's first
+    this.wait = this.only ? 1 : rand(...REVEAL);
+  }
+
+  /** What this stage's weather can be. */
+  kinds() {
+    return Object.keys(KINDS).filter((k) => unlocked(k, this.stage));
   }
 
   begin(kind, env) {
@@ -999,9 +1032,10 @@ export class Weather {
       for (const e of this.list) e.update(STEP * FLOW, env);
       this.list = this.list.filter((e) => !e.gone(e.x0 - env.scroll * e.factor));
       if (this.list.some((e) => e.busy) || (this.wait -= STEP) > 0) continue;
-      this.wait = this.only ? 2 : rand(...PAUSE);
-      if (!this.deck.length) this.deck = shuffle(Object.keys(KINDS));
-      this.begin(this.only || this.deck.pop(), env);
+      this.wait = this.only ? 2 : pause(this.stage);
+      if (!this.deck.length) this.deck = shuffle(this.kinds());
+      const kind = this.only || this.deck.pop();
+      if (kind) this.begin(kind, env);
     }
   }
 

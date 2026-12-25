@@ -34,12 +34,13 @@ export function updateDebris(g, list, dt) {
     let rel = d.vx + SCROLL_SPEED; // speed over the ground, which slides left at the scroll speed
     if (d.vy > 60) {
       // Impact: bounce with some energy lost, scrub speed against the ground.
+      const hard = clamp(d.vy / 620, 0, 1), slide = clamp(Math.abs(rel) / 420, 0, 1), big = clamp((d.mass || 0) / 1.6, 0, 1);
       d.vy = -d.vy * (d.shape === 'ball' ? 0.45 : 0.3);
       rel *= d.shape === 'ball' ? 0.85 : 0.5;
       if (d.shape === 'rod') d.av = d.av * 0.45 + (Math.round(d.a / Math.PI) * Math.PI - d.a) * 6;
       if (d.vy < -40) {
         g.particles.add('spark', d.x, gy, rand(-80, 80), rand(-120, -40), 0.25, 1.5, '#ffd27a');
-        g.sfx.play('clank');
+        g.sfx.play('clank', { hard, big, slide });
       }
     } else {
       // Resting contact: balls roll, rods slide and tip down flat.

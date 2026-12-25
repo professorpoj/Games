@@ -31,7 +31,7 @@ At game over, players type a name (**10 characters at most**) and tap POST. The 
 
 - Names are capitals, numbers, spaces and `- _ !`. Two people using the same name look like one player, so agree on names.
 - A score posted with no signal is saved on the phone and sent the next time the leaderboard opens.
-- Runs from test links (`?wave=N`, `&boss`, `?bonus`, `?give=`) can't be posted.
+- Runs from test links (`?wave=N`, `&boss`, `?bonus`, `?finale`, `?give=`) can't be posted.
 - It runs in the browser with no sign-in, so someone technical could post a made-up score. That's fine among friends. To remove a row, delete it under **runs** (or **scores**, for rows from before December 25, 2026) in the Firebase console.
 - The board used to keep only each name's best score, under **scores**. Those rows still show. If the database still has the rules from back then, the game keeps posting each name's best there and saves the other runs on the phone until the new `firebase-rules.json` is published, then sends them.
 
@@ -76,7 +76,8 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted run 
   - **You:** your guns drop in pitch as they go blue, orange, red, with wingmen and rear guns as quieter layers. Bombs, missile hits, wingman bombs, losing a wingman, the laser EMP and flying in each have their own sound. **All ten pickups** have their own little phrase, and a power tier plays a run of notes, higher for each tier. Every ten kills in a row plays a step up the scale.
   - **Enemies:** every attack has its own wind-up and shot (snipers tick down faster and faster, darters rev and then tear past, flails whirl). Every kind of ship **dies differently** too: spinners wind down, Deflectors break like mirrors, Gravitons implode, Bulwarks fold up. Your hits sound like what they land on: metal, rock, shell, hide or something not quite there.
   - **Bosses:** the mothership has the classic three-beep alarm, and the others each have their own arrival: the whale's sonar, claws over a war drum, time running backwards, a bugle for the platoon, the Titan's footsteps, and a shop bell and a tarantella for the pizzas.
-  - **In between:** wave start (higher when there's something new in it), wave clear, a swarm wiped out, a boss beaten, pause, resume, game over, menu buttons, and the land changing colour (12 colours on the wheel, 12 notes in the scale, so each stage is a semitone up).
+  - **In between:** wave start (higher when there's something new in it), a swarm wiped out, a boss beaten, pause, resume, game over, menu buttons, and the land changing colour (12 colours on the wheel, 12 notes in the scale, so each stage is a semitone up).
+  - **Anything being hit, wrecked or blown up** is built from what happens in a real collision, not from notes. A structure is a bank of the dozens of vibrations a steel plate really has, none of them in tune. Folding metal strikes it with hundreds of tiny buckling impacts a second, dragged metal sticks and slips, and under it all is a low thump. There are eight kinds, a few takes of each (`js/crashlab.js`), made in the background while the title screen shows. Debris lands harder the faster it falls and the heavier it is, and grinds along if it's still moving. When a lot is going on, the small hits give way so the big ones still land.
   - **Background:** thunder that arrives after the flash, hail, gusts off the tornadoes, eruptions, rock giving way, gas vents, the machines at the mines and a Geiger counter in the fallout. They all go through a "distance" filter that makes them quiet and dull, and nothing drones on.
 - **Shield sounds:** raising the shield plays a rising energy-bubble sound (pitched higher for the purple and gold shields). An **alarm bell** rings through the **last 3 seconds** before a raised shield runs out, and stops the moment it drops (nothing rings while it recharges). On the 3-second shield levels (1, 5 and 9) that means it rings from the moment you raise a full shield.
 - **NUKE** from the yellow-green **N** pickup: a defeated boss (the mothership driven off, either pizza boss beaten or the Titan destroyed) drops one **1 time in 2**. You can carry up to 5 (after that an N is worth 5,000 points). **Hold NUKE** and one drops like the dumb bomb, then goes off on the ground in a blinding flash with a mushroom cloud. It **annihilates the whole wave you're in**: every enemy ship, ground vehicle and bullet, plus anything still to come in that wave, and **it always kills a boss**: the mothership is destroyed outright (no retreat) and the Titan is torn apart with no self-destruct. (The one exception is the **5th Dimensional Eel**: it's knocked down to our dimension, which leaves just an eel.) Nothing scores and nothing drops (they were annihilated), and there's no wave bonus; you just move on to the next wave, which comes at full strength as usual. **The price: every wingman is gone, and the EMP burns out your neon lasers**, dropping the ship back to the full red blaster, so you need more **U** pickups to earn the lasers again. Everything else is kept: weapon power, orange and red beams, homing missiles, shield level, lives, score, pulses and bombs. If you nuke the wave before a boss, the boss still arrives afterwards. Tuning is `NUKE` in `js/config.js`.
@@ -203,6 +204,7 @@ Any shield stops their shots. Tuning is `DOGS`.
 - `?wave=N` starts a game at wave N, for example `.../Games/?wave=6` to meet the train right away.
 - `&boss` skips straight to the boss after that wave: `.../Games/?wave=30&boss`.
 - `?bonus` makes the bonus boss follow every boss: `.../Games/?wave=10&bonus`.
+- `?finale` starts with the last boss beaten and the Antimatter Bomb on its way.
 - `?give=` starts you with pickups already collected, each letter followed by how many: `.../Games/?give=R5A2S15`.
 
 ### Crystal Golem (wild card)
@@ -289,12 +291,9 @@ Every 5 waves the landscape changes as the next wave starts, crossfading over ab
 | 26–30 | Air fleet control towers with radar and hangars |
 | 31–35 | City metropolis: mixed towers with lit windows |
 | 36–40 | Palm trees |
-| 41–45 | Nuclear reactors: cooling towers venting steam, reactor domes |
-| 46–50 | Crashed starship wrecks, smouldering |
-| 51–55 | Giant fossil skeletons: ribcages, spines, horned skulls |
-| 56–60 | Deep-space radio dish array |
-| 61–65 | Ancient alien monolith ruins with glowing glyphs |
-| 66+ | The decor list starts over from the crystals, but the colour wheel keeps turning: there are 13 decor themes and 12 colour steps, so each new round of decor gets a different set of colours (crystals return on red-violet at wave 66, the next colour at wave 131, and so on). |
+| 41–45 | Nuclear reactors: cooling towers venting steam, reactor domes, with the city going up behind them |
+| 46–50 | Downtown: nothing but streets and towers |
+| 51–65 | Inside the planet and out again (see below) |
 
 Ships, enemies, bullets and the HUD keep their colours. The decor themes live in `js/decor.js`.
 
@@ -310,6 +309,40 @@ The planet has air, so explosions push it around. Every bomb, blown-up vehicle, 
 - **Supersonic missiles** drag a shock along their Mach cone, so it reaches a ship off to the side only after the missile has gone by, weaker the further away it is.
 
 Light ships are thrown about, heavy ones barely move. It does no damage of its own. Your ship only ever feels a gentle nudge (at most 70 units/s, half that with the shield up), and **enemy rounds are never pushed**, so a shot you're dodging won't change course. Tuning is `AIR_SHOCK`.
+
+### The metropolis (waves 40–50)
+
+The company mining this planet runs it from here. Through waves 40 to 50 its city comes in from the right, a little denser, taller and wealthier every wave:
+
+- **Industry first:** foundries, refineries with their flares, ore silos and conveyors, container docks, blast furnaces.
+- **Then commerce:** office slabs, stepped towers, landing decks with ships coming and going, housing domes, off-world relays, and an elevated train line.
+- **Then finance:** glass spires, sails, lattices and twisting towers with neon edges, holograms, searchlights and live ore prices, up to eleven lanes of flying traffic, and the company's headquarters with a **space elevator** running from its roof to orbit.
+
+It's at its densest when the eel arrives at wave 50. No two blocks are the same and nothing repeats: each one is built just before it comes into view. The mines and most of the weather keep out of town. It's `js/city.js`; `CITY` sets the waves and `STRIPS` how tall and dense it gets.
+
+### Inside the planet (waves 51–60)
+
+Beat the eel and the ground opens. You drop through the city's foundations and the crust into the works that keep the planet running, two waves to a level, deeper each time (the depth is shown next to the wave number):
+
+| Waves | Level | Depth |
+|---|---|---|
+| 51–52 | **Freight Arteries**: pod tubes, lifts, stacked ore, tunnels to the far side | 120–400 km |
+| 53–54 | **Coolant Works**: great fans, falls of coolant, pipes with gauges and sight glasses | 900–1,500 km |
+| 55–56 | **The Planetary Mind**: racks of thought, and something that watches you | 2,300–3,200 km |
+| 57–58 | **Mantle Forge**: drop hammers, crucibles, rivers of metal | 4,300–5,500 km |
+| 59–60 | **The Core**: a small sun in a magnetic cage | 6,900–8,200 km |
+
+They're in `js/depths.js` (`ZONES`). The road has the same bumps on every level, so vehicles drive exactly as they do on the surface.
+
+### The Antimatter Bomb, and how to win
+
+1. **Beat the boss at wave 60** (the Space Whale's second visit, for now). No bonus boss follows it.
+2. **Take the Antimatter Bomb.** It floats in, and comes to you if you wait. A **PLANT** button appears where NUKE goes.
+3. **Hold PLANT for a second** (N on a keyboard) and it goes into the core, which starts to disappear.
+4. **Escape: 5 waves.** Waves 61–65 go back up through the forge, the mind and the freight tunnels, through the burning city, and out to the orbital ring. The implosion follows you. It tugs your ship backwards, gently, with a harder jolt every 9–16 seconds, but its dark front on the left is only for show. A bar at the bottom shows how far you've got. There's no boss after wave 65.
+5. **Get clear and you beat the game:** the planet folds up and goes off behind you, for **1,000,000 points** plus 100,000 for every ship you have left, and you can post your score.
+
+Tuning is `FINALE` in `js/config.js`. The rules are in `js/finale.js`, and the implosion, the ring and the planet's end in `js/escape.js`. To test it, `?finale` starts with the wave 60 boss just beaten and `?wave=61` starts the escape.
 
 ### Weather and geology
 
@@ -536,6 +569,13 @@ js/throttle.js        the afterburner and running past swarms
 js/fallout.js         the mushroom cloud and fallout a NUKE leaves behind
 js/missiles.js        homing missiles: thrust, steering, sonic booms and shock cones
 js/weather.js         background storms, hail, tornadoes, volcanoes and rising mountains
+js/city.js            the metropolis of waves 40-50
+js/depths.js          the five levels inside the planet
+js/escape.js          the implosion, the orbital ring and the end of the planet
+js/finale.js          the Antimatter Bomb, the escape and winning
+js/paint.js           materials, windows, neon and lettering for the city and the levels
+js/crashlab.js        makes the impact sounds (crashlab-worker.js runs it in the background)
+js/impacts.js         plays them
 js/mining.js          mining operations on the mesas: rigs, smelters, excavators, laser cutters
 js/air.js             shock waves, the suction behind them, and implosions
 js/asteroids.js       falling asteroids that hit everything

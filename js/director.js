@@ -3,7 +3,8 @@
 import { Swarm, swarmSize } from './swarm.js';
 import { shapesFor } from './formations.js';
 import { ENEMY_TYPES } from './enemies.js';
-import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME, HOVER, WHALE, LOBSTER, EEL, PLATOON, DOGS, ROBOT } from './config.js';
+import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME, HOVER, WHALE, LOBSTER, EEL, PLATOON, DOGS, ROBOT, FINALE } from './config.js';
+import { depthOf } from './background.js';
 import { rand, randInt, choose, clamp, weightedPick, shuffle } from './utils.js';
 
 /**
@@ -72,22 +73,31 @@ export class Director {
     this.queue = [];
     this.phase = 'break';
     this.timer = demo ? 0.3 : 1.6;
-    this.game.bg?.setStage(0, false);
+    this.ready = false;      // the scenery for the next wave is on its way in
+    this.game.bg?.setWave(1, false);
+    this.game.finale?.reset();
     // For testing: ?wave=N in the URL starts a real game at wave N, &boss skips to the boss
-    // that follows it, ?bonus brings the bonus boss after every boss, and ?give= hands out
-    // pickups (see Game.start).
+    // that follows it, ?bonus brings the bonus boss after every boss, ?finale starts with
+    // the last boss beaten, and ?give= hands out pickups (see Game.start).
     const params = new URLSearchParams(location.search), start = parseInt(params.get('wave'), 10);
     this.alwaysBonus = params.has('bonus');
     this.gifts = [...(params.get('give') || '').toUpperCase().matchAll(/([UPBSWHNRAT])(\d{0,2})/g)];
-    this.practice = start > 1 || this.alwaysBonus || this.gifts.length > 0 || params.has('golem'); // test links don't count for the leaderboard
+    this.practice = start > 1 || this.alwaysBonus || this.gifts.length > 0 || params.has('golem') || params.has('finale'); // test links don't count for the leaderboard
     if (!demo && start > 1) {
       this.wave = start - 1;
       this.visits = Math.floor((start - 1) / 5);
       if (params.has('boss')) {
         this.wave = start;
-        this.game.bg.setStage(Math.floor((start - 1) / 5), false);
         this.phase = 'bossWarn';
       }
+      if (start > FINALE.wave && start <= FINALE.wave + FINALE.waves) this.game.finale?.reset('escape');
+      this.game.bg.setWave(start, false);
+    }
+    if (!demo && params.has('finale')) { // ?finale: the last boss has just died
+      this.wave = FINALE.wave;
+      this.visits = FINALE.wave / 5;
+      this.game.bg.setWave(this.wave, false);
+      this.phase = 'boss';
     }
     this.applyDifficulty();
   }
@@ -111,7 +121,8 @@ export class Director {
     this.applyDifficulty();
     // Every 5 waves the landscape palette turns one step (30°) around the colour wheel
     // and the background decor changes theme. The title demo keeps the first stage.
-    if (!this.demo) this.game.bg.setStage(Math.floor((this.wave - 1) / 5));
+    if (!this.demo) this.game.bg.setWave(this.wave);
+    this.ready = false;
     const w = this.wave;
     const B = PLATOON.boss, platoon = !this.demo && w >= B.from && (w - B.from) % B.every === 0;
     const nSwarms = w <= 2 || platoon ? 2 : clamp(2 + Math.floor((w - 2) / 2), 2, 5);
@@ -152,10 +163,11 @@ export class Director {
     }
     if (!platoon) debut = [this.addHoverTanks(w), this.addSquad(w)].find(Boolean) || debut;
     this.phase = 'active';
-    const sub = debut ? `NEW ENEMY: ${debut.toUpperCase()}` : w % 5 === 0 ? 'FLAGSHIP INBOUND' : '';
+    const left = FINALE.wave + FINALE.waves + 1 - w, way = this.game.finale.escaping ? `${left} WAVE${left > 1 ? 'S' : ''} TO GET CLEAR` : depthOf(w);
+    const sub = debut ? `NEW ENEMY: ${debut.toUpperCase()}` : w % 5 === 0 && !way ? 'FLAGSHIP INBOUND' : way;
     if (this.demo) return;
     this.game.showBanner(`WAVE ${w}`, sub);
-    this.game.sfx.play('waveStart', sub ? 1 : 0);
+    this.game.sfx.play('waveStart', debut || w % 5 === 0 ? 1 : 0);
   }
 
   newTypeSpec(type, n) {
@@ -188,10 +200,16 @@ export class Director {
       this.bonusBoss = false;
       this.phase = 'break';
       this.timer = 4;
-    } else if (this.phase === 'active') {
-      this.phase = !this.demo && this.wave % 5 === 0 ? 'bossWarn' : 'break';
-      this.timer = 4;
-    }
+    } else if (this.phase === 'active') this.waveOver(4);
+  }
+
+  /** The wave is done. Every fifth is followed by a boss, except the last of the escape: you're out. */
+  waveOver(rest) {
+    this.timer = rest;
+    if (!this.demo && this.game.finale.escaping && this.wave >= FINALE.wave + FINALE.waves) {
+      this.phase = 'finale';
+      this.game.finale.finish();
+    } else this.phase = !this.demo && this.wave % 5 === 0 ? 'bossWarn' : 'break';
   }
 
   /** No ground vehicles left (the golem doesn't count: it isn't part of any wave). */
@@ -311,8 +329,26 @@ export class Director {
 
   update(dt) {
     const g = this.game;
+    if (this.phase === 'finale') return; // see finale.js
     if (this.phase === 'break') {
       this.timer -= dt;
+      if (this.wave === FINALE.wave && !this.demo && !g.finale.escaping) {
+        // The boss in the core is dead. Time to plant the bomb.
+        if (this.timer > 1 || !g.player.alive) return;
+        this.phase = 'finale';
+        g.finale.begin();
+        return;
+      }
+      if (!this.demo && !this.ready && this.timer < 1.2) {
+        // On to another level of the planet? Then give it time to come into view.
+        this.ready = true;
+        const next = this.wave + 1;
+        if (g.bg.setWave(next)) {
+          this.timer = 5;
+          g.showBanner(g.bg.nameOf(next), depthOf(next));
+          g.banner.dur = 4;
+        }
+      }
       if (this.timer <= 0) this.startWave();
       return;
     }
@@ -330,7 +366,7 @@ export class Director {
       // Next wave starts once the boss has been beaten, unless a bonus boss turns up first.
       if (!g.mothership) {
         const roll = this.alwaysBonus || (this.visits >= SUPREME.bonusFrom && Math.random() < SUPREME.bonusChance);
-        this.bonusBoss = !this.bonusBoss && roll;
+        this.bonusBoss = !this.bonusBoss && roll && this.wave !== FINALE.wave;
         this.phase = this.bonusBoss ? 'bossWarn' : 'break';
         this.timer = 3;
       }
@@ -361,19 +397,12 @@ export class Director {
         else g.swarms.push(new Swarm(g, next.spec));
       }
     } else if (g.swarms.length === 0 && this.roadClear) {
-      this.phase = 'break';
-      this.timer = 3;
       if (!this.demo && g.player.alive) {
         const bonus = 500 * this.wave;
         g.score += bonus;
         g.showBanner(`WAVE ${this.wave} CLEAR`, `BONUS +${bonus}`);
-        g.sfx.play('waveClear');
       }
-      if (!this.demo && this.wave % 5 === 0) {
-        // Every 5 waves a boss comes calling (see Game.startBoss).
-        this.phase = 'bossWarn';
-        this.timer = 3;
-      }
+      this.waveOver(3);
     }
   }
 }

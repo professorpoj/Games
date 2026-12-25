@@ -18,33 +18,25 @@ const louder = (s, k) => ({
   swell: (dur, vol, ...rest) => s.swell(dur, vol * k, ...rest),
 });
 
-/** The boom every ship makes; each kind adds something of its own on top (see `pop`). */
-const boom = (s, k = 1) => {
-  s.noise(0.3 * k, 0.15, 1800, 200);
-  s.tone('sine', 170 / k, 42, 0.28 * k, 0.12);
-};
+// Everything that gets hit, dropped, crushed or blown up is s.smash(name, volume, size, when): real
+// blows, folding plate and grinding steel (see crashlab.js). A size below 1 is bigger and slower.
 
-// What each kind of ship adds as it blows up.
+// How each kind of ship comes apart.
 const DEATHS = {
-  drone: (s) => s.tone('square', 900, 170, 0.12, 0.03),
-  darter: (s) => s.tone('sawtooth', 1700, 130, 0.24, 0.05),                                  // the engine running away
-  spinner: (s) => [0, 1, 2, 3].forEach((i) => s.tone('triangle', 1050 - i * 190, 520 - i * 90, 0.1, 0.07, i * 0.06)), // spinning down
-  sniper: (s) => [2900, 2300, 3500].forEach((f, i) => s.tone('sine', f, f * 0.55, 0.16, 0.035, i * 0.03)),            // the lens going
-  bouncer: (s) => [0, 0.13, 0.22, 0.28].forEach((at, i) => s.tone('sine', 250 + i * 70, 560 + i * 90, 0.09, 0.1, at)), // its last ball
-  splitter: (s) => [0.08, 0.17].forEach((at) => { s.noise(0.12, 0.13, 3400, 500, at); s.tone('triangle', 640, 200, 0.1, 0.07, at); }),
-  graviton: (s) => { s.swell(0.3, 0.12, 300, 3600); s.tone('sine', 560, 60, 0.45, 0.13, 0.26); },                     // in, then out
-  flail: (s) => clicks(s, 0.05, 2300, [0.05, 0.09, 0.14, 0.2, 0.25, 0.33]),                  // the chain coming down
-  deflector: (s) => [3100, 4200, 2600, 3700, 5100].forEach((f, i) => s.tone('sine', f, f * 0.9, 0.2, 0.03, 0.02 + i * 0.035)), // a mirror breaking
-  bulwark: (s) => {
-    s.noise(0.9, 0.35, 1400, 60);
-    s.tone('sine', 90, 25, 0.8, 0.3);
-    s.tone('sawtooth', 420, 95, 0.9, 0.05, 0.1); // the hull folding
-    for (const [f, at] of [[720, 0.18], [540, 0.36], [390, 0.6]]) s.tone('triangle', f, f * 0.8, 0.22, 0.07, at);
-  },
-  trooper: (s) => s.tone('sawtooth', 640, 190, 0.3, 0.045, 0.02),                              // pack failing
-  hover: (s) => { s.tone('sawtooth', 300, 40, 0.8, 0.08); for (let i = 0; i < 4; i++) s.tone('triangle', rand(420, 1000), 330, 0.14, 0.07, 0.12 + i * 0.09); }, // skirts and plate
-  shell: (s) => clicks(s, 0.07, 1500, [0, 0.025, 0.06, 0.08]),                               // the lobster's brood
-  topping: (s) => { s.noise(0.16, 0.14, 1300, 160); s.tone('sine', 520, 150, 0.14, 0.08); }, // splat
+  drone: (s) => s.smash('burst', 0.29, 1.22),
+  darter: (s) => s.smash('burst', 0.29, 1.32),
+  spinner: (s) => { s.smash('burst', 0.30, 1.08); s.smash('land', 0.16, 1.3, 0.16); },
+  sniper: (s) => s.smash('burst', 0.30, 1.12),
+  bouncer: (s) => s.smash('burst', 0.30, 1.15),
+  splitter: (s) => { s.smash('burst', 0.30, 1.15); s.smash('burst', 0.22, 1.35, 0.1); },              // and again, for the halves
+  graviton: (s) => { s.swell(0.22, 0.1, 200, 2400); s.smash('burst', 0.40, 0.82, 0.16); },            // in, then out
+  flail: (s) => { s.smash('burst', 0.32, 0.98); s.smash('collide', 0.26, 1.25, 0.14); },              // the ball and chain
+  deflector: (s) => { s.smash('burst', 0.30, 1.05); s.smash('crumple', 0.3, 1.5, 0.03); },            // its mirror plates
+  bulwark: (s) => { s.smash('wreckage', 0.9, 0.95); s.smash('crumple', 0.45, 0.85, 0.24); s.smash('land', 0.35, 0.8, 0.85); },
+  trooper: (s) => s.smash('burst', 0.30, 1.15),
+  hover: (s) => { s.smash('wreckage', 0.7, 1.22); s.smash('crumple', 0.45, 0.95, 0.1); },
+  shell: (s) => { s.smash('stone', 0.32, 1.6); s.smash('punch', 0.4, 0.8); },                         // the lobster's brood
+  topping: (s) => { s.noise(0.2, 0.2, 1100, 120); s.smash('burst', 0.17, 1.3); },                     // splat
 };
 const KIN = {
   pepperoni: 'topping', olive: 'topping', mushroom: 'topping', pepper: 'topping', onion: 'topping', anchovy: 'topping', basil: 'topping',
@@ -125,11 +117,11 @@ const PICKUPS = {
 
 // Shots landing, by what they land on. (Small ships have the plain 'hit'.)
 const STRIKES = {
-  metal: (s) => { s.tone('triangle', rand(880, 1080), 640, 0.06, 0.04); s.tone('square', 260, 160, 0.03, 0.02); },
-  rock: (s) => { s.noise(0.05, 0.08, 1500, 500); s.tone('triangle', 300, 170, 0.05, 0.05); },
-  shell: (s) => { s.tone('triangle', 560, 330, 0.04, 0.06); s.noise(0.02, 0.05, 6000, 2500); },
-  hide: (s) => s.tone('sine', 340, 130, 0.08, 0.08),
-  scale: (s) => { s.tone('sine', rand(620, 760), 1180, 0.07, 0.045); s.tone('sine', 1500, 900, 0.05, 0.02); }, // not quite there
+  metal: (s) => s.smash('punch', 0.26, 0.85),
+  rock: (s) => { s.smash('punch', 0.2, 0.62); s.noise(0.06, 0.05, 1500, 300); },
+  shell: (s) => s.smash('punch', 0.25, 1.1),
+  hide: (s) => s.smash('punch', 0.24, 0.5),
+  scale: (s) => s.smash('punch', 0.2, 0.45), // not quite there
 };
 
 const TOPPING_GUNS = {
@@ -164,6 +156,47 @@ export const SOUNDS = {
     tune(s, 'sine', 0.1, [[220, 0, 0.36], [196, 0.34, 0.36], [165, 0.68, 0.4], [110, 1.08, 1.3]]);
   }],
   posted: [0, (s) => tune(s, 'triangle', 0.1, [[784, 0, 0.1], [988, 0.09, 0.1], [1175, 0.18, 0.1], [1568, 0.27, 0.3]])],
+  descend: [0, (s, down) => { // tons of machinery letting go, a long run of floor, and the brakes
+    s.noise(0.5, 0.3, 700, 60);
+    s.tone('sine', 70, 30, 0.6, 0.3);
+    s.swell(4.2, 0.11, down > 0 ? 900 : 300, down > 0 ? 260 : 1100, 0.2, 0.45);
+    for (let i = 0; i < 9; i++) s.noise(0.09, 0.07, 1600, 300, 0.9 + i * 0.3);
+    s.noise(0.7, 0.26, 900, 70, 4.5);
+    s.tone('sine', 88, 34, 0.7, 0.26, 4.5);
+  }],
+  antimatter: [0, (s) => { // it hums because it's being held off the walls
+    [111, 166.5, 222, 333].forEach((f, i) => s.tone('sine', f, f * 1.01, 2.4 - i * 0.3, 0.09 - i * 0.012, i * 0.06));
+    s.swell(1.8, 0.05, 1200, 5200, 0.1);
+  }],
+  plant: [0, (s) => { // everything goes in, then a blow that's felt more than heard
+    s.swell(0.9, 0.3, 200, 5200, 0, 0.92);
+    s.tone('sine', 420, 26, 1.1, 0.2);
+    s.noise(1.4, 0.55, 2600, 30, 0.86);
+    s.tone('sine', 58, 19, 3.4, 0.5, 0.88);
+    s.noise(4.5, 0.26, 260, 24, 1);
+  }],
+  surge: [2, (s) => { // the planet settling into the hole
+    s.tone('sine', 46, 21, 2.2, 0.34);
+    s.noise(2.4, 0.3, 320, 28);
+    for (let i = 0; i < 6; i++) s.noise(rand(0.12, 0.4), 0.13, rand(700, 1900), 90, rand(0.1, 1.5));
+  }],
+  clear: [0, (s) => { // out of the noise and into the quiet
+    s.swell(2.6, 0.12, 2600, 160, 0, 0.12);
+    tune(s, 'sine', 0.08, [[392, 0.5, 1.6], [588, 0.9, 1.6], [784, 1.3, 2.2]]);
+  }],
+  implosion: [0, (s) => { // four seconds of a world being pulled through a point, cut off dead
+    s.swell(3.15, 0.42, 60, 4200, 0, 0.97);
+    s.tone('sine', 24, 190, 3.1, 0.3);
+    s.tone('sawtooth', 31, 420, 3.1, 0.06);
+  }],
+  planetGone: [0, (s) => {
+    s.noise(0.5, 0.7, 9000, 700);
+    s.tone('sine', 74, 17, 5.5, 0.6);
+    s.noise(6.5, 0.55, 1100, 22, 0.03);
+    s.noise(2.2, 0.35, 380, 40, 0.9);
+    s.tone('sine', 39, 16, 5, 0.34, 0.7);
+  }],
+  win: [0, (s) => [[196, 0], [294, 0.16], [392, 0.32], [494, 0.48], [588, 0.64], [784, 0.86]].forEach(([f, at], i) => { s.tone('triangle', f, f, i > 4 ? 2.6 : 1, 0.11, at); s.tone('sine', f / 2, f / 2, i > 4 ? 2.6 : 1, 0.09, at); })],
   waveStart: [0, (s, special) => { // two drums and a call; higher when there's something new in it
     for (const at of [0, 0.17]) {
       s.tone('sine', 165, 58, 0.2, 0.2, at);
@@ -172,7 +205,6 @@ export const SOUNDS = {
     const k = special ? 1.335 : 1;
     for (const f of special ? [330, 495, 660] : [330, 495]) s.tone('triangle', f * k, f * k, 0.42, 0.075, 0.34);
   }],
-  waveClear: [0, (s) => tune(s, 'triangle', 0.1, [[523, 0, 0.12], [659, 0.1, 0.12], [784, 0.2, 0.12], [1047, 0.3, 0.42], [659, 0.3, 0.42]])],
   swarmWiped: [0.2, (s) => { tune(s, 'sine', 0.09, [[988, 0, 0.09], [1319, 0.08, 0.22]]); s.noise(0.2, 0.05, 7000, 2500, 0.08); }],
   chain: [0.1, (s, n) => [0, 0.05].forEach((at, i) => s.tone('triangle', 520 * semis(n * 3 + i * 7), 520 * semis(n * 3 + i * 7), 0.09, 0.07, at))], // every ten kills in a row, a step higher
   arrive: [0, (s, who) => ARRIVALS[who]?.(s)],
@@ -208,27 +240,15 @@ export const SOUNDS = {
     s.tone('triangle', 300 * k, 900 * k, 0.22 / k, 0.05);
     if (tier) s.tone('sawtooth', 160 * k, 640 * k, 0.24 / k, 0.02 + tier * 0.008);
   }],
-  missileHit: [0.06, (s, tier) => {
-    s.noise(0.2 + tier * 0.05, 0.14, 4200, 350);
-    s.tone('sine', 300, 62, 0.2 + tier * 0.04, 0.15);
-    s.tone('triangle', 1250 - tier * 150, 380, 0.07, 0.05);
+  missileHit: [0.06, (s, tier) => s.smash('burst', 0.32 + tier * 0.09, 1.28 - tier * 0.13)],
+  bombBlast: [0, (s, tier) => { // the ground jumping, then dirt coming down
+    s.smash('wreckage', 0.78 + tier * 0.11, 1.16 - tier * 0.13);
+    s.smash('stone', 0.42, 1 - tier * 0.1, 0.04);
+    s.smash('stone', 0.2, 1.5, 0.5);
   }],
-  bombBlast: [0, (s, tier) => { // a crack, the ground jumping, then dirt coming down
-    const k = 1 + tier * 0.22;
-    s.noise(0.05, 0.34, 9000, 2500);
-    s.noise(0.75 * k, 0.32, 2300, 60);
-    s.tone('sine', 135, 26, 0.75 * k, 0.34);
-    s.tone('triangle', 260, 60, 0.3, 0.14);
-    for (let i = 0; i < 6 + tier * 3; i++) s.noise(0.04, 0.05, rand(1200, 3200), 500, 0.35 + i * 0.07 + rand(0.04));
-  }],
-  wingBlast: [0.06, (s) => { s.noise(0.24, 0.15, 2600, 300); s.tone('sine', 240, 70, 0.22, 0.13); s.tone('triangle', 780, 390, 0.09, 0.05); }],
-  wingHit: [0.05, (s) => { s.tone('sawtooth', 560, 210, 0.16, 0.06); s.noise(0.16, 0.14, 3200, 500); }],
-  wingDown: [0.05, (s) => { // hit, a voice cut off, and down it goes
-    s.noise(0.2, 0.2, 2400, 250);
-    s.tone('square', 1500, 1500, 0.05, 0.03, 0.12);
-    s.noise(0.05, 0.08, 7000, 4000, 0.18);
-    s.tone('sine', 1150, 170, 0.75, 0.07, 0.2);
-  }],
+  wingBlast: [0.06, (s) => s.smash('burst', 0.38, 1.1)],
+  wingHit: [0.05, (s) => s.smash('collide', 0.4, 1.3)],
+  wingDown: [0.05, (s) => { s.smash('burst', 0.5, 1); s.smash('crumple', 0.42, 1.1, 0.05); }],
   emp: [0, (s) => { // the ship's electronics frying
     for (let i = 0; i < 7; i++) s.tone('square', rand(900, 3200), rand(200, 700), 0.05, 0.045, 0.5 + i * 0.07 + rand(0.03));
     s.tone('sawtooth', 700, 40, 0.8, 0.06, 0.55);
@@ -268,7 +288,7 @@ export const SOUNDS = {
   sawLive: [0.3, (s) => { s.noise(0.9, 0.16, 6500, 1200); s.tone('sawtooth', 1500, 900, 0.9, 0.05); s.tone('sawtooth', 380, 230, 0.9, 0.06); }], // blades biting
   clawWind: [0.2, (s) => [0, 0.08, 0.15, 0.21, 0.26, 0.3].forEach((at, i) => s.tone('sawtooth', 130 + i * 34, 105 + i * 34, 0.07, 0.07, at))],            // a joint creaking back
   eggCharge: [0.3, (s) => [0, 1, 2, 3, 4, 5].forEach((i) => s.tone('sine', 170 + i * 46, 300 + i * 74, 0.26, 0.09, i * 0.16))],
-  shellPop: [0.1, (s) => { s.noise(0.06, 0.2, 6000, 1800); s.tone('triangle', 880, 240, 0.12, 0.1); s.swell(0.3, 0.09, 900, 3600, 0.05); }],
+  shellPop: [0.1, (s) => { s.smash('stone', 0.32, 1.7); s.smash('punch', 0.4, 0.75); }],
   spoutCharge: [0.4, (s) => { s.tone('sine', 90, 340, 1.2, 0.2); [0, 0.2, 0.37, 0.51, 0.63, 0.73, 0.81, 0.88].forEach((at, i) => s.tone('sine', 300 + i * 50, 620 + i * 70, 0.07, 0.07, at)); }], // bubbling up
   spinUp: [0.15, (s) => [0, 0.09, 0.17, 0.24, 0.3, 0.35].forEach((at, i) => s.tone('triangle', 330 + i * 95, 260 + i * 95, 0.07, 0.055, at))],
   toppingGun: [0.06, (s, kind) => (TOPPING_GUNS[kind] || TOPPING_GUNS.pepperoni)(s)],
@@ -277,22 +297,51 @@ export const SOUNDS = {
   grenades: [0.3, (s) => { s.tone('square', 880, 880, 0.07, 0.04); s.tone('square', 1320, 1320, 0.14, 0.04, 0.09); s.noise(0.05, 0.06, 6000, 3000, 0.24); }], // a whistle
 
   // ---------------------------------------------------------------- things blowing up
-  pop: [0.05, (s, type) => {
+  pop: [0.085, (s, type) => {
     const kind = String(type).replace(/\d$/, ''); // hover tanks carry their tier
-    if (kind !== 'bulwark') boom(s);
-    DEATHS[KIN[kind] || kind]?.(kind === 'bulwark' ? s : louder(s, 1.8));
+    (DEATHS[KIN[kind] || kind] || DEATHS.drone)(s);
   }],
-  wreck: [0.08, (s, small) => { // a vehicle: the blast, then the pieces landing
-    s.noise(small ? 0.5 : 0.9, 0.33, 1500, 60);
-    s.tone('sine', 100, 26, small ? 0.5 : 0.8, 0.28);
-    for (let i = 0; i < (small ? 3 : 6); i++) s.tone('triangle', rand(420, 1150), rand(260, 420), rand(0.08, 0.2), 0.07, 0.14 + i * 0.1 + rand(0.05));
+  hit: [0.06, (s) => s.smash('punch', 0.15, 1.2)], // your shots on a small ship
+  explode: [0.05, (s) => s.smash('burst', 0.48, 1)],
+  bigExplode: [0.06, (s) => { s.smash('wreckage', 1, 0.88); s.smash('crumple', 0.5, 0.75, 0.28); }],
+  playerDie: [0, (s) => { s.smash('wreckage', 1, 1); s.smash('collide', 0.7, 0.9, 0.02); s.smash('grind', 0.35, 0.9, 0.4); }],
+  crash: [0.08, (s) => { s.smash('collide', 0.85, 0.95); s.smash('grind', 0.32, 1, 0.12); }], // two heavy things that were both moving
+  crashBurn: [0.07, (s) => { // into the ground, then the fire catching
+    s.smash('collide', 0.5, 1.05);
+    s.smash('burst', 0.36, 0.95, 0.06);
+    s.noise(0.7, 0.06, 420, 2400, 0.2);
   }],
-  dogDown: [0.08, (s) => { boom(s); s.tone('square', 900, 190, 0.3, 0.05, 0.03); s.tone('sawtooth', 450, 95, 0.32, 0.05, 0.03); }], // one last yelp
-  trooperDown: [0.08, (s) => { boom(s); s.swell(0.5, 0.12, 3800, 700, 0.05); }],      // the jetpack going up
-  partOff: [0.06, (s) => { boom(s); s.tone('triangle', 880, 610, 0.24, 0.09, 0.02); s.tone('square', 210, 80, 0.1, 0.05); }], // a gun torn off its mount
-  blastShell: [0.05, (s) => { s.noise(0.34, 0.22, 2100, 180); s.tone('sine', 210, 48, 0.32, 0.18); s.tone('square', 95, 40, 0.1, 0.06); }], // a tank's shell or a grenade
-  clank: [0.06, (s) => { const f = rand(380, 720); s.tone('triangle', f, f * 0.8, 0.14, 0.09); s.tone('triangle', f * 2.7, f * 2.4, 0.07, 0.035); }], // scrap hitting the ground
-  gravel: [0.07, (s) => { s.noise(0.3, 0.22, 1300, 130); s.tone('sine', 180, 45, 0.3, 0.16); for (let i = 0; i < 4; i++) s.noise(0.05, 0.08, rand(900, 2200), 400, 0.12 + i * 0.07); }], // a falling rock hitting the ground
+  armourBreak: [0, (s) => { s.smash('crumple', 0.8, 0.88); s.smash('collide', 0.4, 1.05, 0.05); s.smash('land', 0.3, 1, 0.55); }],
+  skid: [0.16, (s) => s.smash('grind', 0.15, 1.3)],
+  orbHit: [0.06, (s) => s.smash('collide', 0.36, 1.3)],
+  shockwave: [0, (s) => { s.smash('stone', 0.6, 0.72); s.tone('sine', 120, 27, 0.6, 0.24); }], // a hover tank pounding the ground
+  rockBreak: [0.06, (s) => s.smash('stone', 0.45, 1.2)],
+  shellCrack: [0, (s) => { s.smash('crumple', 0.6, 1.1); s.smash('stone', 0.6, 1); }], // a plate of the lobster
+  golemStep: [0.1, (s) => s.smash('stone', 0.17, 1.35)],
+  golemSlam: [0, (s) => { s.smash('stone', 0.9, 0.7); s.smash('crumple', 0.3, 1.2, 0.05); }],
+  golemHit: [0.05, (s) => { s.smash('punch', 0.34, 0.6); s.noise(0.06, 0.08, 5200, 900); }],
+  shatter: [0, (s) => { s.smash('stone', 0.8, 0.85); s.smash('crumple', 0.5, 1.45); s.noise(0.7, 0.16, 9000, 1500); }],
+  wreck: [0.08, (s, small) => { // a vehicle: the blast, the hull folding up, and what's left grinding to a halt
+    if (small) {
+      s.smash('burst', 0.52, 0.85);
+      s.smash('crumple', 0.4, 1.1, 0.07);
+      return;
+    }
+    s.smash('wreckage', 1, 0.95);
+    s.smash('crumple', 0.55, 0.8, 0.16);
+    s.smash('collide', 0.42, 0.85, 0.5);
+    s.smash('grind', 0.36, 0.85, 0.62);
+  }],
+  dogDown: [0.08, (s) => { s.smash('burst', 0.46, 0.95); s.smash('crumple', 0.42, 1.2, 0.05); }],
+  trooperDown: [0.08, (s) => { s.smash('burst', 0.42, 1.1); s.swell(0.5, 0.1, 3800, 700, 0.05); }],      // the jetpack going up
+  partOff: [0.06, (s) => { s.smash('crumple', 0.7, 0.95); s.smash('burst', 0.36, 0.95, 0.04); }], // a gun torn off its mount
+  blastShell: [0.05, (s) => { s.smash('burst', 0.5, 0.8); s.smash('stone', 0.28, 1.2, 0.05); }], // a tank's shell or a grenade
+  // Wreckage meeting the ground. hard: how fast it was falling, big: how heavy it is, slide: how fast it's going along (all 0 to 1).
+  clank: [0.07, (s, { hard = 0.5, big = 0, slide = 0 } = {}) => {
+    s.smash('land', 0.12 + 0.42 * hard * (0.4 + 0.6 * big), 1.4 - 0.65 * big);
+    if (slide > 0.3) s.smash('grind', (0.06 + 0.26 * big) * slide, 1.35 - 0.5 * big, 0.05);
+  }],
+  gravel: [0.07, (s) => { s.smash('stone', 0.72, 0.88); s.smash('stone', 0.24, 1.5, 0.22); }], // a falling rock hitting the ground
 };
 
 /** These come from far behind everything: quieter, and with the top taken off by all that air. */

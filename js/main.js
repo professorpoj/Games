@@ -36,7 +36,10 @@ const checkForUpdate = autoUpdate(() => !screens.title.classList.contains('hidde
 
 function showScreen(state) {
   for (const [k, el] of Object.entries(screens)) el.classList.toggle('hidden', k !== state);
-  if (state === 'gameover') askName();
+  if (state === 'gameover') {
+    $('over').textContent = game.won ? 'YOU WIN' : 'GAME OVER';
+    askName();
+  }
   if (state === 'gameover' || state === 'scores') showBoard();
   if (state === 'title') {
     checkForUpdate();

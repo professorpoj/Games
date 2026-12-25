@@ -1,4 +1,5 @@
-import { CONTROLS, PLAYER, SHIELD, OVERDRIVE, HOMING, ROBOT, NUKE, PLATOON, PULSE, BOMB, TIER_UP, THROTTLE, AIR } from './config.js';
+import { CONTROLS, PLAYER, SHIELD, OVERDRIVE, HOMING, ROBOT, NUKE, FINALE, PLATOON, PULSE, BOMB, TIER_UP, THROTTLE, AIR } from './config.js';
+import { depthOf } from './background.js';
 import { TAU, clamp, hexToRgba } from './utils.js';
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -126,7 +127,9 @@ export function drawHud(ctx, g) {
   // Wave / hi-score.
   ctx.textAlign = 'center';
   ctx.font = `700 13px ${SANS}`;
-  shadowText(ctx, `WAVE ${g.director.wave}`, W / 2, T + 2, '#d8c8ff');
+  const wave = g.director.wave, depth = depthOf(wave);
+  shadowText(ctx, `WAVE ${wave}${depth ? ` · ${depth}` : ''}`, W / 2, T + 2, '#d8c8ff');
+  if (g.finale.escaping) drawEscape(ctx, g, W / 2, g.H - insets.b - 17);
   ctx.font = `600 11px ${MONO}`;
   shadowText(ctx, `HI ${String(Math.max(g.hiScore, g.score)).padStart(7, '0')}`, W / 2, T + 20, 'rgba(255,255,255,0.6)');
 
@@ -233,16 +236,33 @@ function drawThrottleButton(ctx, b, th) {
   ctx.globalAlpha = base;
 }
 
-/** NUKE: only while you carry one; the ring fills as you hold it down. */
+/** How far out of the implosion's range you are: a bar for each wave of the escape. */
+function drawEscape(ctx, g, x, y) {
+  const n = FINALE.waves, done = clamp(g.director.wave - FINALE.wave - 1, 0, n), w = 44, x0 = x - (n * (w + 5)) / 2;
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = i < done ? '#8fffc8' : i === done && Math.floor(g.time * 3) % 2 ? '#ffffff' : 'rgba(180,140,255,0.45)';
+    ctx.fillRect(x0 + i * (w + 5), y, w, 5);
+  }
+  ctx.font = `800 10px ${SANS}`;
+  shadowText(ctx, 'ESCAPE THE IMPLOSION', x, y - 13, '#e2d4ff');
+}
+
+/** NUKE: only while you carry one; the ring fills as you hold it down. In the core it plants the antimatter. */
 function drawNukeButton(ctx, b, g) {
   const base = ctx.globalAlpha, t = g.time;
   ctx.globalAlpha = base * (0.75 + Math.sin(t * 5) * 0.25);
-  drawButton(ctx, b, g.nukes > 1 ? `HOLD x${g.nukes}` : 'HOLD', b.down);
+  if (g.finale.armed) {
+    b = { ...b, color: '#d9c2ff', label: 'PLANT' };
+    ctx.globalAlpha = base * (0.2 + 0.12 * Math.sin(t * 5));
+    ctx.drawImage(g.sprites.glow(b.color, 24), b.x - 62, b.y - 62, 124, 124);
+    ctx.globalAlpha = base;
+  }
+  drawButton(ctx, b, g.nukes > 1 && !g.finale.armed ? `HOLD x${g.nukes}` : 'HOLD', b.down);
   ctx.globalAlpha = base;
   ctx.strokeStyle = b.color;
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.arc(b.x, b.y, b.r + 6, -Math.PI / 2, -Math.PI / 2 + clamp(g.nukeHold / NUKE.hold, 0, 1) * TAU);
+  ctx.arc(b.x, b.y, b.r + 6, -Math.PI / 2, -Math.PI / 2 + clamp(g.finale.armed ? g.finale.hold / FINALE.hold : g.nukeHold / NUKE.hold, 0, 1) * TAU);
   ctx.stroke();
 }
 
@@ -326,7 +346,7 @@ export function drawControls(ctx, g) {
   ctx.globalAlpha = base * (g.bombs > 0 ? 1 : 0.4);
   drawTiered(ctx, b.bomb, g.bombs, g.bombTier, BOMB.tiers);
   ctx.globalAlpha = base;
-  if (g.nukes > 0) drawNukeButton(ctx, b.nuke, g);
+  if (g.finale.armed || (g.nukes > 0 && !g.finale.quiet)) drawNukeButton(ctx, b.nuke, g);
   if (g.throttle.level) drawThrottleButton(ctx, b.throttle, g.throttle);
   if (g.airs > 0) {
     ctx.globalAlpha = base * (g.ally ? 0.4 : 1);

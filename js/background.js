@@ -6,6 +6,10 @@ import { GROUND_H } from './config.js';
 import { DECORS } from './decor.js';
 import { Weather } from './weather.js';
 import { Mining } from './mining.js';
+import { City, cityLevel } from './city.js';
+import { Zone, ZONES, SLAB, slab } from './depths.js';
+import { Orbit } from './escape.js';
+import { line, glowOn, smooth } from './paint.js';
 
 const TILE = 1400;
 
@@ -19,6 +23,18 @@ const A_ANGLE = (19 * Math.PI) / 180;  // ringed planet: declining 19°
 const B_ANGLE = (32 * Math.PI) / 180;  // gas giant: inclining 32°
 const RIDGE_LOW = 0.68;                // lowest point of the far mountain silhouette (fraction of H)
 const GROUND_AMP = 7;
+
+// Where each wave is fought: on the surface, down inside the planet (depths.js), or, on the way
+// out, on the orbital ring. Up to wave 65, that is: only test links go further.
+const LEVELS = ['orbit', 'surface', 'freight', 'coolant', 'mind', 'forge', 'core']; // from the top down
+const ESCAPE = { 61: 'forge', 62: 'mind', 63: 'freight', 64: 'surface', 65: 'orbit' };
+const levelOf = (w) => (w > 50 && w <= 60 ? ZONES[(w - 51) >> 1].key : ESCAPE[w] || 'surface');
+const stageOf = (w) => Math.floor(((w > 50 && w <= 65 ? 50 : w) - 1) / 5); // the city's own colours, all the way through
+const KM = { 51: 120, 52: 400, 53: 900, 54: 1500, 55: 2300, 56: 3200, 57: 4300, 58: 5500, 59: 6900, 60: 8200, 61: 5500, 62: 3200, 63: 400 };
+/** "3,200 KM DOWN", once you're inside. */
+export const depthOf = (w) => (KM[w] ? `${KM[w].toLocaleString('en-US')} KM DOWN` : w === 64 || w === 65 ? NAMES[levelOf(w)] : '');
+const NAMES = { surface: 'THE DYING CITY', orbit: 'THE ORBITAL RING' };
+const PAN = 5.2; // seconds to go from one level to the next
 
 // Hue rotation (degrees) applied to every colour while the layers are built.
 let buildHue = 0;
@@ -111,6 +127,44 @@ export class Background {
     this.fade = 1;
     this.weather = new Weather();
     this.mining = new Mining();
+    this.city = new City();
+    this.key = 'surface';
+    this.view = null;  // the Zone or Orbit you're in, or null on the surface
+    this.pan = 1;      // how far through moving between levels
+    this.road = null;  // the ground's surface when it isn't bare rock (see roadFor)
+    this.roadFade = 1;
+  }
+
+  /** Get ready for a wave: its colours, scenery, city and level. fade = false: a new game. */
+  setWave(w, fade = true) {
+    if (fade && w === this.wave) return false;
+    this.wave = w;
+    const key = levelOf(w), moved = key !== this.key;
+    this.setStage(stageOf(w), fade);
+    if (key === 'surface') this.city.setWave(w === 64 ? 1 : cityLevel(w), !fade || w === 64, w === 64);
+    if (moved) {
+      const from = LEVELS.indexOf(this.key), to = LEVELS.indexOf(key), i = ZONES.findIndex((Z) => Z.key === key);
+      this.old = fade ? { view: this.view, key: this.key } : null;
+      this.key = key;
+      this.view = i >= 0 ? new Zone(i) : key === 'orbit' ? new Orbit() : null;
+      this.dir = to > from ? 1 : -1;
+      this.pan = fade ? 0 : 1;
+      this.crust = Math.min(from, to) === 1; // between the city and what's under it
+      if (fade) this.play('descend', this.dir);
+    }
+    const road = key === 'surface' ? (w > 45 && w <= 64 ? 'road' : '') : key;
+    if (road !== (this.road?.key || '')) {
+      this.oldRoad = this.road;
+      this.road = road ? (this.W ? this.buildRoad(road) : { key: road }) : null; // (built along with the rest otherwise)
+      this.roadFade = fade ? 0 : 1;
+    }
+    return moved && fade;
+  }
+
+  /** What to call the level a wave is on. */
+  nameOf(w) {
+    const key = levelOf(w);
+    return NAMES[key] || ZONES.find((Z) => Z.key === key)?.name;
   }
 
   build(W, H, scale) {
@@ -130,7 +184,7 @@ export class Background {
   setStage(n, fade = true) {
     this.weather.setStage(n, !fade);
     this.mining.setStage(n, !fade);
-    const hue = (((n * 30) % 360) + 360) % 360, decor = n % DECORS.length;
+    const hue = (((n * 30) % 360) + 360) % 360, decor = n === 9 ? -1 : n % DECORS.length; // stage 9 is downtown
     if (hue === this.hue && decor === this.decor) return;
     this.prev = fade && this.sky ? { sky: this.sky, layers: this.layers, planetA: this.planetA, giant: this.giant } : null;
     this.fade = this.prev ? 0 : 1;
@@ -142,8 +196,26 @@ export class Background {
 
   tick(dt, scroll) {
     this.tickOrbit(dt);
-    if (this.W) this.weather.tick(dt, { W: this.W, H: this.H, hue: this.hue, scroll, play: this.play });
-    if (this.W) this.mining.tick(dt, this, scroll);
+    if (this.W) {
+      if (!this.view || this.old?.key === 'surface') {
+        this.city.tick(dt, this, scroll);
+        // Nobody mines downtown, and the weather keeps away from it.
+        if (this.city.level > 0.25) this.mining.wait = Math.max(this.mining.wait, 8);
+        if (this.city.level > 0.45) this.weather.wait = Math.max(this.weather.wait, 8);
+        this.weather.tick(dt, { W: this.W, H: this.H, hue: this.hue, scroll, play: this.play });
+        this.mining.tick(dt, this, scroll);
+      }
+      this.view?.tick(dt, this, scroll);
+      this.old?.view?.tick(dt, this, scroll);
+      if (this.pan < 1 && (this.pan += dt / PAN) >= 1) {
+        this.pan = 1;
+        this.old = null;
+      }
+      if (this.roadFade < 1 && (this.roadFade += dt / 2.5) >= 1) {
+        this.roadFade = 1;
+        this.oldRoad = null;
+      }
+    }
     if (!this.prev) return;
     this.fade += dt / 2.5;
     if (this.fade >= 1) {
@@ -173,6 +245,7 @@ export class Background {
     }
     this.moteColor = shiftHue('rgba(255,190,235,0.35)', this.hue);
     buildHue = 0;
+    if (this.road) this.road = this.buildRoad(this.road.key);
   }
 
   buildSky(W, H, scale, rng) {
@@ -455,10 +528,12 @@ export class Background {
     const { c, g, raw } = layerCanvas(TILE, H - top, scale);
     const yAt = (x) => base + hill(((x % TILE) + TILE) % TILE) * 16 - top;
 
-    // Rock spires (tapered, slightly bent).
+    // Rock spires (tapered, slightly bent). They've been cleared away downtown.
+    const town = this.decor < 0;
     g.fillStyle = '#241030';
     for (let i = 0; i < 12; i++) {
       const x = rng() * TILE, w = 8 + rng() * 16, h = 40 + rng() * 100, bend = (rng() - 0.5) * 24;
+      if (town) continue;
       wrapDraw(x, w + Math.abs(bend), (cx) => {
         const y0 = yAt(cx) + 6;
         g.beginPath();
@@ -478,7 +553,7 @@ export class Background {
     // Themed props (crystals, alien plants, eggs, drums...). They keep their own
     // colours (drawn without the palette hue shift) so they stay recognisable, and
     // use their own random stream so the terrain shape never changes with the theme.
-    const decor = DECORS[this.decor], k = decor.scale || 1;
+    const decor = DECORS[this.decor] || { count: 0 }, k = decor.scale || 1;
     const drng = mulberry32(this.seed + 7919 * (this.decor + 1));
     for (let i = 0; i < decor.count; i++) {
       const x = drng() * TILE, p = decor.make(drng);
@@ -567,7 +642,35 @@ export class Background {
   }
 
   render(ctx, scroll) {
-    if (this.prev) {
+    if (this.pan < 1) {
+      // Between levels: this one goes up (or down) out of sight, the floor goes by, and there's the next.
+      const D = this.H + SLAB, y = smooth(this.pan) * D * this.dir;
+      const at = (dy, fn) => {
+        ctx.save();
+        ctx.translate(0, dy);
+        fn();
+        ctx.restore();
+      };
+      if (Math.abs(y) < this.H) at(-y, () => this.drawLevel(ctx, scroll, this.old));
+      at(this.dir * D - y, () => this.drawLevel(ctx, scroll, this));
+      at(this.dir > 0 ? this.H - y : -SLAB - y, () => {
+        if (!LEVELS.indexOf(this.key)) { // up out of the air there's no floor, just the dark
+          ctx.fillStyle = '#04030c';
+          ctx.fillRect(0, 0, this.W, SLAB);
+          return;
+        }
+        const [img, w] = slab(this.crust ? 'crust' : 'deck'), off = (scroll * 0.5) % w;
+        for (let x = -off; x < this.W; x += w) ctx.drawImage(img, x, 0, w, SLAB);
+      });
+    } else this.drawLevel(ctx, scroll, this);
+    this.drawGround(ctx, scroll);
+  }
+
+  drawLevel(ctx, scroll, { view }) {
+    if (view) {
+      view.draw(ctx, this, scroll);
+      if (this.fallout?.on) for (const front of [false, true]) this.fallout.draw(ctx, this.W, this.H, front);
+    } else if (this.prev) {
       this.drawSet(ctx, scroll, this.prev);
       ctx.globalAlpha = this.fade;
       this.drawSet(ctx, scroll, this);
@@ -581,20 +684,80 @@ export class Background {
     const pos = this.orbitPos();
     const spr = pos.body === 'A' ? set.planetA : set.giant;
     if (spr) ctx.drawImage(spr.canvas, pos.x - spr.w / 2, pos.y - spr.h / 2, spr.w, spr.h);
-    const s = this.scale;
-    set.layers.forEach((L, i) => {
+    set.layers.slice(0, 3).forEach((L, i) => {
       // Weather comes in behind the far ridges, and between them and the mesas.
       if (i < 2) this.weather.draw(ctx, scroll, i === 0);
+      if (i > 0) this.city.draw(ctx, this, scroll, i - 1);
       // A NUKE's cloud: close by at first, then behind the mesas as it falls away.
       if (i === 1) this.fallout?.draw(ctx, this.W, this.H, false);
       if (i === 2) this.fallout?.draw(ctx, this.W, this.H, true);
-      const w = L.canvas.width / s; // exact logical width of the tile bitmap
-      const off = (((scroll * L.factor) % w) + w) % w;
-      for (let x = -off; x < this.W; x += w) {
-        ctx.drawImage(L.canvas, Math.round(x * s) / s, L.top, w, L.h);
-      }
+      this.drawTile(ctx, scroll, L);
       if (i === 1) this.mining.draw(ctx, scroll);
     });
+  }
+
+  drawTile(ctx, scroll, L, dy = 0) {
+    const s = this.scale, w = L.canvas.width / s; // exact logical width of the tile bitmap
+    const off = (((scroll * L.factor) % w) + w) % w;
+    for (let x = -off; x < this.W; x += w) ctx.drawImage(L.canvas, Math.round(x * s) / s, L.top + dy, w, L.h);
+  }
+
+  /** The road stays put while the levels go by: it's what you're riding on. */
+  drawGround(ctx, scroll) {
+    const dy = this.view?.away ? this.view.away * 170 : 0; // out in space it falls away
+    const lay = (road) => {
+      if (road) return this.drawTile(ctx, scroll, road, dy);
+      const a = ctx.globalAlpha;
+      if (this.prev) {
+        this.drawTile(ctx, scroll, this.prev.layers[3]);
+        ctx.globalAlpha = a * this.fade;
+      }
+      this.drawTile(ctx, scroll, this.layers[3]);
+      ctx.globalAlpha = a;
+    };
+    if (dy >= 169) return;
+    if (this.roadFade < 1) {
+      lay(this.oldRoad);
+      ctx.globalAlpha = this.roadFade;
+      lay(this.road);
+      ctx.globalAlpha = 1;
+    } else lay(this.road);
+  }
+
+  /** A paved surface with exactly the same bumps as the bare ground: the avenue, a deck, or the ring. */
+  buildRoad(key) {
+    const Z = ZONES.find((z) => z.key === key), [light, dark, glow] = Z ? Z.deck : key === 'orbit' ? ['#39415f', '#0b0e1a', '#4fe3ff'] : ['#2f2c4a', '#0d0b1a', '#ff7ad0'];
+    const y0 = this.H - GROUND_H, top = y0 - 12, h = this.H - top, L = layerCanvas(TILE, h, this.scale), g = L.raw, surf = this.groundSurf;
+    const yAt = (x) => y0 + surf(((x % TILE) + TILE) % TILE) * GROUND_AMP - top, profile = [];
+    for (let x = 0; x <= TILE; x += 4) profile.push([x, y0 + surf(x) * GROUND_AMP]);
+    const q = g.createLinearGradient(0, 0, 0, h);
+    q.addColorStop(0, light);
+    q.addColorStop(0.45, dark);
+    q.addColorStop(1, '#05050a');
+    fillProfile(g, profile, top, this.H, q);
+    // Plates, buckled to the shape of what's under them.
+    for (let x = 0; x < TILE; x += 70) {
+      line(g, [[x, yAt(x)], [x - 26, h]], 'rgba(0,0,0,0.5)', 2);
+      line(g, [[x + 1.6, yAt(x)], [x - 24, h]], 'rgba(255,255,255,0.1)', 1);
+      g.fillStyle = 'rgba(255,255,255,0.22)';
+      for (const d of [9, 61]) g.fillRect(x + d, yAt(x + d) + 5, 1.8, 1.8);
+      if (key === 'road') { // lane lights
+        g.fillStyle = '#ffe2a0';
+        g.fillRect(x + 20, yAt(x + 20) + 17, 26, 1.8);
+        g.fillStyle = 'rgba(120,230,255,0.75)';
+        g.fillRect(x + 6, yAt(x + 6) + 31, 44, 1.2);
+      } else if ((x / 70) % 4 === 1) { // a grating, lit from below
+        glowOn(g, x + 35, yAt(x + 35) + 22, 34, glow, 0.5);
+        for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? glow : '#05050a'; g.fillRect(x + 14 + i * 5, yAt(x + 14 + i * 5) + 17, 3, 9); }
+      }
+    }
+    for (const [w, a] of [[6, 0.16], [2.6, 0.55]]) {
+      g.globalAlpha = a;
+      strokeProfile(g, profile, top, glow, w);
+    }
+    g.globalAlpha = 1;
+    strokeProfile(g, profile, top, '#ffffff', 0.7);
+    return { key, canvas: L.c, top, h, factor: 1 };
   }
 
   /** Height of the ground surface at a screen x, matching exactly what is drawn. */
@@ -608,6 +771,7 @@ export class Background {
 
   /** Floating spores drifting faster than the ground, in front of the action. */
   renderForeground(ctx, scroll, time) {
+    if (this.key === 'orbit') return;
     const span = this.W + 40;
     ctx.fillStyle = this.moteColor;
     for (const m of this.motes) {

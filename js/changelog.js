@@ -2,6 +2,10 @@
 // each day. Add to the top as things change. Each entry is [name, what it means for you].
 export const CHANGELOG = [
   ['December 25, 2026', [
+    ['A city on the way to the eel', 'From wave 40 a mining metropolis rises on the horizon: industry first, then offices, then a packed finance district by wave 50.'],
+    ['Inside the planet', 'Beat the eel and you drop through the crust. Waves 51 to 60 go down through five levels, all the way to the core.'],
+    ['The Antimatter Bomb', 'Beat the boss at wave 60, plant the bomb in the core, then survive 5 waves of escape. Get clear of the implosion and you beat the game.'],
+    ['Heavier crashes', 'Hits, wrecks and explosions now crunch, grind and slam like real metal. The wave clear sound is gone.'],
     ['Backgrounds build up', 'The planet starts out bare. Every 5 waves brings one new sight, from the first storm to crystal mines.'],
     ['Quieter engines', 'Every engine and thruster is less than half as loud.'],
     ['Mothership alarm', 'The mothership has its old warning jingle back.'],

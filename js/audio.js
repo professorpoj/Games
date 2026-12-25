@@ -1,5 +1,6 @@
 // Tiny WebAudio synth for placeholder sound effects (no asset files needed).
 
+import { Impacts } from './impacts.js';
 import { rand } from './utils.js';
 import { SOUNDS, DISTANT } from './sounds.js';
 
@@ -63,6 +64,7 @@ export function laserVoice(c, out) {
 
 export class Sfx {
   constructor() {
+    this.impacts = new Impacts();
     this.ctx = null;
     this.enabled = true;
     this.last = Object.create(null);
@@ -124,6 +126,13 @@ export class Sfx {
     o.stop(t + dur + 0.02);
   }
 
+  /** Something being wrecked: a `name` from crashlab.js. `rate` below 1 is bigger, above it smaller. */
+  smash(name, vol, rate = 1, delay = 0) {
+    if (this.impacts.play(this, name, vol, rate, delay)) return;
+    this.noise(0.4 / rate, vol * 0.5, 1700, 130, delay); // still being made: the first second or so
+    this.tone('sine', 120 * rate, 38, 0.3 / rate, vol * 0.4, delay);
+  }
+
   noise(dur, vol, f0, f1, delay = 0) {
     const c = this.ctx, t = c.currentTime + delay;
     const src = c.createBufferSource();
@@ -172,23 +181,6 @@ export class Sfx {
   play(name, arg = 0) {
     if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
     switch (name) {
-      case 'hit':
-        if (this.throttle(name, 0.04)) this.tone('triangle', 420, 240, 0.05, 0.05);
-        break;
-      case 'explode':
-        if (this.throttle(name, 0.05)) {
-          this.noise(0.35, 0.22, 1800, 200);
-          this.tone('sine', 160, 40, 0.3, 0.15);
-        }
-        break;
-      case 'bigExplode':
-        this.noise(0.9, 0.35, 1400, 60);
-        this.tone('sine', 90, 25, 0.8, 0.3);
-        break;
-      case 'playerDie':
-        this.noise(1.0, 0.4, 2500, 80);
-        this.tone('sawtooth', 500, 40, 0.9, 0.12);
-        break;
       case 'pulse':
         // arg = power tier: each one adds another wave behind the first.
         this.noise(1.2 + arg * 0.2, 0.45, 3000 + arg * 1500, 50);
@@ -236,14 +228,6 @@ export class Sfx {
           this.tone('sawtooth', 900, 140, 0.16, 0.05);
           this.tone('square', 220, 60, 0.12, 0.04);
         }
-        break;
-      case 'shockwave':
-        this.tone('sine', 130, 28, 0.55, 0.26);
-        this.noise(0.45, 0.14, 900, 80);
-        break;
-      case 'armourBreak':
-        this.noise(0.4, 0.22, 5000, 300);
-        for (const [f, d] of [[1250, 0], [840, 0.05], [1530, 0.11]]) this.tone('triangle', f, f * 0.6, 0.22, 0.07, d);
         break;
       case 'snipe':
         if (this.throttle(name, 0.05)) this.tone('square', 1800, 500, 0.06, 0.035);
@@ -304,9 +288,6 @@ export class Sfx {
           }
         }
         break;
-      case 'skid':
-        if (this.throttle(name, 0.08)) this.noise(0.4, 0.09, 1800, 300);
-        break;
       case 'lob':
         if (this.throttle(name, 0.06)) {
           this.tone('sine', 260, 520, 0.12, 0.09);
@@ -342,20 +323,6 @@ export class Sfx {
         this.noise(0.05, 0.34, 9000, 1200);
         this.noise(0.55, 0.12, 1500, 90);
         break;
-      case 'crash':
-        // Metal into metal: a thump, a crunch and a clang.
-        if (this.throttle(name, 0.08)) {
-          this.tone('sine', 120, 35, 0.3, 0.2);
-          this.noise(0.25, 0.2, 3200, 200);
-          this.tone('triangle', 620, 380, 0.2, 0.06, 0.02);
-        }
-        break;
-      case 'orbHit':
-        if (this.throttle(name, 0.05)) {
-          this.tone('triangle', 980, 520, 0.12, 0.09);
-          this.tone('sine', 190, 80, 0.12, 0.1);
-        }
-        break;
       case 'jamPulse': {
         // One round of the jammer: a dry electric crack. arg 1 = the accent on every fourth.
         const f = arg ? 2300 : 1750;
@@ -368,13 +335,6 @@ export class Sfx {
         if (this.throttle(name, 0.13)) {
           [0, 0.07, 0.17].forEach((d, i) => this.noise(0.035, 0.13 - i * 0.03, 1100, 300, d));
           this.tone('sawtooth', 420, 45, 0.75, 0.045, 0.05);
-        }
-        break;
-      case 'crashBurn': // into the ground, then the fire catching
-        if (this.throttle(name, 0.07)) {
-          this.noise(0.3, 0.24, 1300, 120);
-          this.tone('sine', 120, 34, 0.32, 0.2);
-          this.noise(0.6, 0.07, 500, 2600, 0.12);
         }
         break;
       case 'flyby':
@@ -407,12 +367,6 @@ export class Sfx {
         break;
       case 'whoosh':
         this.noise(arg ? 0.55 : 0.28, 0.24, arg ? 500 : 900, arg ? 3200 : 5000);
-        break;
-      case 'shellCrack':
-        // Splitting plate: a run of sharp clicks, then the lump falling away.
-        [0, 0.03, 0.07, 0.1, 0.16].forEach((d, i) => this.tone('square', 2400 - i * 320, 240, 0.035, 0.1, d));
-        this.noise(0.4, 0.3, 5200, 260);
-        this.tone('sine', 170, 48, 0.35, 0.22);
         break;
       case 'eggLay':
         [0, 0.05, 0.1, 0.16, 0.23].forEach((d, i) => this.tone('sine', 210 + i * 45, 620 + i * 60, 0.13, 0.12, d));
@@ -457,31 +411,8 @@ export class Sfx {
           for (const [f, at] of [[1870, 0.05], [2630, 0.12], [3410, 0.22]]) this.tone('sine', f, f * 0.94, 0.7, 0.025, at);
         }
         break;
-      case 'golemStep':
-        if (this.throttle(name, 0.1)) {
-          this.tone('sine', 105, 38, 0.14, 0.15);
-          this.noise(0.07, 0.07, 1500, 200);
-        }
-        break;
-      case 'golemSlam':
-        this.tone('sine', 88, 26, 0.5, 0.34);
-        this.noise(0.45, 0.24, 1900, 90);
-        this.tone('sine', 2300, 2100, 0.35, 0.03, 0.03);
-        break;
-      case 'golemHit':
-        if (this.throttle(name, 0.05)) {
-          this.tone('triangle', 210, 60, 0.12, 0.14);
-          this.noise(0.08, 0.13, 4200, 500);
-          this.tone('sine', rand(1900, 3300), 1700, 0.16, 0.03);
-        }
-        break;
       case 'shard':
         if (this.throttle(name, 0.04)) this.tone('sine', rand(2300, 4200), 2000, 0.13, 0.028);
-        break;
-      case 'shatter':
-        this.noise(0.6, 0.24, 9000, 900);
-        this.tone('sine', 120, 40, 0.4, 0.2);
-        for (let i = 0; i < 9; i++) this.tone('sine', rand(1500, 5200), rand(1200, 3000), rand(0.15, 0.5), 0.03, i * 0.04);
         break;
       case 'burner':
         // An afterburner lighting: a thud, then a roar tearing upward.
@@ -519,12 +450,6 @@ export class Sfx {
         break;
       case 'rumble':
         if (this.throttle(name, 0.3)) this.tone('sawtooth', 46, 34, 0.45, 0.12);
-        break;
-      case 'rockBreak':
-        if (this.throttle(name, 0.06)) {
-          this.noise(0.3, 0.2, 1100, 120);
-          this.tone('sine', 140, 50, 0.2, 0.1);
-        }
         break;
       case 'bounce':
         if (this.throttle(name, 0.06)) this.tone('sine', 220, 90, 0.09, 0.08);

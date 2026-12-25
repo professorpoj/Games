@@ -163,7 +163,7 @@ export class Input {
     let best = null, bestD = Infinity;
     for (const [name, slack] of [['fire', 1.3], ['shield', 1.25], ['pulse', 1.25], ['missile', 1.2], ['bomb', 1.2], ['nuke', 1.15], ['air', 1.15], ['throttle', 1.15]]) {
       if (name === 'missile' && !this.game.player.homing) continue; // hidden until the first H
-      if (name === 'nuke' && !this.game.nukes) continue; // only while carrying one
+      if (name === 'nuke' && !this.game.nukes && !this.game.finale.armed) continue; // only while carrying one
       if (name === 'air' && !this.game.airs) continue;
       if (name === 'throttle' && !this.game.throttle.level) continue;
       const btn = this.btn[name];

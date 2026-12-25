@@ -16,6 +16,7 @@ import { Whale } from './whale.js';
 import { Lobster } from './lobster.js';
 import { Eel, flyChrono, drawChrono } from './eel.js';
 import { Engines } from './engines.js';
+import { Finale } from './finale.js';
 import { launchMissile, flyMissile, drawMissile } from './missiles.js';
 import { makeVehicle } from './vehicles.js';
 import { Pack } from './dogs.js';
@@ -113,6 +114,7 @@ export class Game {
     this.throttle = new Throttle(this);
     this.fallout = this.bg.fallout = new Fallout(this);
     this.wildcard = new Wildcard(this);
+    this.finale = new Finale(this);
     this.ally = null; // the air support fighter, while it's here
     this.stalls = new Stalls(this); // enemy ships falling with their engines jammed
     this.pBullets = new Pool(() => ({}));
@@ -218,6 +220,7 @@ export class Game {
     this.eBullets.clear();
     this.powerups.clear();
     this.particles.clear();
+    this.won = false;
     this.score = 0;
     this.lives = PLAYER.startLives;
     this.pulses = PLAYER.startPulses;
@@ -285,11 +288,18 @@ export class Game {
     this.sfx.ui('resumeGame');
   }
 
+  /** The planet's gone and you aren't. */
+  win() {
+    this.won = true;
+    this.finale.reset();
+    this.endGame();
+  }
+
   endGame() {
     if (this.score > this.hiScore) this.hiScore = this.score;
     this.persist();
     this.setState('gameover');
-    this.sfx.play('gameOver');
+    this.sfx.play(this.won ? 'win' : 'gameOver');
   }
 
   spawnVehicle(type) {
@@ -807,6 +817,8 @@ export class Game {
         this.pause();
         return;
       }
+    }
+    if (this.state === 'playing' && !this.finale.scripted) {
       if (input.consumePulse()) this.usePulse();
       if (input.consumeBomb()) this.dropBomb();
       if (input.consumeAir()) this.callAirSupport();
@@ -814,7 +826,7 @@ export class Game {
       // NUKE needs a deliberate hold, so it can't go off by accident. One at a time: the next needs
       // a fresh press, and waits until the last one has gone off.
       const falling = this.pBullets.list.some((b) => b.kind === 'pnuke' && !b.dead);
-      if (input.nukeHeld && this.nukes > 0 && !falling && this.player.alive && this.player.entry <= 0) {
+      if (input.nukeHeld && this.nukes > 0 && !falling && !this.finale.quiet && this.player.alive && this.player.entry <= 0) {
         this.nukeHold += dt;
         if (this.nukeHold >= NUKE.hold) {
           this.nukeHold = -Infinity; // until the button is let go
@@ -834,7 +846,9 @@ export class Game {
     this.updateLasers(dt);
     this.updateFireMul();
     this.director.update(dt);
-    this.wildcard.update(dt);
+    this.finale.update(dt);
+    if (this.state !== 'playing' && this.won) return; // that was it
+    if (!this.finale.quiet) this.wildcard.update(dt);
     for (const s of this.swarms) s.update(dt);
     for (const v of this.vehicles) {
       if (v.jam > 0) v.jam -= dt;
@@ -847,7 +861,7 @@ export class Game {
     this.updateEnemies(dt);
     this.wreckage = updateDebris(this, this.wreckage, dt);
     crashDebris(this, this.wreckage);
-    this.rocks.update(dt);
+    if (!this.finale.quiet) this.rocks.update(dt);
     this.orbs.update(dt);
     this.rotor.update(dt);
     if (this.ally) {
@@ -887,6 +901,7 @@ export class Game {
 
   updatePlayer(dt) {
     const p = this.player;
+    if (this.finale.scripted) return this.finale.fly(p, dt);
     if (p.alive) {
       // Gravity wells drag the ship along like a current.
       [p.pullX, p.pullY] = wellPull(this, p.x, p.y);
@@ -895,7 +910,7 @@ export class Game {
       p.pullX += cx;
       p.pullY += cy;
       // A shock wave caught on the shield shoves it too.
-      p.pullX += p.knockX;
+      p.pullX += p.knockX + this.finale.pull; // and the implosion never lets go
       p.pullY += p.knockY;
       const fade = Math.exp(-5 * dt);
       p.knockX *= fade;
@@ -1690,6 +1705,7 @@ export class Game {
     const L = (a, b) => a + (b - a) * alpha;
 
     this.bg.render(ctx, L(this.prevScroll, this.scroll));
+    this.finale.drawBehind(ctx);
 
     const ms = this.mothership;
     for (const v of this.vehicles) v.draw(ctx, alpha, t);
@@ -1837,6 +1853,7 @@ export class Game {
       ctx.globalAlpha = 1;
     }
 
+    this.finale.drawFront(ctx, alpha);
     this.fallout.drawFlakes(ctx);
     this.bg.renderForeground(ctx, L(this.prevScroll, this.scroll), t);
 
@@ -1850,7 +1867,7 @@ export class Game {
       ctx.fillStyle = `rgba(255,252,235,${Math.min(1, this.whiteout)})`;
       ctx.fillRect(0, 0, this.W, this.H);
     }
-    if (this.state === 'playing' || this.state === 'paused') {
+    if ((this.state === 'playing' || this.state === 'paused') && (!this.finale.scripted || this.finale.t < 1.2)) {
       drawHud(ctx, this);
       drawControls(ctx, this);
     }

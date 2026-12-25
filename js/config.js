@@ -112,6 +112,21 @@ export const NUKE = {
   },
 };
 
+// The ANTIMATTER BOMB, from the boss at wave 60, and the escape from it (see finale.js).
+export const FINALE = {
+  wave: 60,              // its boss is the last one: beat it and the bomb is yours to plant in the core
+  waves: 5,              // waves to get out of the implosion's range, which wins the game
+  hold: 1,               // seconds PLANT must be held
+  fall: 2.6,             // seconds the bomb takes to reach the core
+  pull: 14,              // the implosion's tug on your ship (units/s; the ship flies at 340)
+  surgePull: 75,         // on top of that, at the start of a surge
+  surgeTime: 1.6,        // seconds a surge takes to die away
+  surgeEvery: [9, 16],   // seconds between surges
+  bonus: 1000000,        // points for destroying the planet
+  lifeBonus: 100000,     // and for every ship you have left
+  watch: 7,              // seconds of the explosion before the score
+};
+
 // PULSE button: a shockwave that sweeps the whole screen, hitting every enemy once.
 export const PULSE = {
   damage: 14,

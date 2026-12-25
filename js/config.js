@@ -328,6 +328,33 @@ export const WHALE = {
   sinkGravity: 420,
 };
 
+// The Almighty Lobster of the Cosmic Void takes the boss slot after wave 40, and every 40 waves
+// after that. Nine sections, each with its own shell and, under it, its own soft core.
+export const LOBSTER = {
+  every: 8,              // boss slots: one every 5 waves, so 8 is wave 40, 16 is wave 80...
+  size: 1.35,
+  home: 0.75,            // where the middle of its body idles, as a share of the screen width
+  bonus: 20000,          // x visit
+  hpPerVisit: 0.7,
+  coreMul: 2,            // hits on a bare core count double
+  splash: 0.2,           // how much of a blast reaches each of the other sections it touches
+  // [shell, core] health.
+  hp: { claw: [300, 260], head: [340, 310], body: [440, 390], tail: [270, 235], fan: [250, 210] },
+  score: { shell: 1500, core: 2500 },
+  calm: 1.5,             // seconds between attacks; they come up to `rage` times faster as it loses sections
+  rage: 1.6,
+  lunge: 190,            // how far its body can throw itself forward behind a claw
+  jab: { warn: 0.85, lock: 0.32, strike: 0.2, hold: 0.22, back: 0.6 },
+  swipe: { warn: 1.05, time: 0.52, back: 0.7, arc: [1.05, -0.95] }, // radians above and below straight ahead
+  // Nebula mist: puffs whipped off the whiskers that glow, drift and fade.
+  mist: { warn: 0.7, time: 2.3, puffs: 11, perVisit: 3, max: 18, size: [44, 68], hit: 0.6, form: 0.7, life: [5, 6.6], fade: 0.9, drag: 1.5, wind: -78, swirl: 34 },
+  // Energy eggs: float out, slow down in the void and burst. Always `gap` apart.
+  eggs: { warn: 1, count: 6, perVisit: 1, least: 3, hp: 3, drag: 1.7, drift: -22, fuse: [2.3, 3.3], blast: 58, gap: 170, color: '#ffc24a' },
+  drones: { warn: 0.7, launch: [2, 3, 3, 4], airborne: [4, 5, 6, 7], gap: 0.28 },
+  voidTime: 4.2,         // the collapse once it's beaten
+  voidPull: 5.2e6,
+};
+
 // Titan: a miniboss robot, a humanoid torso on tank treads. It shows up once in
 // each stretch between two mothership battles (on one of the middle waves), in a
 // new colour each time: aqua green, blue, orange, then red (its final form).

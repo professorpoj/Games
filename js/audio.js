@@ -333,6 +333,40 @@ export class Sfx {
         this.tone('sine', b, c, 1.2, 0.12, 1.1);
         break;
       }
+      case 'lobsterCall':
+        // A huge creaking roar out of a shell. arg 1 = hurt: shorter and higher.
+        [1, 1.26, 1.51].forEach((k, i) => this.tone('sawtooth', (arg ? 190 : 62) * k, (arg ? 88 : 118) * k, arg ? 0.6 : 1.3, 0.07, i * 0.03));
+        this.tone('sine', arg ? 90 : 38, arg ? 40 : 54, arg ? 0.6 : 1.5, 0.22);
+        this.noise(arg ? 0.5 : 1.3, 0.1, arg ? 3000 : 700, arg ? 300 : 2400);
+        break;
+      case 'clawSnap':
+        this.noise(0.05, 0.4, 9000, 3000);
+        this.tone('square', 1500, 180, 0.07, 0.16);
+        this.tone('sine', 150, 45, 0.22, 0.25, 0.01);
+        break;
+      case 'whoosh':
+        this.noise(arg ? 0.55 : 0.28, 0.24, arg ? 500 : 900, arg ? 3200 : 5000);
+        break;
+      case 'shellCrack':
+        // Splitting plate: a run of sharp clicks, then the lump falling away.
+        [0, 0.03, 0.07, 0.1, 0.16].forEach((d, i) => this.tone('square', 2400 - i * 320, 240, 0.035, 0.1, d));
+        this.noise(0.4, 0.3, 5200, 260);
+        this.tone('sine', 170, 48, 0.35, 0.22);
+        break;
+      case 'eggLay':
+        [0, 0.05, 0.1, 0.16, 0.23].forEach((d, i) => this.tone('sine', 210 + i * 45, 620 + i * 60, 0.13, 0.12, d));
+        break;
+      case 'mist':
+        // arg 1 = a single puff coming off a whisker.
+        if (!this.throttle(name + arg, 0.12)) break;
+        if (arg) this.noise(0.3, 0.07, 1800, 400);
+        else [0, 0.18, 0.36].forEach((d, i) => this.tone('sine', 520 + i * 170, 1300 + i * 260, 0.7, 0.05, d));
+        break;
+      case 'voidCollapse':
+        this.tone('sine', 240, 26, 3.4, 0.3);
+        this.tone('triangle', 90, 700, 3.6, 0.06, 0.2);
+        this.noise(3.6, 0.13, 300, 3400);
+        break;
       case 'inhale':
         if (this.throttle(name, 0.35)) this.noise(0.6, 0.11, 500, 2400);
         break;

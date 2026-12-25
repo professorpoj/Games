@@ -3,11 +3,12 @@
 // All the look comes from particles, glow sprites and AOE effects.
 import { PLAYER, VEHICLES as V, WINGMAN, PLATOON } from './config.js';
 import { bounce } from './ordnance.js';
+import { updateEgg, drawEgg, drawEggWarning } from './brood.js';
 import { TAU, rand, clamp, angleDiff, segDist2, hexToRgba } from './utils.js';
 
-export const HEAVY = new Set(['mortar', 'shell', 'wave', 'grenade']);
+export const HEAVY = new Set(['mortar', 'shell', 'wave', 'grenade', 'egg']);
 /** Rounds that go off near you rather than hitting you: touching one isn't what kills you, the blast is. */
-export const FUSED = new Set(['mortar', 'shell', 'grenade']);
+export const FUSED = new Set(['mortar', 'shell', 'grenade', 'egg']);
 
 const SMOKE = '#4a3d4f';
 const CONTRAIL = '#d9d2e6';
@@ -95,7 +96,9 @@ export function updateHeavy(b, dt, g) {
   b.t += dt;
   const P = g.particles;
 
-  if (b.kind === 'mortar') {
+  if (b.kind === 'egg') {
+    updateEgg(b, dt, g);
+  } else if (b.kind === 'mortar') {
     b.vy += V.mortarGravity * dt;
     b.x += b.vx * dt;
     b.y += b.vy * dt;
@@ -177,7 +180,9 @@ export function updateHeavy(b, dt, g) {
 }
 
 export function drawHeavy(ctx, b, x, y, t, sprites) {
-  if (b.kind === 'mortar') {
+  if (b.kind === 'egg') {
+    drawEgg(ctx, b, x, y, t, sprites);
+  } else if (b.kind === 'mortar') {
     ctx.drawImage(sprites.glow('#ff9a3c', 6), x - 12, y - 12, 24, 24);
     ctx.save();
     ctx.translate(x, y);
@@ -245,7 +250,9 @@ export function drawHeavy(ctx, b, x, y, t, sprites) {
 
 /** Ground-truth warnings drawn over the action: impact reticles and missile path previews. */
 export function drawHeavyWarnings(ctx, b, t) {
-  if (b.kind === 'mortar') {
+  if (b.kind === 'egg') {
+    drawEggWarning(ctx, b, t);
+  } else if (b.kind === 'mortar') {
     const k = clamp(b.t / b.fuse, 0, 1), R = V.truck.aoe;
     ctx.save();
     ctx.strokeStyle = `rgba(255,154,60,${0.25 + k * 0.6})`;

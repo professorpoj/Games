@@ -4,9 +4,10 @@
 import { SCROLL_SPEED, WHALE } from './config.js';
 import { TAU, rand, clamp, hexToRgba } from './utils.js';
 import { updateCheese, drawCheese } from './cheese.js';
+import { updateMist, drawMist } from './brood.js';
 
-export const ORDNANCE = new Set(['ball', 'fission', 'well', 'mace', 'cheese', 'cheesebit', 'spray']);
-export const ORDNANCE_R = { ball: 7, fission: 9, well: 10, mace: 8, cheese: 8, cheesebit: 4, spray: 5.5 };
+export const ORDNANCE = new Set(['ball', 'fission', 'well', 'mace', 'cheese', 'cheesebit', 'spray', 'mist']);
+export const ORDNANCE_R = { ball: 7, fission: 9, well: 10, mace: 8, cheese: 8, cheesebit: 4, spray: 5.5, mist: 0 };
 
 // Bouncer balls: gravity, restitution off the real terrain (using its slope)
 // and off the top of the screen. Friction against the scrolling ground drags
@@ -132,6 +133,9 @@ export function updateOrdnance(b, dt, g) {
     case 'cheesebit':
       updateCheese(b, dt, g);
       break;
+    case 'mist':
+      updateMist(b, dt, g);
+      return;
     case 'spray': {
       // A drop from the whale's spout: thrown up, then it just falls.
       b.vy += WHALE.spout.gravity * dt;
@@ -249,6 +253,9 @@ export function drawOrdnance(ctx, b, x, y, t, sprites) {
     case 'cheese':
     case 'cheesebit':
       drawCheese(ctx, b, x, y, t, sprites);
+      break;
+    case 'mist':
+      drawMist(ctx, b, x, y, t);
       break;
     case 'spray': {
       // Teardrop, stretched along its flight.

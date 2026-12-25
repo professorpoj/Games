@@ -3,8 +3,22 @@
 import { Swarm, swarmSize } from './swarm.js';
 import { shapesFor } from './formations.js';
 import { ENEMY_TYPES } from './enemies.js';
-import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME, HOVER, WHALE, PLATOON, DOGS, ROBOT } from './config.js';
+import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME, HOVER, WHALE, LOBSTER, PLATOON, DOGS, ROBOT } from './config.js';
 import { rand, randInt, choose, clamp, weightedPick, shuffle } from './utils.js';
+
+/**
+ * Which boss takes a slot (there's one every 5 waves), and its Mk: how many times it has come.
+ * The mothership takes the odd slots and Pizzaborg the even ones, but every 8th (wave 40, 80...)
+ * is the Almighty Lobster's and every other 6th (wave 30, 60...) the Space Whale's.
+ */
+const bossIn = (slot) => (slot % LOBSTER.every === 0 ? 'LOBSTER' : slot % WHALE.every === 0 ? 'WHALE' : slot % 2 ? 'MOTHERSHIP' : 'PIZZABORG');
+export function bossFor(slot) {
+  const boss = bossIn(slot);
+  let visit = 0;
+  for (let s = 1; s <= slot; s++) if (bossIn(s) === boss) visit++;
+  return { boss, visit };
+}
+const BOSS_NAMES = { LOBSTER: 'ALMIGHTY LOBSTER', WHALE: 'SPACE WHALE' };
 
 const fill = (type, budget, min, max) =>
   Array(clamp(Math.round(budget / ENEMY_TYPES[type].cost), min, max)).fill(type);
@@ -158,8 +172,8 @@ export class Director {
   /** Name of the boss that's due (see Game.startBoss). */
   get nextBoss() {
     if (this.bonusBoss) return 'PIZZABORG SUPREME';
-    const slot = this.visits + 1;
-    return slot % WHALE.every === 0 ? 'SPACE WHALE' : slot % 2 ? 'MOTHERSHIP' : 'PIZZABORG';
+    const { boss } = bossFor(this.visits + 1);
+    return BOSS_NAMES[boss] || boss;
   }
 
   /** A NUKE wiped out the wave (or the boss): move on, with no clear bonus. */

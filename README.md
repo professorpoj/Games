@@ -264,7 +264,7 @@ Ships, enemies, bullets and the HUD keep their colours. The decor themes live in
 
 ### Mothership (boss)
 
-Boss battles come after every 5th wave, and **each boss has its own Mk count**: the mothership after waves 5, 15, 25..., **Pizzaborg** (below) after waves 10, 20, 40, 50, 70..., and the **Space Whale** (below) after waves 30, 60, 90... For the mothership, a warning sounds and it moves in on the right side of the screen. Its main weapon is a **big laser**:
+Boss battles come after every 5th wave, and **each boss has its own Mk count**: the mothership after waves 5, 15, 25..., **Pizzaborg** (below) after waves 10, 20, 50, 70, 100..., the **Space Whale** (below) after waves 30, 60, 90..., and the **Almighty Lobster of the Cosmic Void** (below) after waves 40, 80, 120... (120 is the lobster's, not the whale's). For the mothership, a warning sounds and it moves in on the right side of the screen. Its main weapon is a **big laser**:
 
 1. **Heat-up:** the emitter on its nose glows from red to white, a dashed red line and a shaded danger band show exactly where the beam will go, and the ship slides up or down to line up with you.
 2. **Lock:** about half a second before firing, the aim freezes and the line flashes white and red. That's your cue to move out of the band.
@@ -285,7 +285,7 @@ Its laser also charges faster on every visit, and the sweep cone widens by 5° e
 
 ### Pizzaborg (boss)
 
-A single **cyborg pizza slice** built like a pizza shop's **neon sign**: glowing tubes on a dark board, dripping cheese, one corner replaced with armour plate, and a red eye that follows you. It flies point first and **keeps its point aimed at your ship**. The neon sputters more as it takes damage. It shows up after waves 10, 20, 40, 50, 70... (the Space Whale takes every 30th wave) and fights in this order:
+A single **cyborg pizza slice** built like a pizza shop's **neon sign**: glowing tubes on a dark board, dripping cheese, one corner replaced with armour plate, and a red eye that follows you. It flies point first and **keeps its point aimed at your ship**. The neon sputters more as it takes damage. It shows up after waves 10, 20, 50, 70, 100... (the Space Whale takes every 30th wave and the Almighty Lobster every 40th) and fights in this order:
 
 1. **Toppings:** one by one they power up, lift off the neon layer, fold out fins, guns and an engine, and attack as **fighter ships**: they run in on you, fire once their nose is on you, break off, loop round and come again. The slice takes no damage yet; hitting it just shakes toppings loose sooner, and shooting a topping sends that one off.
    - **Pepperoni Fighter:** twin guns that converge on you.
@@ -317,6 +317,29 @@ A giant star-speckled whale that swims in after waves 30, 60, 90... Its body is 
 4. **Dive and breach:** it goes underground, where nothing can hit it. The arc of its leap is drawn for 1.6 seconds, then it bursts out along that arc and crashes back down.
 
 Beaten, it goes limp and sinks into the ground. It pays a 15,000 x Mk bonus and the boss pickups. Each return adds 70% more health, a denser spout and one more leap in a row. Tuning is `WHALE`.
+
+### Almighty Lobster of the Cosmic Void (boss)
+
+A giant armoured lobster that glides in after waves 40, 80, 120... It has **nine sections**: two claws, head, body, four tail rings and the tail fan. Each one wears its own plate of shell, and it has to be taken apart piece by piece:
+
+1. **Break the shell.** Hits on a plate only wear that plate down. It cracks in two stages, then comes off in tumbling shards and uncovers the soft, glowing core of that section.
+2. **Burst the core.** A bare core takes **double damage**. When it bursts, that section is finished: claws and the tail fan drop off, the rest burns out to a husk (weapons go straight through a husk, but don't fly into one).
+
+It's beaten when all nine cores have burst. The boss meter counts the plates that are left. Homing missiles go for bare cores first.
+
+**Every attack belongs to a part, so taking it apart takes its attacks away:**
+
+| Attack | What happens | Comes from |
+|---|---|---|
+| Claw jab | It cocks a claw, shows the lane it will punch through, then throws its whole body in behind it | Either claw |
+| Claw swipe | It raises a claw and rakes it through the whole arc in front of it. Back off to the left | Either claw |
+| Nebula mist | The whiskers light up, thrash, and fling off puffs of glowing plasma that drift across the screen for about 6 seconds. Any shield stops them. A passing claw drags them along | Head |
+| Energy eggs | It curls up round the egg sack under its tail, then snaps open: eggs float out, slow down and burst. The rings show how far each will reach. They can be shot. Purple shields and up stop the blast | Tail rings (fewer eggs for each ring destroyed) |
+| Shell drones | Things living on the shell lift off and attack. Breaking a plate shakes one loose too | Plates that are still on |
+
+The drones are the **Void Barnacle** (a hovering gun, pushed back by its own recoil), the **Void Krill** (a small crustacean that swims at you in kicks of its tail) and the **Void Sponge** (drifts, swells up, then squeezes out a ring of spores).
+
+It attacks more often the more of it is gone. It pays 1,500 points a plate, 2,500 a core and a 20,000 x Mk bonus, plus the boss pickups. Each return adds 70% more health, more mist, eggs and drones, and from Mk 2 the second claw follows straight on from the first. Tuning is `LOBSTER`.
 
 ### Pizzaborg Supreme (random bonus boss)
 
@@ -402,6 +425,10 @@ js/debris.js          broken-off pieces that fall, bounce, settle and wreck vehi
 js/leaderboard.js     shared high scores (firebase-rules.json is its database's rules)
 js/update.js          reloads the title screen when the site has a newer version
 js/whale.js           the Space Whale: jointed body, inhale, spout and breach
+js/lobster.js         the Almighty Lobster: sections, claws, whiskers, tail and its fight
+js/lobsterart.js      its shell plates, soft cores and husks
+js/brood.js           its nebula mist and energy eggs
+js/shelldrones.js     its barnacle, krill and sponge drones
 js/asteroids.js       falling asteroids that hit everything
 js/orbs.js            the ruby shield's spinning orbs
 js/airsupport.js      the allied fighter from A pickups

@@ -1,6 +1,6 @@
 import {
   VIEW_H, MIN_ASPECT, MAX_ASPECT, MAX_DPR, SCROLL_SPEED, PLAYER,
-  ENEMY_BULLET_CAP, BULLET_DENSITY, EXTRA_LIFE_EVERY, ROBOT, NUKE, PULSE, BOMB, CHAIN_WINDOW, WINGMAN, SHIELD, OVERDRIVE, U_DROP_RATE, HOMING, TIER_UP, REAR, AIR, WHALE,
+  ENEMY_BULLET_CAP, BULLET_DENSITY, EXTRA_LIFE_EVERY, ROBOT, NUKE, PULSE, BOMB, CHAIN_WINDOW, WINGMAN, SHIELD, OVERDRIVE, U_DROP_RATE, HOMING, TIER_UP, REAR, AIR,
 } from './config.js';
 import { Pool, compact, clamp, rand, damp, segDist2, TAU } from './utils.js';
 import { Input } from './input.js';
@@ -8,11 +8,12 @@ import { Player, drawPlayer, SHIP_SKINS } from './player.js';
 import { Background } from './background.js';
 import { Particles } from './particles.js';
 import { Sprites } from './sprites.js';
-import { Director } from './director.js';
+import { Director, bossFor } from './director.js';
 import { Mothership } from './mothership.js';
 import { Pizzaborg } from './pizzaborg.js';
 import { Supreme } from './supreme.js';
 import { Whale } from './whale.js';
+import { Lobster } from './lobster.js';
 import { makeVehicle } from './vehicles.js';
 import { Pack } from './dogs.js';
 import { Robot } from './robot.js';
@@ -28,7 +29,7 @@ import { AirSupport } from './airsupport.js';
 import { Sfx } from './audio.js';
 import { drawHud, drawControls } from './hud.js';
 
-const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, rocket: 5, mortar: 6, shell: 5, wave: 6, grenade: 5, blaster: 6, ...ORDNANCE_R };
+const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, rocket: 5, mortar: 6, shell: 5, wave: 6, grenade: 5, egg: 11, blaster: 6, ...ORDNANCE_R };
 const POWERUP_COLOR = { U: '#ffd23f', B: '#ffb347', P: '#ff5fd2', S: '#7df9ff', W: '#5dff7a', H: '#ff7b3a', N: '#d4ff2a', R: '#e4ecff', A: AIR.color };
 const PLAYER_SHOT_R = { shot: 5, orange: 5, red: 5, wing: 4, wblue: 4, worange: 4, wred: 4, wbomb: 7, pmissile: 5, pbomb: 6, pnuke: 8 };
 const WING_BOLT_COLOR = { wing: '#5dff7a', wblue: '#4cc9f0', worange: '#ff9a2e', wred: '#ff3b3b' };
@@ -315,15 +316,19 @@ export class Game {
     } else this.maybeDropU(x, y - 20, 0.35);
   }
 
-  /**
-   * Boss slots alternate: the mothership takes odd ones, Pizzaborg even ones, each with its own
-   * Mk. Every sixth slot (after wave 30, 60...) belongs to the Space Whale instead.
-   */
+  /** The boss of a slot (see bossFor in director.js). */
   startBoss(slot) {
-    const whales = Math.floor(slot / WHALE.every);
-    if (slot % WHALE.every === 0) this.startWhale(whales);
-    else if (slot % 2) this.startMothership((slot + 1) / 2);
-    else this.startPizzaborg(slot / 2 - whales);
+    const { boss, visit } = bossFor(slot);
+    if (boss === 'LOBSTER') this.startLobster(visit);
+    else if (boss === 'WHALE') this.startWhale(visit);
+    else if (boss === 'MOTHERSHIP') this.startMothership(visit);
+    else this.startPizzaborg(visit);
+  }
+
+  startLobster(visit) {
+    this.mothership = new Lobster(this, visit);
+    this.showBanner('WARNING', visit === 1 ? 'ALMIGHTY LOBSTER OF THE COSMIC VOID' : `ALMIGHTY LOBSTER OF THE COSMIC VOID · MK ${visit}`);
+    this.sfx.play('alarm');
   }
 
   startWhale(visit) {

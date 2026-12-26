@@ -4,7 +4,7 @@
 // An antimatter bomb doesn't blow a planet up so much as take its middle away. The crust falls in
 // after it, faster and faster, until it's all in one place. Then it comes back out.
 import { canvas, soft, stamp } from './weather.js';
-import { keep, lit, poly, line, block, drum, seam, glowOn, smooth, NEON } from './paint.js';
+import { keep, kept, lit, poly, line, block, drum, seam, glowOn, smooth, NEON, Easel } from './paint.js';
 import { TAU, rand, randInt, choose, clamp, lerp } from './utils.js';
 
 const VOID = '#b48cff';
@@ -92,8 +92,8 @@ export class Implosion {
 // ---------------------------------------------------------------- the planet, from outside
 
 const BIG = 1100; // the planet's bitmap, across
-/** The night side: dark land, its city lights, and the thin blue line of its air. */
-const globe = () => keep('globe', () => {
+/** The night side: dark land, its city lights, and the thin blue line of its air. It stops for breath twice. */
+function* paintGlobe() {
   const [c, g] = canvas(BIG, BIG, 1), R = BIG / 2 - 14, m = BIG / 2;
   g.save();
   g.beginPath();
@@ -109,6 +109,7 @@ const globe = () => keep('globe', () => {
     poly(g, pts, 'rgba(92,60,120,0.5)');
     line(g, [...pts, pts[0]], 'rgba(190,150,230,0.25)', 1.5);
   }
+  yield c;
   // Lights: big cities, and the roads between them.
   const towns = [];
   for (const L of lands) for (let i = 0; i < 7; i++) towns.push([L.x + rand(-1, 1) * L.r * 0.7, L.y + rand(-1, 1) * L.r * 0.5, rand(0.3, 1)]);
@@ -119,6 +120,7 @@ const globe = () => keep('globe', () => {
     g.fillStyle = '#fff0c4';
     for (let n = 0; n < 40 * k; n++) { const a = rand(TAU), d = Math.abs(rand(-1, 1) * rand(1)) * 34 * k; g.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8, 1.4, 1.4); }
   }
+  yield c;
   for (let i = 0; i < 26; i++) { // cloud
     g.fillStyle = `rgba(210,215,255,${rand(0.03, 0.09)})`;
     g.beginPath();
@@ -138,6 +140,13 @@ const globe = () => keep('globe', () => {
   g.arc(m, m, R + 13, 0, TAU);
   g.fill();
   return c;
+}
+const globe = () => keep('globe', () => {
+  const work = paintGlobe();
+  for (;;) {
+    const { value, done } = work.next();
+    if (done) return value;
+  }
 });
 
 /** Faults running out from where the middle went, in a circle of radius 1. */
@@ -261,7 +270,9 @@ const LEAVE = 4.6, FALL = 3.1, HUSH = 0.85; // seconds: pulling clear, the plane
 export const BANG = LEAVE + FALL + HUSH;
 
 export class Orbit {
-  constructor() {
+  /** `now`: the game starts here, so have it all painted already. */
+  constructor(now) {
+    this.easel = new Easel(now);
     this.t = 0;
     this.sick = 0.34;
     this.end = -1; // seconds into the ending, once it starts
@@ -275,6 +286,14 @@ export class Orbit {
     });
   }
 
+  /** What's behind the ring, a picture or part of one at a time. */
+  *backdrop({ W, H }) {
+    yield starfield(W, H);
+    if (kept('globe')) return;
+    const c = yield* paintGlobe();
+    yield keep('globe', () => c);
+  }
+
   tick(dt, bg, scroll) {
     this.t += dt;
     if (this.end >= 0) this.end += dt;
@@ -282,13 +301,22 @@ export class Orbit {
     const f = 0.34, left = scroll * f, right = left + bg.W + 20;
     this.edge ??= left - 80;
     this.items = this.items.filter((b) => b.x + b.w > left - 10);
-    for (let n = 0; this.edge < right && (!this.full || n < 1); n++) {
+    const { easel } = this;
+    easel.tick(dt);
+    this.work ??= this.backdrop(bg);
+    while (easel.free) {
+      const { value, done } = this.work.next();
+      if (done) break;
+      easel.done(value);
+    }
+    while (this.edge < right && easel.free) {
       const b = dock(this.n++);
       b.x = this.edge;
       this.edge += b.w;
       this.items.push(b);
+      easel.done(b.canvas);
     }
-    this.full = true;
+    easel.now = false;
   }
 
   /** How far the ring, and everything on it, has dropped away (0 to 1). */

@@ -5,7 +5,7 @@
 // bays painted once into bitmaps just before they come into view, like the city's blocks (city.js).
 // What moves is worked out from the clock by the LIVE entries at the bottom.
 import { canvas, soft, stamp, billow } from './weather.js';
-import { keep, lit, poly, line, block, drum, seam, glowOn, glyphs, NEON } from './paint.js';
+import { keep, lit, poly, line, block, drum, seam, glowOn, glyphs, NEON, Easel } from './paint.js';
 import { TAU, rand, randInt, choose, lerp } from './utils.js';
 
 const H = 540, FLOOR = 500; // the screen's height, and where the machinery meets the deck
@@ -100,7 +100,7 @@ const WALLS = {
     pipe(g, Z.pal, 0, 70, w, 24, 60);
     pipe(g, Z.pal, 0, 416, w, 30, 70);
   },
-  mind(g, w, Z, on) { // racks of thought, row behind row
+  *mind(g, w, Z, on) { // racks of thought, row behind row: a lot of windows, so one row at a time
     for (let row = 0; row < 3; row++) {
       const n = 9 - row * 2, bw = w / n, top = 60 + row * 46;
       for (let i = 0; i < n; i++) {
@@ -109,6 +109,7 @@ const WALLS = {
         block(g, b, x + bw * 0.1, top + hh, bw * 0.8, H - top - hh);
       }
       rect(g, 0, 0, w, H, 'rgba(18,10,44,0.22)');
+      yield;
     }
     for (const y of [104, 330]) {
       seam(g, [[0, y], [w, y]], Z.glow[1], 0.7);
@@ -282,8 +283,8 @@ const BAYS = {
   },
 };
 
-/** One bay of a strip. */
-function bay(Z, S, n) {
+/** One bay of a strip. Most are painted in one go; the big walls stop for breath (see Easel). */
+function* bay(Z, S, n) {
   const w = S.w, [c, g] = canvas(w, H, S.res), live = [];
   const on = (kind, x, y, o = {}) => live.push({ kind, x, y, ph: rand(100), ...o });
   g.lineJoin = 'round';
@@ -291,7 +292,7 @@ function bay(Z, S, n) {
     const q = g.createLinearGradient(0, 0, 0, H);
     Z.wall.forEach((col, i) => q.addColorStop(i / 2, col));
     rect(g, 0, 0, w, H, q);
-    WALLS[Z.key](g, w, Z, on, n);
+    for (const _ of WALLS[Z.key](g, w, Z, on, n) || []) yield c;
     // The frame between one bay and the next.
     drum(g, { pal: Z.pal }, -9, 0, 18, H);
     drum(g, { pal: Z.pal }, w - 9, 0, 18, H);
@@ -693,8 +694,10 @@ export function arc(ctx, x0, y0, x1, y1, t, color, seed) {
 const POD = ['#ffb23e', '#4fe3ff', '#ff5fd2'];
 
 export class Zone {
-  constructor(i) {
+  /** `now`: the game starts here, so have it all painted already. */
+  constructor(i, now) {
     this.Z = ZONES[i];
+    this.easel = new Easel(now);
     this.i = i;
     this.t = rand(50);
     this.n = 0;
@@ -708,18 +711,23 @@ export class Zone {
 
   tick(dt, bg, scroll) {
     this.t += dt;
+    this.easel.tick(dt);
     for (const s of this.strips) {
       const left = scroll * s.f, right = left + bg.W + 20;
       s.edge ??= left - 60;
       s.items = s.items.filter((b) => b.x + b.w > left - 10);
-      for (let n = 0; s.edge < right && (!s.full || n < 1); n++) {
-        const b = bay(this.Z, s, this.n++);
+      while (s.edge < right && this.easel.free) {
+        s.work ??= bay(this.Z, s, this.n++);
+        const { value: b, done } = s.work.next();
+        this.easel.done(b.canvas || b);
+        if (!done) continue;
+        s.work = null;
         b.x = s.edge;
         s.edge += b.w;
         s.items.push(b);
       }
-      s.full = true;
     }
+    this.easel.now = false;
   }
 
   draw(ctx, bg, scroll) {

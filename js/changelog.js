@@ -5,6 +5,7 @@ export const CHANGELOG = [
     ['The final boss: Armada Arsenal MegaZorg', 'A machine god waits in the core after wave 60: falcon, lion, ram and serpent. Shoot down the reactors that feed it, break its armour off layer by layer, and destroy the three cores inside.'],
     ['Tactical nukes', 'The MegaZorg throws them. The blast kills, and the EMP knocks your lasers out for 12 seconds. You can shoot them out of the air.'],
     ['Five minutes to escape', 'Planting the Antimatter Bomb now starts a 5:00 clock. Clear the 5 waves before it runs out, or the implosion takes you with it. Those waves are lighter, so it can be done.'],
+    ['Smooth level changes', 'The game no longer freezes for a moment when the scenery changes, on the way down, during the escape and every 5 waves. And you can now see the burning city drop away as you leave for orbit.'],
   ]],
   ['December 25, 2026', [
     ['A city on the way to the eel', 'From wave 40 a mining metropolis rises on the horizon: industry first, then offices, then a packed finance district by wave 50.'],

@@ -331,7 +331,7 @@ Beat the eel and the ground opens. You drop through the city's foundations and t
 | 57–58 | **Mantle Forge**: drop hammers, crucibles, rivers of metal | 4,300–5,500 km |
 | 59–60 | **The Core**: a small sun in a magnetic cage | 6,900–8,200 km |
 
-They're in `js/depths.js` (`ZONES`). The road has the same bumps on every level, so vehicles drive exactly as they do on the surface.
+They're in `js/depths.js` (`ZONES`). The road has the same bumps on every level, so vehicles drive exactly as they do on the surface. A new level is painted one picture at a time while the floor between the two is still sliding past, so the game doesn't stutter (`Easel` in `js/paint.js`).
 
 ### The Antimatter Bomb, and how to win
 

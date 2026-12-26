@@ -9,7 +9,7 @@ import { Mining } from './mining.js';
 import { City, cityLevel } from './city.js';
 import { Zone, ZONES, SLAB, slab } from './depths.js';
 import { Orbit } from './escape.js';
-import { line, glowOn, smooth } from './paint.js';
+import { line, glowOn, smooth, Easel } from './paint.js';
 
 const TILE = 1400;
 
@@ -125,6 +125,7 @@ export class Background {
     this.decor = 0;   // index into DECORS for the near layer's props
     this.prev = null; // previous palette, kept while crossfading
     this.fade = 1;
+    this.wet = [];    // the new palette's pictures still to be painted, before it fades in
     this.weather = new Weather();
     this.mining = new Mining();
     this.city = new City();
@@ -141,12 +142,12 @@ export class Background {
     this.wave = w;
     const key = levelOf(w), moved = key !== this.key;
     this.setStage(stageOf(w), fade);
-    if (key === 'surface') this.city.setWave(w === 64 ? 1 : cityLevel(w), !fade || w === 64, w === 64);
+    if (key === 'surface') this.city.setWave(w === 64 ? 1 : cityLevel(w), !fade || w === 64, w === 64, !fade);
     if (moved) {
       const from = LEVELS.indexOf(this.key), to = LEVELS.indexOf(key), i = ZONES.findIndex((Z) => Z.key === key);
       this.old = fade ? { view: this.view, key: this.key } : null;
       this.key = key;
-      this.view = i >= 0 ? new Zone(i) : key === 'orbit' ? new Orbit() : null;
+      this.view = i >= 0 ? new Zone(i, !fade) : key === 'orbit' ? new Orbit(!fade) : null;
       this.dir = to > from ? 1 : -1;
       this.pan = fade ? 0 : 1;
       this.crust = Math.min(from, to) === 1; // between the city and what's under it
@@ -192,6 +193,8 @@ export class Background {
     this.hue = hue;
     this.decor = decor;
     if (this.W) this.rebuild(this.W, this.H, this.scale);
+    this.wet = this.prev ? [this.sky, this.planetA, this.giant, ...this.layers] : [];
+    this.easel = new Easel();
   }
 
   tick(dt, scroll) {
@@ -217,6 +220,13 @@ export class Background {
       }
     }
     if (!this.prev) return;
+    if (this.wet.length) {
+      this.easel.tick(dt);
+      if (!this.easel.free) return;
+      const next = this.wet.shift();
+      this.easel.done(next.canvas || next);
+      return;
+    }
     this.fade += dt / 2.5;
     if (this.fade >= 1) {
       this.fade = 1;
@@ -644,15 +654,18 @@ export class Background {
   render(ctx, scroll) {
     if (this.pan < 1) {
       // Between levels: this one goes up (or down) out of sight, the floor goes by, and there's the next.
-      const D = this.H + SLAB, y = smooth(this.pan) * D * this.dir;
+      const D = this.H + SLAB, px = this.scale, y = (Math.round(smooth(this.pan) * D * px) / px) * this.dir; // on whole pixels, or cutting each level off is slow
       const at = (dy, fn) => {
         ctx.save();
         ctx.translate(0, dy);
+        ctx.beginPath(); // each keeps to its own space: the planet below the ring is much taller than the screen
+        ctx.rect(-9, 0, this.W + 18, this.H);
+        ctx.clip();
         fn();
         ctx.restore();
       };
       if (Math.abs(y) < this.H) at(-y, () => this.drawLevel(ctx, scroll, this.old));
-      at(this.dir * D - y, () => this.drawLevel(ctx, scroll, this));
+      if (D - Math.abs(y) < this.H) at(this.dir * D - y, () => this.drawLevel(ctx, scroll, this)); // until then it's being painted
       at(this.dir > 0 ? this.H - y : -SLAB - y, () => {
         if (!LEVELS.indexOf(this.key)) { // up out of the air there's no floor, just the dark
           ctx.fillStyle = '#04030c';
@@ -672,6 +685,7 @@ export class Background {
       if (this.fallout?.on) for (const front of [false, true]) this.fallout.draw(ctx, this.W, this.H, front);
     } else if (this.prev) {
       this.drawSet(ctx, scroll, this.prev);
+      if (!this.fade) return;
       ctx.globalAlpha = this.fade;
       this.drawSet(ctx, scroll, this);
       ctx.globalAlpha = 1;
@@ -710,6 +724,7 @@ export class Background {
       const a = ctx.globalAlpha;
       if (this.prev) {
         this.drawTile(ctx, scroll, this.prev.layers[3]);
+        if (!this.fade) return;
         ctx.globalAlpha = a * this.fade;
       }
       this.drawTile(ctx, scroll, this.layers[3]);

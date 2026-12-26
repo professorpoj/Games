@@ -22,6 +22,35 @@ export const TONES = {
 
 const store = new Map();
 export const keep = (key, make) => store.get(key) || store.set(key, make()).get(key);
+export const kept = (key) => store.has(key);
+
+/** Turn a picture into pixels now. Browsers put that off until it's first shown, then do it all at once. */
+const [, speck] = canvas(1, 1);
+export const develop = (img) => speck.drawImage(img, 0, 0, 1, 1);
+
+/**
+ * A new level is a lot of pictures, and painting them all in one frame made the game stutter. So
+ * they're painted one at a time, with a breather after each, while the level is still out of sight.
+ * `now`: paint everything at once instead, for a game that starts there.
+ */
+const BREATHER = 0.055; // seconds. The most there are is about two dozen, and a new level is hidden for 1.8 s
+export class Easel {
+  constructor(now) {
+    this.now = now;
+    this.rest = BREATHER; // the frame that changes level has enough to do
+  }
+  tick(dt) {
+    this.rest -= dt;
+  }
+  get free() {
+    return this.now || this.rest <= 0;
+  }
+  done(img) {
+    if (this.now) return;
+    develop(img);
+    this.rest = BREATHER;
+  }
+}
 
 /** A tile of windows, 32 x 64 units: offices, ribbon windows, or a curtain wall. */
 export const panes = (style, tone) => keep(`${style}/${tone}`, () => {

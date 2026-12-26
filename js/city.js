@@ -7,7 +7,7 @@
 // wealthy as the wave you're on (`level`, 0 to 1). A block is painted once into a bitmap; what
 // moves (traffic, signs, smoke, beacons) is worked out from the clock.
 import { canvas, soft, stamp, billow } from './weather.js';
-import { PAL, TONES, NEON, keep, lit, smooth, poly, line, block, shaped, drum, seam, glowOn, veil, glyphs } from './paint.js';
+import { PAL, TONES, NEON, keep, lit, smooth, poly, line, block, shaped, drum, seam, glowOn, veil, glyphs, Easel } from './paint.js';
 import { TAU, rand, randInt, choose, clamp, lerp, shuffle } from './utils.js';
 
 export const CITY = { from: 40, full: 49, last: 50 };
@@ -559,9 +559,13 @@ export class City {
     }
   }
 
-  /** `fresh`: jump straight there (a new game, a test link, or coming back up to it) with it all standing. */
-  setWave(level, fresh, ruin = false) {
+  /**
+   * `fresh`: jump straight there (a new game, a test link, or coming back up to it) with it all standing.
+   * `now`: and have it painted already, because you can see it.
+   */
+  setWave(level, fresh, ruin = false, now = false) {
     if (fresh) this.clear();
+    this.easel = new Easel(now);
     this.want = level;
     this.ruin = ruin;
     if (!fresh) return;
@@ -578,7 +582,9 @@ export class City {
     this.t += dt;
     this.level += (this.want - this.level) * Math.min(1, dt * 0.09);
     if (this.level < 0.02 && !this.want) return;
-    const { W } = bg;
+    const { W } = bg, { easel } = this;
+    let short = false;
+    easel.tick(dt);
     for (const s of this.strips) {
       const left = scroll * s.f, right = left + W + 40;
       if (s.edge === null || (s.edge < left - 400 && !this.jump)) {
@@ -587,16 +593,18 @@ export class City {
         s.start = s.edge;
       }
       s.items = s.items.filter((b) => b.x + b.w + 90 > left);
-      for (let n = 0; s.edge < right && (this.jump || n < 1); n++) {
+      while (s.edge < right && easel.free) {
         const L = clamp(this.level + s.lead, 0, 1), b = build(s, L, this.ruin);
         b.x = s.edge;
         s.items.push(b);
         s.edge += b.w + lerp(420, -44, Math.min(1, smooth(L) * 1.25)) * s.k * rand(0.7, 1.25);
-        if (!this.jump) return; // one block a frame at most
+        easel.done(b.canvas);
       }
+      short ||= s.edge < right;
       if (this.ruin) for (const b of s.items) if ((b.wait -= dt) < 0 && b.sunk < 1.2) b.sunk += dt * 0.09;
     }
-    this.jump = false;
+    easel.now = false;
+    if (!short) this.jump = false; // it's all standing
     // The space elevator, for the last stretch.
     if (this.level > 0.72 && !this.ruin && !this.elevator) this.elevator = { x: scroll * 0.03 + (this.level > 0.95 ? W * 0.6 : W + 150) };
   }

@@ -3,17 +3,18 @@
 import { Swarm, swarmSize } from './swarm.js';
 import { shapesFor } from './formations.js';
 import { ENEMY_TYPES } from './enemies.js';
-import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME, HOVER, WHALE, LOBSTER, EEL, PLATOON, DOGS, ROBOT, FINALE } from './config.js';
+import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME, HOVER, WHALE, LOBSTER, EEL, PLATOON, DOGS, ROBOT, FINALE, ZORG } from './config.js';
 import { depthOf } from './background.js';
+import { paintNext, forget } from './zorgart.js';
 import { rand, randInt, choose, clamp, weightedPick, shuffle } from './utils.js';
 
 /**
  * Which boss takes a slot (there's one every 5 waves), and its Mk: how many times it has come.
  * The mothership takes the odd slots and Pizzaborg the even ones, but every 8th (wave 40, 80...)
- * is the Almighty Lobster's, every other 6th (wave 30, 60...) the Space Whale's, and every 10th
- * (wave 50, 100...) the 5th Dimensional Eel's.
+ * is the Almighty Lobster's, every other 6th (wave 30, 90...) the Space Whale's, and every 10th
+ * (wave 50, 100...) the 5th Dimensional Eel's. Wave 60 is the MegaZorg's, and it's the last.
  */
-const bossIn = (slot) => (slot % EEL.every === 0 ? 'EEL' : slot % LOBSTER.every === 0 ? 'LOBSTER' : slot % WHALE.every === 0 ? 'WHALE' : slot % 2 ? 'MOTHERSHIP' : 'PIZZABORG');
+const bossIn = (slot) => (slot === ZORG.slot ? 'MEGAZORG' : slot % EEL.every === 0 ? 'EEL' : slot % LOBSTER.every === 0 ? 'LOBSTER' : slot % WHALE.every === 0 ? 'WHALE' : slot % 2 ? 'MOTHERSHIP' : 'PIZZABORG');
 export function bossFor(slot) {
   const boss = bossIn(slot);
   let visit = 0;
@@ -76,6 +77,7 @@ export class Director {
     this.ready = false;      // the scenery for the next wave is on its way in
     this.game.bg?.setWave(1, false);
     this.game.finale?.reset();
+    forget();
     // For testing: ?wave=N in the URL starts a real game at wave N, &boss skips to the boss
     // that follows it, ?bonus brings the bonus boss after every boss, ?finale starts with
     // the last boss beaten, and ?give= hands out pickups (see Game.start).
@@ -90,7 +92,8 @@ export class Director {
         this.wave = start;
         this.phase = 'bossWarn';
       }
-      if (start > FINALE.wave && start <= FINALE.wave + FINALE.waves) this.game.finale?.reset('escape');
+      // Part of the way out already: that much less time on the clock.
+      if (start > FINALE.wave && start <= FINALE.wave + FINALE.waves) this.game.finale?.reset('escape', start - 1 - FINALE.wave);
       this.game.bg.setWave(start, false);
     }
     if (!demo && params.has('finale')) { // ?finale: the last boss has just died
@@ -107,7 +110,7 @@ export class Director {
     this.game.difficulty = {
       fire: Math.min(1 + w * 0.07, 2.2),
       speed: Math.min(1 + w * 0.025, 1.45),
-      hp: 1 + Math.floor(w / 5) * 0.3,
+      hp: (1 + Math.floor(w / 5) * 0.3) * (this.game.finale?.escaping ? FINALE.hp : 1),
     };
     this.game.maxDashers = 2 + Math.floor(this.wave / 4);
     // Share of ships that spawn as enhanced Mk II variants.
@@ -162,12 +165,21 @@ export class Director {
       this.addGroundUnits(w);
     }
     if (!platoon) debut = [this.addHoverTanks(w), this.addSquad(w)].find(Boolean) || debut;
+    if (!this.demo && this.game.finale.escaping) this.lighten();
     this.phase = 'active';
     const left = FINALE.wave + FINALE.waves + 1 - w, way = this.game.finale.escaping ? `${left} WAVE${left > 1 ? 'S' : ''} TO GET CLEAR` : depthOf(w);
     const sub = debut ? `NEW ENEMY: ${debut.toUpperCase()}` : w % 5 === 0 && !way ? 'FLAGSHIP INBOUND' : way;
     if (this.demo) return;
     this.game.showBanner(`WAVE ${w}`, sub);
     this.game.sfx.play('waveStart', debut || w % 5 === 0 ? 1 : 0);
+  }
+
+  /** On the way out there's a clock running: fewer ships, and less of a wait between them. */
+  lighten() {
+    for (const q of this.queue) {
+      q.delay *= FINALE.rush;
+      if (q.spec) q.spec.members.length = Math.max(2, Math.round(q.spec.members.length * FINALE.thin));
+    }
   }
 
   newTypeSpec(type, n) {
@@ -191,9 +203,18 @@ export class Director {
     return BOSS_NAMES[boss] || boss;
   }
 
+  /** The MegaZorg is next. There's no skipping it: it's still a long way below. */
+  get lastBossDue() {
+    return this.phase === 'bossWarn' && !this.bonusBoss && this.visits + 1 === ZORG.slot;
+  }
+
   /** A NUKE wiped out the wave (or the boss): move on, with no clear bonus. */
   annihilate() {
     this.queue = [];
+    if (this.lastBossDue) {
+      this.timer = 4;
+      return;
+    }
     if (this.phase === 'boss' || this.phase === 'bossWarn') {
       // The boss is destroyed (or never makes it in): on to the next wave.
       if (this.phase === 'bossWarn' && !this.bonusBoss) this.visits++;
@@ -205,7 +226,7 @@ export class Director {
 
   /** The wave is done. Every fifth is followed by a boss, except the last of the escape: you're out. */
   waveOver(rest) {
-    this.timer = rest;
+    this.timer = !this.demo && this.game.finale.escaping ? FINALE.rest : rest;
     if (!this.demo && this.game.finale.escaping && this.wave >= FINALE.wave + FINALE.waves) {
       this.phase = 'finale';
       this.game.finale.finish();
@@ -330,6 +351,8 @@ export class Director {
   update(dt) {
     const g = this.game;
     if (this.phase === 'finale') return; // see finale.js
+    // The last boss gets painted in the pauses before it, while nothing's happening.
+    if (this.phase !== 'active' && !this.demo && this.wave >= ZORG.paintFrom && this.wave <= FINALE.wave && !g.mothership && (this.brush = (this.brush || 0) + 1) % 6 === 0) paintNext();
     if (this.phase === 'break') {
       this.timer -= dt;
       if (this.wave === FINALE.wave && !this.demo && !g.finale.escaping) {
@@ -344,7 +367,7 @@ export class Director {
         this.ready = true;
         const next = this.wave + 1;
         if (g.bg.setWave(next)) {
-          this.timer = 5;
+          this.timer = g.finale.escaping ? FINALE.view : 5;
           g.showBanner(g.bg.nameOf(next), depthOf(next));
           g.banner.dur = 4;
         }

@@ -4,11 +4,12 @@
 import { PLAYER, VEHICLES as V, WINGMAN, PLATOON } from './config.js';
 import { bounce } from './ordnance.js';
 import { updateEgg, drawEgg, drawEggWarning } from './brood.js';
+import { updateTacNuke, drawTacNuke, drawMark, dudNuke } from './tacnuke.js';
 import { TAU, rand, clamp, angleDiff, segDist2, hexToRgba } from './utils.js';
 
-export const HEAVY = new Set(['mortar', 'shell', 'wave', 'grenade', 'egg']);
+export const HEAVY = new Set(['mortar', 'shell', 'wave', 'grenade', 'egg', 'tacnuke']);
 /** Rounds that go off near you rather than hitting you: touching one isn't what kills you, the blast is. */
-export const FUSED = new Set(['mortar', 'shell', 'grenade', 'egg']);
+export const FUSED = new Set(['mortar', 'shell', 'grenade', 'egg', 'tacnuke']);
 
 const SMOKE = '#4a3d4f';
 const CONTRAIL = '#d9d2e6';
@@ -54,6 +55,7 @@ export function blast(g, x, y, R, color, harmful, sound = R > 45 ? 'bigExplode' 
 /** Harmless pop used when the shield or the player's guns stop a heavy round. */
 export function fizzle(g, b) {
   if (b.kind === 'grenade') return popGrenade(g, b);
+  if (b.kind === 'tacnuke') return dudNuke(g, b);
   blast(g, b.x, b.y, b.kind === 'shell' ? 30 : 20, b.color, false);
 }
 
@@ -99,6 +101,8 @@ export function updateHeavy(b, dt, g) {
 
   if (b.kind === 'egg') {
     updateEgg(b, dt, g);
+  } else if (b.kind === 'tacnuke') {
+    updateTacNuke(b, dt, g);
   } else if (b.kind === 'mortar') {
     b.vy += V.mortarGravity * dt;
     b.x += b.vx * dt;
@@ -183,6 +187,8 @@ export function updateHeavy(b, dt, g) {
 export function drawHeavy(ctx, b, x, y, t, sprites) {
   if (b.kind === 'egg') {
     drawEgg(ctx, b, x, y, t, sprites);
+  } else if (b.kind === 'tacnuke') {
+    drawTacNuke(ctx, b, x, y, t, sprites);
   } else if (b.kind === 'mortar') {
     ctx.drawImage(sprites.glow('#ff9a3c', 6), x - 12, y - 12, 24, 24);
     ctx.save();
@@ -253,6 +259,8 @@ export function drawHeavy(ctx, b, x, y, t, sprites) {
 export function drawHeavyWarnings(ctx, b, t) {
   if (b.kind === 'egg') {
     drawEggWarning(ctx, b, t);
+  } else if (b.kind === 'tacnuke') {
+    drawMark(ctx, b.tx, b.ty, clamp(b.t / b.fuse, 0, 1), t, false);
   } else if (b.kind === 'mortar') {
     const k = clamp(b.t / b.fuse, 0, 1), R = V.truck.aoe;
     ctx.save();

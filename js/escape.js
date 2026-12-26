@@ -64,6 +64,29 @@ export class Implosion {
     ctx.fillRect(0, 0, Math.max(0, x + r * 1.2), H);
     ctx.globalAlpha = a;
   }
+
+  /** You were too slow: it crosses the screen, over everything. `edge`: how far it has come. */
+  swallow(ctx, W, H, edge) {
+    const t = this.t, R = 900, x = edge - R, y = H * 0.5, rim = R + 14 * Math.sin(t * 9);
+    ctx.save();
+    const q = ctx.createRadialGradient(x, y, rim * 0.9, x, y, rim * 1.2);
+    [[0, '#000000'], [0.2, 'rgba(14,2,30,0.98)'], [0.3, 'rgba(250,240,255,0.98)'], [0.42, 'rgba(180,140,255,0.55)'], [1, 'rgba(140,90,255,0)']].forEach(([o, c]) => q.addColorStop(o, c));
+    ctx.fillStyle = q;
+    ctx.fillRect(-60, -60, Math.max(0, Math.min(W, x + rim * 1.2) + 60), H + 120);
+    // Everything on the screen being pulled out into threads.
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineWidth = 2;
+    for (const hot of [0, 1]) {
+      ctx.strokeStyle = hot ? '#ffd9a0' : '#e6dcff';
+      ctx.beginPath();
+      for (const b of this.bits) if (b.hot === !!hot && b.x > edge - 30) {
+        ctx.moveTo(b.x, b.y);
+        ctx.lineTo(b.x + b.len * 5, b.y + (b.y - y) * 0.12);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 }
 
 // ---------------------------------------------------------------- the planet, from outside

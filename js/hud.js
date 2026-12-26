@@ -1,5 +1,6 @@
 import { CONTROLS, PLAYER, SHIELD, OVERDRIVE, HOMING, ROBOT, NUKE, FINALE, PLATOON, PULSE, BOMB, TIER_UP, THROTTLE, AIR } from './config.js';
 import { depthOf } from './background.js';
+import { clock } from './finale.js';
 import { TAU, clamp, hexToRgba } from './utils.js';
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -62,9 +63,10 @@ export function drawHud(ctx, g) {
   ctx.textBaseline = 'top';
   const power = g.player.power;
   if (power >= PLAYER.maxPower && g.player.overdrive > 0) {
-    // Overdrive: one pip per beam chain, coloured by tier (blue / red / neon).
+    // Overdrive: one pip per beam chain, coloured by tier (blue / red / neon). A laser that's
+    // been knocked out flickers grey.
     for (let i = 0; i < OVERDRIVE.chains; i++) {
-      ctx.fillStyle = ['#4cc9f0', '#ff9a2e', '#ff3b3b', '#ff3ec8'][g.player.chainTier(i)];
+      ctx.fillStyle = g.player.laserOut(i) ? (Math.sin(g.time * 19 + i) > 0.4 ? '#6ff0ff' : '#5b6478') : ['#4cc9f0', '#ff9a2e', '#ff3b3b', '#ff3ec8'][g.player.chainTier(i)];
       ctx.fillRect(L + i * 6.3, T + 54, 5, 5);
     }
   } else {
@@ -114,6 +116,10 @@ export function drawHud(ctx, g) {
     const kind = AIR.tiers[g.ally.tier];
     shadowText(ctx, `${kind.name} ${Math.max(0, Math.ceil(g.ally.left))}s`, L, T + (th.level ? 90 : 76), kind.color);
   }
+  if (p.emp > 0 && p.alive) {
+    ctx.font = `800 11px ${SANS}`;
+    shadowText(ctx, `LASERS BACK IN ${Math.ceil(p.emp)}s`, L, T + (th.level ? 90 : 76) + (g.ally && !g.ally.leaving ? 14 : 0), '#6ff0ff');
+  }
 
   // Chain multiplier.
   if (g.chain > 1) {
@@ -129,7 +135,7 @@ export function drawHud(ctx, g) {
   ctx.font = `700 13px ${SANS}`;
   const wave = g.director.wave, depth = depthOf(wave);
   shadowText(ctx, `WAVE ${wave}${depth ? ` · ${depth}` : ''}`, W / 2, T + 2, '#d8c8ff');
-  if (g.finale.escaping) drawEscape(ctx, g, W / 2, g.H - insets.b - 17);
+  if (g.finale.counting) drawEscape(ctx, g, W / 2, g.H - insets.b - 17);
   ctx.font = `600 11px ${MONO}`;
   shadowText(ctx, `HI ${String(Math.max(g.hiScore, g.score)).padStart(7, '0')}`, W / 2, T + 20, 'rgba(255,255,255,0.6)');
 
@@ -245,6 +251,12 @@ function drawEscape(ctx, g, x, y) {
   }
   ctx.font = `800 10px ${SANS}`;
   shadowText(ctx, 'ESCAPE THE IMPLOSION', x, y - 13, '#e2d4ff');
+  // The clock: white, then red for the last minute, and swelling with each of the last seconds.
+  const { left } = g.finale, late = left <= FINALE.hurry, last = left <= FINALE.ticks, beat = last ? 1 - (Math.ceil(left) - left) : 0;
+  ctx.font = `900 ${Math.round(34 + 12 * beat)}px ${MONO}`;
+  ctx.textBaseline = 'alphabetic';
+  shadowText(ctx, clock(left), x, y - 18, late ? (last && beat > 0.6 ? '#ffffff' : '#ff4a5e') : '#ffffff');
+  ctx.textBaseline = 'top';
 }
 
 /** NUKE: only while you carry one; the ring fills as you hold it down. In the core it plants the antimatter. */

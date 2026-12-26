@@ -90,6 +90,13 @@ const ARRIVALS = {
     for (const at of [0, 0.14, 0.28]) s.tone('sine', 2093, 2080, 0.16, 0.08, at);
     for (const [k, type, vol] of [[1.335, 'triangle', 0.09], [1.682, 'triangle', 0.055], [0.667, 'sawtooth', 0.028]]) tune(s, type, vol, TARANTELLA.map(([f, at, len]) => [f * k, at * 0.8 + 0.5, len]));
   },
+  MEGAZORG(s) { // temple horns, a long way down, and stone moving
+    for (const [at, k, len] of [[0.2, 1, 1.5], [1.9, 1.122, 1.3], [3.3, 0.749, 2.6]]) {
+      [55, 82.4, 110, 164.8].forEach((f, i) => s.tone('sawtooth', f * k, f * k * 0.985, len, i > 2 ? 0.04 : 0.085, at + i * 0.02));
+      s.noise(len, 0.07, 700, 110, at);
+    }
+    for (const at of [0, 0.85, 1.7, 2.55, 3.2]) { s.tone('sine', 92, 30, 0.5, 0.26, at); s.noise(0.2, 0.12, 900, 90, at); }
+  },
   TITAN(s) { // footsteps, then it powers up
     for (const at of [0, 0.5, 1]) {
       s.tone('sine', 130, 34, 0.32, 0.3, at);
@@ -205,6 +212,39 @@ export const SOUNDS = {
     s.tone('sine', 39, 16, 5, 0.34, 0.7);
   }],
   win: [0, (s) => [[196, 0], [294, 0.16], [392, 0.32], [494, 0.48], [588, 0.64], [784, 0.86]].forEach(([f, at], i) => { s.tone('triangle', f, f, i > 4 ? 2.6 : 1, 0.11, at); s.tone('sine', f / 2, f / 2, i > 4 ? 2.6 : 1, 0.09, at); })],
+  // ---------------------------------------------------------------- the MegaZorg
+  reactorIn: [0.2, (s) => { s.swell(1.4, 0.12, 2800, 420, 0, 0.35); s.tone('sine', 640, 170, 1.2, 0.045); s.tone('sine', 82, 128, 1.3, 0.09, 0.2); }], // coming down on four thrusters
+  plugIn: [0, (s) => { s.noise(0.08, 0.3, 2800, 300); s.tone('sine', 125, 42, 0.32, 0.3); s.tone('sawtooth', 50, 118, 0.8, 0.06, 0.05); s.noise(0.5, 0.09, 7500, 1500, 0.06); }], // home, and the current with it
+  zapArmour: [0.08, (s) => { s.noise(0.05, 0.075, 9000, 3000); s.tone('sawtooth', rand(1300, 2300), 260, 0.05, 0.02); }], // your shot, burnt away
+  zorgPowerUp: [0, (s) => { s.tone('sawtooth', 40, 158, 1.5, 0.09); s.tone('sine', 79, 316, 1.5, 0.12); s.swell(1.4, 0.1, 300, 3400, 0, 0.85); }],
+  zorgPowerDown: [0, (s) => { s.tone('sawtooth', 170, 27, 1.7, 0.1); s.tone('sine', 340, 38, 1.6, 0.13); s.noise(1.2, 0.1, 1400, 90); }],
+  cannonade: [0.05, (s) => { s.tone('sine', 155, 44, 0.2, 0.17); s.noise(0.14, 0.15, 2600, 300); }],
+  gatSpin: [0, (s) => { s.tone('sawtooth', 58, 410, 0.7, 0.035); s.swell(0.7, 0.07, 500, 2800); }],
+  gatShot: [0.06, (s) => { s.noise(0.045, 0.13, 3400, 500); s.tone('sine', 190, 68, 0.06, 0.11); }],
+  zorgBreath: [0, (s) => { s.swell(0.95, 0.2, 240, 2600, 0, 0.9); s.tone('sine', 58, 118, 0.9, 0.14); }],
+  zorgRoar: [0, (s) => {
+    for (const [f, at] of [[196, 0], [147, 0.02], [98, 0.04]]) s.tone('sawtooth', f, f * 0.36, 1.2, 0.11, at);
+    s.noise(1.2, 0.32, 1700, 140);
+    s.tone('sine', 84, 30, 1.1, 0.32);
+  }],
+  railCharge: [0, (s, quick) => { const d = quick ? 0.5 : 1.1; s.tone('sawtooth', 105, 1750, d, 0.032); s.tone('sine', 210, 3500, d, 0.028); s.swell(d, 0.06, 900, 6500, 0, 0.95); }], // the coil winding up
+  railFire: [0, (s) => { s.noise(0.06, 0.55, 12000, 3000); s.tone('sine', 190, 27, 0.7, 0.42); s.noise(0.9, 0.3, 2600, 70, 0.01); s.tone('sawtooth', 2600, 60, 0.18, 0.07); }],
+  wingFlare: [0, (s) => { for (let i = 0; i < 6; i++) s.noise(0.07, 0.08, 4200 + i * 500, 1500, i * 0.05); s.swell(0.5, 0.1, 600, 3000); }], // every feather, one after another
+  featherAway: [0.06, (s) => { s.noise(0.09, 0.08, 6500, 2200); s.tone('triangle', 1500, 880, 0.08, 0.03); }],
+  featherDive: [0.07, (s) => s.swell(0.28, 0.1, 1200, 5200, 0, 0.7)],
+  nukeFeed: [0, (s) => { s.noise(0.55, 0.06, 3200, 800); s.tone('sawtooth', 145, 255, 0.55, 0.035); s.tone('square', 1180, 1180, 0.06, 0.035, 0.42); s.tone('square', 1180, 1180, 0.06, 0.035, 0.56); }], // the serpent fetching one
+  nukeGrip: [0, (s) => { s.tone('square', 290, 130, 0.05, 0.06); s.noise(0.07, 0.14, 3000, 500); }],
+  nukeThrow: [0, (s) => { s.swell(0.4, 0.22, 280, 2400, 0, 0.55); s.tone('sine', 950, 300, 1.3, 0.04, 0.26); }],
+  tacBlast: [0, (s) => { s.noise(0.1, 0.5, 9000, 1500); s.noise(1.6, 0.42, 1500, 40, 0.02); s.tone('sine', 100, 23, 1.5, 0.4); s.noise(1.4, 0.18, 500, 60, 0.35); }],
+  countdown: [0, (s, n) => { s.tone('square', n > 3 ? 880 : 1175, n > 3 ? 880 : 1175, n ? 0.07 : 0.5, 0.05); s.tone('sine', n > 3 ? 440 : 587, 220, 0.12, 0.1); }], // the last ten seconds of the escape
+  lasersBack: [0, (s) => [523, 784, 1175].forEach((f, i) => s.tone('sawtooth', f, f * 1.02, 0.16, 0.045, i * 0.06))],
+  coreOut: [0, (s) => { s.swell(0.6, 0.12, 300, 2800); for (const f of [98, 196, 294]) s.tone('sine', f, f * 1.02, 1.1, 0.08, 0.12); }], // you can hear it running
+  zorgFall: [0, (s) => { // the whole height of it giving way
+    s.tone('sawtooth', 128, 29, 4.6, 0.09);
+    s.tone('triangle', 252, 46, 4.2, 0.09, 0.2);
+    s.noise(5.2, 0.22, 420, 38);
+    for (const at of [0.6, 1.2, 1.7, 2.3, 3.1, 3.8, 4.4]) { s.tone('sine', 105, 30, 0.5, 0.2, at); s.noise(0.35, 0.13, 1500, 130, at); }
+  }],
   waveStart: [0, (s, special) => { // two drums and a call; higher when there's something new in it
     for (const at of [0, 0.17]) {
       s.tone('sine', 165, 58, 0.2, 0.2, at);

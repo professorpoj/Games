@@ -112,10 +112,61 @@ export const NUKE = {
   },
 };
 
+// The Armada Arsenal MegaZorg: the last boss, after wave 60, down in the core (see megazorg.js).
+export const ZORG = {
+  slot: 12,              // the boss slot it takes: one every 5 waves, so 12 is wave 60
+  paintFrom: 57,         // its pictures are painted in the breaks after this wave, so it doesn't stutter in
+  inset: 238,            // how far its middle stands from the right edge, and how high up
+  y: 292,
+  rise: 4.6,             // seconds it takes to come up out of the dark
+  // Health of each layer, outside in: gold, steel, and for the three that make its power, the core.
+  // When all three cores are gone it's finished. The rest take their weapons with them.
+  hp: { chest: [1150, 1300, 1250], waist: [1050, 1200, 1150], ram: [900, 1050, 1000], head: [560, 660], arm: [560, 660], rear: [620, 720], wings: [560, 660] },
+  coreMul: 1.5,          // hits on a bare core count for more
+  electric: 0.18,        // how much of a hit gets through while a reactor is feeding its armour
+  splash: 0.3,           // how much of a blast reaches each section it touches
+  bonus: 100000,
+  score: { layer: 2500, core: 10000, limb: 4000, reactor: 2000 },
+  // Small modular reactors: they fly in, plug in, and have to be shot down.
+  reactors: {
+    hp: 460,
+    kA: 45,              // thousand amps from each
+    dump: 170,           // damage its last surge does to whatever it was plugged into
+    sets: [2, 2, 3, 3, 3, 4], // how many come at a time (then it stays at the last)
+    outage: 8.5,         // seconds without power before the next ones arrive
+    stagger: 0.9,        // seconds between them
+    blast: 80,
+    drop: 0.6,           // chance of a pickup
+  },
+  refill: [2.5, 1.5],    // seconds between big attacks on two reactors' worth of power, at first and by the end
+  backup: 0.3,           // what a bare core makes for itself, as a share of that
+  rage: 0.3,             // how much faster everything is by the end
+  // Every cannon on its armour picks its own moment while there's power (chatter: seconds between
+  // shots). Then there's the broadside, all of them together.
+  guns: { chatter: [1.5, 2.5], warn: 0.5, every: 0.085, rounds: 3, speed: 300 },
+  gatling: { warn: 0.6, time: 2.7, every: 0.065, turn: 0.62, spread: 0.05, speed: 430 },
+  roar: { warn: 0.95, fans: [13, 14, 13], gap: 0.4, spread: 1.55, speed: [235, 205, 220], shove: 330 },
+  rail: { warn: 1.45, lock: 0.45, again: 0.95, width: 9, trail: 0.4 },
+  feathers: { warn: 0.6, count: [9, 15], every: 0.1, hang: 0.75, speed: 520, hp: 2 },
+  overload: { warn: 0.7, count: 18, speed: 190 },
+  // A tactical nuke: thrown at where you were. Its blast kills; its pulse knocks your lasers out.
+  nuke: { feed: 0.95, wind: 0.5, swing: 0.2, flight: 1.5, gravity: 420, hp: 9, blast: 92, reach: 235, emp: 12 },
+  fall: 6.4,             // seconds it takes to come apart
+};
+
 // The ANTIMATTER BOMB, from the boss at wave 60, and the escape from it (see finale.js).
 export const FINALE = {
   wave: 60,              // its boss is the last one: beat it and the bomb is yours to plant in the core
   waves: 5,              // waves to get out of the implosion's range, which wins the game
+  time: 300,             // seconds to do it in, counted from the moment the bomb is planted
+  hurry: 60,             // the clock turns red with this long left
+  ticks: 10,             // and counts the last few out loud
+  swallow: 2.6,          // seconds the implosion takes to cross the screen if you don't make it
+  thin: 0.5,             // the share of a wave's usual ships that try to stop you
+  hp: 0.6,               // of their usual armour
+  rush: 0.5,             // and of the usual wait between swarms
+  rest: 1.4,             // seconds between waves, and to let a new level come into view
+  view: 2.6,
   hold: 1,               // seconds PLANT must be held
   fall: 2.6,             // seconds the bomb takes to reach the core
   pull: 14,              // the implosion's tug on your ship (units/s; the ship flies at 340)

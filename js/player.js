@@ -28,6 +28,7 @@ export class Player {
     this.bombCd = 0;      // short gap between dumb bomb drops
     this.missileCd = 0;   // P levels past max power: 1-7 orange, 8-14 red, 15-16 neon lasers
     this.laser = 0;       // neon laser output, ramps 0..1 while FIRE is held
+    this.emp = 0;         // seconds until the neon lasers work again (see Game.pulseHit)
     this.tilt = 0;
     this.pullX = this.pullY = 0;
     this.knockX = this.knockY = 0;
@@ -72,6 +73,7 @@ export class Player {
     this.tilt = 0;
     this.pullX = this.pullY = 0;
     this.knockX = this.knockY = 0;
+    this.emp = 0;
     this.shieldOn = false;
     for (const w of this.wings) {
       w.x = w.px = this.x;
@@ -96,9 +98,15 @@ export class Player {
     const C = OVERDRIVE.chains, od = this.overdrive;
     const lasers = Math.max(0, od - C * 2);
     const li = OVERDRIVE.laserChains.indexOf(i);
-    if (li >= 0 && li < lasers) return 3;
+    if (li >= 0 && li < lasers) return this.emp > 0 ? 2 : 3;
     if (i < Math.max(0, Math.min(C, od - C))) return 2;
     return i < Math.min(C, od) ? 1 : 0;
+  }
+
+  /** This chain's laser is knocked out for now (see Game.pulseHit): it fires red bolts instead. */
+  laserOut(i) {
+    const li = OVERDRIVE.laserChains.indexOf(i);
+    return this.emp > 0 && li >= 0 && li < this.overdrive - OVERDRIVE.chains * 2;
   }
 
   /** Chains currently upgraded to the continuous laser. */
@@ -218,7 +226,7 @@ export class Player {
     if (lvl <= R) return 0;
     const lasers = clamp(lvl - (R + 3), 0, WINGMAN.laserBeams.length);
     const li = WINGMAN.laserBeams.indexOf(i);
-    if (li >= 0 && li < lasers) return 4;
+    if (li >= 0 && li < lasers) return this.emp > 0 ? 3 : 4;
     return Math.min(3, lvl - R);
   }
 
@@ -272,6 +280,11 @@ export class Player {
     this.px = this.x;
     this.py = this.y;
     this.invuln = Math.max(0, this.invuln - dt);
+    if (this.emp > 0 && (this.emp -= dt) <= 0) {
+      this.emp = 0;
+      this.game.particles.text(this.x + 10, this.y - 34, 'LASERS BACK', '#ff5fd2', 16);
+      this.game.sfx.play('lasersBack');
+    }
     const b = this.bounds();
 
     if (this.entry > 0) {

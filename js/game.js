@@ -17,6 +17,7 @@ import { Lobster } from './lobster.js';
 import { Eel, flyChrono, drawChrono } from './eel.js';
 import { Engines } from './engines.js';
 import { Finale } from './finale.js';
+import { Megazorg, flyFeather, drawFeather } from './megazorg.js';
 import { launchMissile, flyMissile, drawMissile } from './missiles.js';
 import { makeVehicle } from './vehicles.js';
 import { Pack } from './dogs.js';
@@ -39,7 +40,7 @@ import { Jammer, Stalls } from './jammer.js';
 import { Sfx } from './audio.js';
 import { drawHud, drawControls } from './hud.js';
 
-const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, rocket: 5, mortar: 6, shell: 5, wave: 6, grenade: 5, egg: 11, blaster: 6, crystal: 5, chrono: 6, ...ORDNANCE_R };
+const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, rocket: 5, mortar: 6, shell: 5, wave: 6, grenade: 5, egg: 11, blaster: 6, crystal: 5, chrono: 6, feather: 7, tacnuke: 12, ...ORDNANCE_R };
 const POWERUP_COLOR = { U: '#ffd23f', B: '#ffb347', P: '#ff5fd2', S: '#7df9ff', W: '#5dff7a', H: '#ff7b3a', N: '#d4ff2a', R: '#e4ecff', A: AIR.color, T: THROTTLE.color };
 const PLAYER_SHOT_R = { shot: 5, orange: 5, red: 5, wing: 4, wblue: 4, worange: 4, wred: 4, wbomb: 7, pmissile: 5, pbomb: 6, pnuke: 8 };
 const WING_BOLT_COLOR = { wing: '#5dff7a', wblue: '#4cc9f0', worange: '#ff9a2e', wred: '#ff3b3b' };
@@ -374,11 +375,20 @@ export class Game {
   /** The boss of a slot (see bossFor in director.js). */
   startBoss(slot) {
     const { boss, visit } = bossFor(slot);
-    if (boss === 'EEL') this.startEel(visit);
+    if (boss === 'MEGAZORG') this.startMegazorg();
+    else if (boss === 'EEL') this.startEel(visit);
     else if (boss === 'LOBSTER') this.startLobster(visit);
     else if (boss === 'WHALE') this.startWhale(visit);
     else if (boss === 'MOTHERSHIP') this.startMothership(visit);
     else this.startPizzaborg(visit);
+  }
+
+  /** The last one, in the core. */
+  startMegazorg() {
+    this.mothership = new Megazorg(this);
+    this.showBanner('WARNING', 'ARMADA ARSENAL MEGAZORG');
+    this.banner.dur = 3.6;
+    this.sfx.play('arrive', 'MEGAZORG');
   }
 
   startEel(visit) {
@@ -679,7 +689,7 @@ export class Game {
     this.swarms.length = 0;
     if (this.vehicles.some((v) => v.kind === 'robot' && !v.dying)) boss = 'TITAN MECH';
     if (this.mothership) boss = this.mothership.name;
-    else if (d.phase === 'bossWarn') boss = d.nextBoss;
+    else if (d.phase === 'bossWarn' && !d.lastBossDue) boss = d.nextBoss;
     for (const v of this.vehicles) {
       if (v.annihilate) v.annihilate();
       else if (!v.dead) {
@@ -688,10 +698,12 @@ export class Game {
       }
     }
     // The eel out of the fifth dimension is only knocked back into ours.
-    const eel = this.mothership?.decohere && !this.mothership.plain && this.mothership.state !== 'retreat' ? this.mothership : null;
+    const ms = this.mothership, eel = ms?.decohere && !ms.plain && ms.state !== 'retreat' ? ms : null;
+    // And the MegaZorg is too big to go in one: it loses a layer of armour.
+    const giant = ms?.survivesNuke ? ms : null, stands = giant?.survivesNuke();
     if (eel) eel.decohere();
-    else if (this.mothership) {
-      this.mothership.annihilate();
+    else if (ms && !giant) {
+      ms.annihilate();
       this.mothership = null;
     }
     this.eBullets.clear();
@@ -711,13 +723,29 @@ export class Game {
       }
     }
     this.ally?.leave('AIR SUPPORT CLEARING THE BLAST');
-    if (!eel) d.annihilate();
+    if (!eel && !giant) d.annihilate();
     // The shock clears the sky, and then the air comes back to fill the hole.
     this.air.reset();
     this.air.burst(x, y, 330);
     this.vacuum = { x, y: y - 60, t: 0.75 };
     if (eel) this.showBanner('WAVEFUNCTION COLLAPSED', `IT'S JUST AN EEL NOW${news.startsWith('NUKE') ? ` · ${news}` : ''}`);
-    else this.showBanner(boss ? `${boss} DESTROYED` : `WAVE ${d.wave} ANNIHILATED`, news);
+    else if (stands) this.showBanner(stands, news);
+    else if (!giant) this.showBanner(boss ? `${boss} DESTROYED` : `WAVE ${d.wave} ANNIHILATED`, news);
+  }
+
+  /**
+   * An enemy nuke's pulse, out to R: it knocks the neon lasers out, yours and your wingmen's, for
+   * `secs`. They fall back to red bolts until then. A shield that stops blasts stops it.
+   */
+  pulseHit(x, y, R, secs) {
+    const p = this.player;
+    if (!p.alive || p.invuln > 0 || Math.hypot(p.x - x, p.y - y) > R || (p.shieldOn && p.shieldTier >= 1)) return;
+    if (!p.emp && !p.laserSources().length) return; // nothing to knock out
+    p.emp = secs;
+    p.laser = 0;
+    this.particles.text(p.x + 10, p.y - 38, 'LASERS KNOCKED OUT', '#6ff0ff', 18);
+    for (const s of [p, ...p.wings.filter((w) => w.level)]) for (let i = 0; i < 12; i++) this.particles.add('spark', s.x + 10, s.y, rand(-220, 220), rand(-220, 220), rand(0.2, 0.6), 2, i % 2 ? NEON : '#bfefff');
+    this.sfx.play('emp');
   }
 
   /** Let go of a dumb bomb: it keeps the ship's velocity at the moment of release. */
@@ -1172,6 +1200,7 @@ export class Game {
       b.py = b.y;
       b.t += dt;
       if (b.kind === 'crystal') flyShard(this, b, dt);
+      if (b.kind === 'feather') flyFeather(this, b, dt);
       if (b.kind === 'chrono') {
         flyChrono(this, b);
         continue;
@@ -1935,6 +1964,10 @@ export class Game {
       }
       if (b.kind === 'chrono') {
         drawChrono(ctx, b, x, y, this.sprites);
+        continue;
+      }
+      if (b.kind === 'feather') {
+        drawFeather(ctx, b, x, y, this.sprites);
         continue;
       }
       if (b.kind === 'blaster') {

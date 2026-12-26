@@ -1,12 +1,17 @@
 // How the game is won. Beat the boss at wave 60, down in the core, and the consortium's own
 // Antimatter Bomb is yours. Plant it, then get out: five waves back up through the planet, with
-// the implosion right behind you. Clear the last one and you're out of its range.
+// the implosion right behind you and five minutes on the clock. Clear the last one and you're out
+// of its range. Run out of time and it takes you with it, however many ships you have left.
 //
 // The scenery for all this is in depths.js (the core) and escape.js (the way out, and the end).
 import { FINALE as C } from './config.js';
 import { Implosion, BANG } from './escape.js';
+import { forget } from './zorgart.js';
 import { soft, stamp } from './weather.js';
 import { TAU, rand, clamp, lerp, damp } from './utils.js';
+
+/** Seconds as M:SS. */
+export const clock = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
 
 export class Finale {
   constructor(game) {
@@ -15,8 +20,8 @@ export class Finale {
     this.reset();
   }
 
-  /** `state`: null, offer, armed, falling, planted, escape, then ending. */
-  reset(state = null) {
+  /** `state`: null, offer, armed, falling, planted, escape, then ending (or caught). */
+  reset(state = null, wavesDone = 0) {
     this.state = state;
     this.t = 0;
     this.hold = 0;
@@ -24,10 +29,15 @@ export class Finale {
     this.surge = 0;
     this.nextSurge = rand(...C.surgeEvery);
     this.banged = this.told = false;
+    this.left = C.time * (1 - wavesDone / C.waves);
   }
 
   get escaping() {
     return this.state === 'escape';
+  }
+  /** The countdown is on the screen. */
+  get counting() {
+    return this.state === 'planted' || this.state === 'escape' || this.state === 'caught';
   }
   /** The bomb is aboard and can be planted. */
   get armed() {
@@ -84,7 +94,19 @@ export class Finale {
 
   /** What the implosion does to your ship: a steady tug backwards, harder in a surge (units/s). */
   get pull() {
+    if (this.state === 'caught') return -90 - 520 * (this.t / C.swallow) ** 2;
     return this.escaping ? -(C.pull + this.surge * C.surgePull) : 0;
+  }
+
+  /** One more second gone. */
+  tick(dt) {
+    const g = this.game, was = Math.ceil(this.left);
+    if (g.state !== 'playing' || !this.left) return;
+    this.left = Math.max(0, this.left - dt);
+    const now = Math.ceil(this.left);
+    if (now === was) return;
+    if (now === C.hurry) this.say('ONE MINUTE LEFT', '');
+    if (now <= C.ticks) g.sfx.play('countdown', now);
   }
 
   update(dt) {
@@ -143,15 +165,17 @@ export class Finale {
     g.timeScale = 0.45;
     g.shake = 26;
     g.sfx.play('plant');
-    this.say('ANTIMATTER BOMB PLANTED', `ESCAPE THE IMPLOSION: ${C.waves} WAVES`);
+    this.say('ANTIMATTER BOMB PLANTED', `${C.waves} WAVES TO ESCAPE · ${clock(C.time)} TO DO IT`);
   }
 
   on_planted(dt) {
     const g = this.game, v = g.bg.view;
+    this.tick(dt);
     if (v) v.sick = Math.min(0.75, (v.sick || 0) + dt * 0.16);
     g.shake = Math.max(g.shake, 3);
     if (this.t < 4.2) return;
     this.go('escape');
+    forget(); // the boss's art: it won't be back
     g.director.phase = 'break';
     g.director.timer = 1;
   }
@@ -162,6 +186,8 @@ export class Finale {
     const g = this.game;
     this.front.tick(dt, this.surge);
     this.surge = Math.max(0, this.surge - dt / C.surgeTime);
+    this.tick(dt);
+    if (!this.left && g.state === 'playing') return this.expire();
     if (g.state !== 'playing' || (this.nextSurge -= dt) > 0) return;
     // Another piece of the planet lets go.
     this.nextSurge = rand(...C.surgeEvery);
@@ -173,6 +199,44 @@ export class Finale {
       g.particles.smoke(x, rand(10, 40), -rand(60, 200), rand(60, 190), rand(5, 13), rand(0.7, 1.4), '#5a4a68');
       g.particles.ember(x, rand(10, 60), -rand(80, 260), rand(80, 240), rand(0.6, 1.3), rand(1.5, 3), '#ffb347');
     }
+  }
+
+  /** Out of time. It isn't chasing you any more: it's here. */
+  expire() {
+    const g = this.game;
+    this.go('caught');
+    this.surge = 1;
+    g.director.phase = 'finale'; // nothing else is coming
+    this.say('OUT OF TIME', '');
+    g.sfx.play('implosion');
+  }
+
+  on_caught(dt) {
+    const g = this.game, p = g.player, x = this.edge;
+    this.front.tick(dt, 1 + this.t * 2);
+    g.shake = Math.max(g.shake, 6 + 9 * (this.t / C.swallow));
+    // Whatever it reaches is gone.
+    for (const e of g.enemies.slice()) if (!e.dead && e.x < x) {
+      e.dead = true;
+      e.swarm?.remove(e, false);
+      g.particles.add('glow', e.x, e.y, -300, 0, 0.3, 16, '#cbb8ff');
+    }
+    if (this.t > C.swallow * 1.15) g.enemies.length = g.swarms.length = 0;
+    if (this.told || (p.alive && p.x > x) || (!p.alive && this.t < C.swallow * 0.6)) return;
+    this.told = true;
+    g.lives = p.alive ? 1 : 0; // the ships you had left were on this planet too
+    p.shieldOn = false;
+    if (p.alive) g.killPlayer();
+    else g.gameOverTimer = 2;
+    g.whiteout = 1.2;
+    g.sfx.play('planetGone');
+    this.say('THE IMPLOSION CAUGHT YOU', '');
+  }
+
+  /** How far across the screen the implosion has come, once time is up. */
+  get edge() {
+    const k = clamp(this.t / C.swallow, 0, 1);
+    return lerp(40, this.game.W + 260, k * k);
   }
 
   // ---------------------------------------------------------------- the end
@@ -216,11 +280,13 @@ export class Finale {
   drawBehind(ctx) {
     const g = this.game, d = g.director;
     if (this.state === 'falling') this.drawBomb(ctx, this.drop.x, this.drop.y, this.drop.k);
-    if (this.escaping && g.bg.key !== 'orbit') this.front.draw(ctx, g.W, g.H, clamp((d.wave - 60) / 4, 0, 1), this.surge);
+    // It gains on you as the clock runs down.
+    if (this.escaping && g.bg.key !== 'orbit') this.front.draw(ctx, g.W, g.H, clamp(1 - this.left / C.time, 0, 1), this.surge);
   }
 
   drawFront(ctx, alpha) {
     const g = this.game, W = g.W, b = this.bomb;
+    if (this.state === 'caught') this.front.swallow(ctx, W, g.H, this.edge);
     if (b) {
       const x = b.px + (b.x - b.px) * alpha, y = b.py + (b.y - b.py) * alpha;
       this.drawBomb(ctx, x, y, 1.5);

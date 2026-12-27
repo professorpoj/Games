@@ -5,11 +5,12 @@ import { PLAYER, VEHICLES as V, WINGMAN, PLATOON } from './config.js';
 import { bounce } from './ordnance.js';
 import { updateEgg, drawEgg, drawEggWarning } from './brood.js';
 import { updateTacNuke, drawTacNuke, drawMark, dudNuke } from './tacnuke.js';
+import { updateVenom, drawVenom, drawVenomMark } from './beasts.js';
 import { TAU, rand, clamp, angleDiff, segDist2, hexToRgba } from './utils.js';
 
-export const HEAVY = new Set(['mortar', 'shell', 'wave', 'grenade', 'egg', 'tacnuke']);
+export const HEAVY = new Set(['mortar', 'shell', 'wave', 'grenade', 'egg', 'tacnuke', 'venom']);
 /** Rounds that go off near you rather than hitting you: touching one isn't what kills you, the blast is. */
-export const FUSED = new Set(['mortar', 'shell', 'grenade', 'egg', 'tacnuke']);
+export const FUSED = new Set(['mortar', 'shell', 'grenade', 'egg', 'tacnuke', 'venom']);
 
 const SMOKE = '#4a3d4f';
 const CONTRAIL = '#d9d2e6';
@@ -103,6 +104,8 @@ export function updateHeavy(b, dt, g) {
     updateEgg(b, dt, g);
   } else if (b.kind === 'tacnuke') {
     updateTacNuke(b, dt, g);
+  } else if (b.kind === 'venom') {
+    updateVenom(b, dt, g);
   } else if (b.kind === 'mortar') {
     b.vy += V.mortarGravity * dt;
     b.x += b.vx * dt;
@@ -189,6 +192,8 @@ export function drawHeavy(ctx, b, x, y, t, sprites) {
     drawEgg(ctx, b, x, y, t, sprites);
   } else if (b.kind === 'tacnuke') {
     drawTacNuke(ctx, b, x, y, t, sprites);
+  } else if (b.kind === 'venom') {
+    drawVenom(ctx, b, x, y, t, sprites);
   } else if (b.kind === 'mortar') {
     ctx.drawImage(sprites.glow('#ff9a3c', 6), x - 12, y - 12, 24, 24);
     ctx.save();
@@ -261,6 +266,8 @@ export function drawHeavyWarnings(ctx, b, t) {
     drawEggWarning(ctx, b, t);
   } else if (b.kind === 'tacnuke') {
     drawMark(ctx, b.tx, b.ty, clamp(b.t / b.fuse, 0, 1), t, false);
+  } else if (b.kind === 'venom') {
+    drawVenomMark(ctx, b, t);
   } else if (b.kind === 'mortar') {
     const k = clamp(b.t / b.fuse, 0, 1), R = V.truck.aoe;
     ctx.save();

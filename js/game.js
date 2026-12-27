@@ -17,7 +17,8 @@ import { Lobster } from './lobster.js';
 import { Eel, flyChrono, drawChrono } from './eel.js';
 import { Engines } from './engines.js';
 import { Finale } from './finale.js';
-import { Megazorg, flyFeather, drawFeather } from './megazorg.js';
+import { Megazorg } from './megazorg.js';
+import { flyFeather, drawFeather, flyFlame, drawFlame } from './beasts.js';
 import { launchMissile, flyMissile, drawMissile } from './missiles.js';
 import { makeVehicle } from './vehicles.js';
 import { Pack } from './dogs.js';
@@ -40,7 +41,7 @@ import { Jammer, Stalls } from './jammer.js';
 import { Sfx } from './audio.js';
 import { drawHud, drawControls } from './hud.js';
 
-const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, rocket: 5, mortar: 6, shell: 5, wave: 6, grenade: 5, egg: 11, blaster: 6, crystal: 5, chrono: 6, feather: 7, tacnuke: 12, ...ORDNANCE_R };
+const BULLET_R = { orb: 5, big: 8, needle: 3.5, missile: 6, rocket: 5, mortar: 6, shell: 5, wave: 6, grenade: 5, egg: 11, blaster: 6, crystal: 5, chrono: 6, feather: 7, tacnuke: 12, venom: 8, flame: 5, ...ORDNANCE_R };
 const POWERUP_COLOR = { U: '#ffd23f', B: '#ffb347', P: '#ff5fd2', S: '#7df9ff', W: '#5dff7a', H: '#ff7b3a', N: '#d4ff2a', R: '#e4ecff', A: AIR.color, T: THROTTLE.color };
 const PLAYER_SHOT_R = { shot: 5, orange: 5, red: 5, wing: 4, wblue: 4, worange: 4, wred: 4, wbomb: 7, pmissile: 5, pbomb: 6, pnuke: 8 };
 const WING_BOLT_COLOR = { wing: '#5dff7a', wblue: '#4cc9f0', worange: '#ff9a2e', wred: '#ff3b3b' };
@@ -1201,6 +1202,7 @@ export class Game {
       b.t += dt;
       if (b.kind === 'crystal') flyShard(this, b, dt);
       if (b.kind === 'feather') flyFeather(this, b, dt);
+      if (b.kind === 'flame') flyFlame(this, b, dt);
       if (b.kind === 'chrono') {
         flyChrono(this, b);
         continue;
@@ -1968,6 +1970,10 @@ export class Game {
       }
       if (b.kind === 'feather') {
         drawFeather(ctx, b, x, y, this.sprites);
+        continue;
+      }
+      if (b.kind === 'flame') {
+        drawFlame(ctx, b, x, y);
         continue;
       }
       if (b.kind === 'blaster') {

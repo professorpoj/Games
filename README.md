@@ -79,7 +79,7 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted run 
   - **In between:** wave start (higher when there's something new in it), a swarm wiped out, a boss beaten, pause, resume, game over, menu buttons, and the land changing colour (12 colours on the wheel, 12 notes in the scale, so each stage is a semitone up).
   - **Background:** thunder that arrives after the flash, hail, gusts off the tornadoes, eruptions, rock giving way, gas vents, the machines at the mines and a Geiger counter in the fallout. They all go through a "distance" filter that makes them quiet and dull, and nothing drones on.
 - **Shield sounds:** raising the shield plays a rising energy-bubble sound (pitched higher for the purple and gold shields). An **alarm bell** rings through the **last 3 seconds** before a raised shield runs out, and stops the moment it drops (nothing rings while it recharges). On the 3-second shield levels (1, 5 and 9) that means it rings from the moment you raise a full shield.
-- **NUKE** from the yellow-green **N** pickup: a defeated boss (the mothership driven off, either pizza boss beaten or the Titan destroyed) drops one **1 time in 2**. You can carry up to 5 (after that an N is worth 5,000 points). **Hold NUKE** and one drops like the dumb bomb, then goes off on the ground in a blinding flash with a mushroom cloud. It **annihilates the whole wave you're in**: every enemy ship, ground vehicle and bullet, plus anything still to come in that wave, and **it always kills a boss**: the mothership is destroyed outright (no retreat) and the Titan is torn apart with no self-destruct. (There are two exceptions. The **5th Dimensional Eel** is knocked down to our dimension, which leaves just an eel. And the **MegaZorg** only loses its reactors and a layer of armour, never a core, and can't be skipped by nuking it before it arrives.) Nothing scores and nothing drops (they were annihilated), and there's no wave bonus; you just move on to the next wave, which comes at full strength as usual. **The price: every wingman is gone, and the EMP burns out your neon lasers**, dropping the ship back to the full red blaster, so you need more **U** pickups to earn the lasers again. Everything else is kept: weapon power, orange and red beams, homing missiles, shield level, lives, score, pulses and bombs. If you nuke the wave before a boss, the boss still arrives afterwards. Tuning is `NUKE` in `js/config.js`.
+- **NUKE** from the yellow-green **N** pickup: a defeated boss (the mothership driven off, either pizza boss beaten or the Titan destroyed) drops one **1 time in 2**. You can carry up to 5 (after that an N is worth 5,000 points). **Hold NUKE** and one drops like the dumb bomb, then goes off on the ground in a blinding flash with a mushroom cloud. It **annihilates the whole wave you're in**: every enemy ship, ground vehicle and bullet, plus anything still to come in that wave, and **it always kills a boss**: the mothership is destroyed outright (no retreat) and the Titan is torn apart with no self-destruct. (There are two exceptions. The **5th Dimensional Eel** is knocked down to our dimension, which leaves just an eel. And the **MegaZorg** only loses a layer of armour, never a core, and can't be skipped by nuking it before it arrives.) Nothing scores and nothing drops (they were annihilated), and there's no wave bonus; you just move on to the next wave, which comes at full strength as usual. **The price: every wingman is gone, and the EMP burns out your neon lasers**, dropping the ship back to the full red blaster, so you need more **U** pickups to earn the lasers again. Everything else is kept: weapon power, orange and red beams, homing missiles, shield level, lives, score, pulses and bombs. If you nuke the wave before a boss, the boss still arrives afterwards. Tuning is `NUKE` in `js/config.js`.
   - **The aftermath:** the mushroom cloud stays behind for 30 seconds while your ships bank over and strafe away from it. It shrinks, sinks to the horizon and slides off to the left as it gets farther away (true perspective), cooling from white-hot to a radioactive green, with fallout raining from the cap and glowing ash drifting past the ship. It's only for show. Tuning is `NUKE.after`; the code is `js/fallout.js`.
 - **Shield levels** from cyan **S** pickups. You start at level 1, and **losing a ship costs one shield tier** (four levels: S18 becomes S14, for example). A cyan shield can't drop any lower. Each S raises it one level; each tier has four levels lasting **3, 5, 8, then 10 s** on a full meter, and the next tier starts again at 3 s but stops more:
 
@@ -472,33 +472,34 @@ It isn't moved step by step: where its whole body is, is one function of time (`
 
 ### Armada Arsenal MegaZorg (the final boss)
 
-After wave 60, in the core, a machine god off a temple wall rises out of the dark: a **falcon's** head under a sun disc, a **lion** for a chest, a **ram** for a shoulder and a **serpent** for a tail. It's so big it stands behind the road and only its top half shows.
+After wave 60, in the core, a machine god off a temple wall rises out of the dark. It's a chimera: a **falcon's** head and wings, a **lion** for a chest, a **ram** for a shoulder and a **serpent** for a tail. It's so big it stands behind the road and only its top half shows.
 
-**Kill the power first.** It can't feed its own weapons, so **small modular reactors hover in on thrusters and plug into it with cables**, 45 thousand amps each (the bar at the top shows how much it's getting).
+**Every animal has its own attack, and losing the animal loses the attack:**
 
-- **While any reactor is feeding it, its armour is electric**: only 18% of your damage gets through. Homing missiles go for the reactors by themselves.
-- **Shoot down every reactor and the lights go out.** It slumps, its weapons are dead, and it's plain metal for about 11 seconds, until the next ones plug in. They come 2 at a time at first and 4 by the end.
-- A dying reactor explodes (stay clear), and **its last surge runs down the cable into the armour**. Six in ten leave a pickup.
+| Animal | Attack | How to live through it |
+|---|---|---|
+| **Falcon** (head) | **Gaze:** whatever its eye looks at burns, and it looks from one end of the sky to the other, starting on the side you're furthest from | **It has to blink.** Stay just ahead of the beam and slip through when the eye shuts (for half a second). Only a gold shield or better holds the beam |
+| **Falcon** (wings) | **Feathers** that hang in the air, find you, then stoop | Move once they've turned to face you, or shoot them down |
+| **Lion** (chest) | **Fire breath:** breathing in drags you toward it, then it breathes out a jet of fire that follows you slowly | Wait for the roar, then head for the side with room. **Hot gas rises, so under is easier than over.** Any shield keeps it off |
+| **Ram** (shoulder) | **Battering ram:** it lines up, then its whole head comes down the lane on a hydraulic neck and hits whatever's at the end | Get out of the lane once it stops moving, and stay out until the head has been winched back. **No shield stops it**, and its slipstream shoves you |
+| **Serpent** (tail) | **Venom:** it slides round to the front, rears up and spits. Every glob bursts into toxic clouds that hang for about 3 seconds | Keep clear of the marked spots. Globs can be shot down. A cyan shield clears the clouds; purple stops the globs too |
 
-**Then take it apart.** Seven sections wear **gold** over **steel**, and each layer has its own cannons, which come off with it. Under the steel of the chest, waist and ram are the **three cores** that make its power: a fusion heart, a dynamo and a flywheel. Cores take 1.5x damage, and **when all three are gone, it falls**. The rest is up to you, but losing a part loses its weapon:
+**The rest is the armada's arsenal:**
 
 | Part | Weapon |
 |---|---|
-| Every layer of armour | **Cannons** that each pick their own moment, and fire together in a **broadside** |
-| Throwing arm | **Tactical nukes** (the serpent fetches them from the magazine on its hip) |
+| Raised arm | **Tactical nukes**, which the serpent fetches from the magazine on its hip (if the serpent's gone the arm fetches its own, but more slowly) |
 | Front arm | **Gatling gun**: it can only swing so fast, so keep moving |
-| Lion | **Roar**: three walls of fire with gaps, and a shove |
-| Ram | **Railgun**: the line follows you, then locks for just under half a second before it fires |
-| Wings | **Feathers** that hang in the air, find you, then dive (they can be shot down) |
-| Bare cores | **Overload**: rings of plasma, even with no reactors |
+| Every layer of armour | **Cannons** that each pick their own moment, and now and then fire together in a **broadside** |
+| Bare cores | **Overload**: rings of plasma, once there's nothing else left |
 
-The railgun and the feathers only start once it has lost some armour.
+**Take it apart.** Eight sections wear **gold** over **steel**, and each layer has its own cannons, which come off with it. Under the steel of the chest, waist and ram are the **three cores** that run it: a fusion heart, a dynamo and a flywheel. Cores take 1.5x damage. Each one you destroy puts its lights out for about 3 seconds, and **when all three are gone, it falls**. The falcon, the wings, the serpent and the arms are up to you.
 
-**Tactical nukes** are thrown at where you were, and a marker shows the spot. The inner circle is the blast, which kills. The outer circle is its **EMP: it knocks out every neon laser on your ship and your wingmen for 12 seconds** (they fire red bolts until then). Get clear, raise a shield that stops blasts (purple or better), or **shoot it out of the air**. If one goes off next to its own reactors, they go too.
+**Tactical nukes** are thrown at where you were, and a marker shows the spot. The inner circle is the blast, which kills. The outer circle is its **EMP: it knocks out every neon laser on your ship and your wingmen for 12 seconds** (they fire red bolts until then). Get clear, raise a shield that stops blasts (purple or better), or **shoot it out of the air**.
 
-It pays 100,000, plus 2,500 a layer, 10,000 a core and 2,000 a reactor. Your own NUKE strips a layer of armour off everything and destroys the reactors, but it can't finish a core. When it's beaten, the Antimatter Bomb arrives by itself.
+It pays 100,000, plus 2,500 a layer and 10,000 a core. Your own NUKE strips a layer of armour off everything, but it can't finish a core. When it's beaten, the Antimatter Bomb arrives by itself.
 
-Its joints are springs and its cables are chains of weights: they sag, swing and pull on the reactors, and jump when a weapon draws a surge, because a current pushes against its own magnetic field. Tuning is `ZORG` in `js/config.js`. To try it: `?wave=60&boss&give=U20W16H5P9B9S16`.
+Its joints are springs, so every hit and every recoil rocks it. The flames are puffs of burning gas that the air slows, swells and lifts. The animals are in `js/beasts.js` and the body in `js/megazorg.js`. Tuning is `ZORG` in `js/config.js`. To try it: `?wave=60&boss&give=U20W16H5P9B9S16`.
 
 ### Pizzaborg Supreme (random bonus boss)
 
@@ -593,7 +594,7 @@ js/eelart.js          how it, its rips and the black hole are drawn
 js/shelldrones.js     its barnacle, krill and sponge drones
 js/megazorg.js        the MegaZorg, the last boss: its body, layers, weapons and how it falls
 js/zorgart.js         everything it's made of, painted
-js/reactors.js        the reactors that fly in to feed it, and their cables
+js/beasts.js          its animals and their attacks: gaze, feathers, fire breath, battering ram, venom
 js/tacnuke.js         its tactical nukes: flight, blast, EMP and mushroom cloud
 js/audio.js           the synth everything is played on, the laser's hum and the older sounds
 js/sounds.js          the sound bank: guns, deaths, pickups, bosses, menus and the background

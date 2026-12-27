@@ -213,22 +213,28 @@ export const SOUNDS = {
   }],
   win: [0, (s) => [[196, 0], [294, 0.16], [392, 0.32], [494, 0.48], [588, 0.64], [784, 0.86]].forEach(([f, at], i) => { s.tone('triangle', f, f, i > 4 ? 2.6 : 1, 0.11, at); s.tone('sine', f / 2, f / 2, i > 4 ? 2.6 : 1, 0.09, at); })],
   // ---------------------------------------------------------------- the MegaZorg
-  reactorIn: [0.2, (s) => { s.swell(1.4, 0.12, 2800, 420, 0, 0.35); s.tone('sine', 640, 170, 1.2, 0.045); s.tone('sine', 82, 128, 1.3, 0.09, 0.2); }], // coming down on four thrusters
-  plugIn: [0, (s) => { s.noise(0.08, 0.3, 2800, 300); s.tone('sine', 125, 42, 0.32, 0.3); s.tone('sawtooth', 50, 118, 0.8, 0.06, 0.05); s.noise(0.5, 0.09, 7500, 1500, 0.06); }], // home, and the current with it
-  zapArmour: [0.08, (s) => { s.noise(0.05, 0.075, 9000, 3000); s.tone('sawtooth', rand(1300, 2300), 260, 0.05, 0.02); }], // your shot, burnt away
   zorgPowerUp: [0, (s) => { s.tone('sawtooth', 40, 158, 1.5, 0.09); s.tone('sine', 79, 316, 1.5, 0.12); s.swell(1.4, 0.1, 300, 3400, 0, 0.85); }],
   zorgPowerDown: [0, (s) => { s.tone('sawtooth', 170, 27, 1.7, 0.1); s.tone('sine', 340, 38, 1.6, 0.13); s.noise(1.2, 0.1, 1400, 90); }],
   cannonade: [0.05, (s) => { s.tone('sine', 155, 44, 0.2, 0.17); s.noise(0.14, 0.15, 2600, 300); }],
   gatSpin: [0, (s) => { s.tone('sawtooth', 58, 410, 0.7, 0.035); s.swell(0.7, 0.07, 500, 2800); }],
   gatShot: [0.06, (s) => { s.noise(0.045, 0.13, 3400, 500); s.tone('sine', 190, 68, 0.06, 0.11); }],
-  zorgBreath: [0, (s) => { s.swell(0.95, 0.2, 240, 2600, 0, 0.9); s.tone('sine', 58, 118, 0.9, 0.14); }],
+  zorgBreath: [0, (s) => { s.swell(1.35, 0.2, 240, 2600, 0, 0.9); s.tone('sine', 58, 118, 1.3, 0.14); }], // the lion, in
+  fireBreath: [0, (s) => { s.noise(0.9, 0.22, 1300, 200, 0.05); for (let i = 0; i < 11; i++) { s.noise(0.4, 0.17, rand(700, 1300), 170, 0.12 + i * 0.21); s.noise(0.08, 0.05, rand(2200, 4200), 700, 0.2 + i * 0.21); } }], // and out, for as long as it burns
+  gazeOpen: [0, (s) => { s.tone('sine', 420, 1260, 0.9, 0.045); s.swell(0.9, 0.06, 1200, 5200, 0, 0.9); }], // the falcon has seen you
+  gaze: [0, (s) => { s.noise(0.7, 0.085, 5200, 1500); s.tone('sawtooth', 340, 300, 0.7, 0.03); s.tone('sine', 1180, 1120, 0.68, 0.02); }],
+  blink: [0, (s) => { s.tone('square', 210, 110, 0.05, 0.05); s.noise(0.05, 0.09, 2600, 500); }],
+  ramSnort: [0, (s) => { for (const at of [0, 0.32]) s.noise(0.2, 0.15, 1500, 260, at); s.noise(0.22, 0.1, 3600, 900, 0.6); s.tone('sawtooth', 96, 62, 0.4, 0.06, 0.1); }], // steam, and a hoof scraping
+  ramGo: [0, (s) => { s.noise(0.1, 0.4, 5200, 700); s.tone('sine', 150, 38, 0.4, 0.3); s.swell(0.5, 0.2, 500, 3600, 0.02, 0.6); }],
+  ramHit: [0, (s) => { s.noise(0.12, 0.42, 4200, 260); s.tone('sine', 120, 30, 0.7, 0.38); for (const [f, v] of [[196, 0.09], [317, 0.06], [463, 0.04]]) s.tone('triangle', f, f * 0.96, 0.8, v, 0.01); s.noise(0.7, 0.13, 900, 80, 0.08); }], // bronze on rock
+  ramBack: [0, (s) => { for (let i = 0; i < 9; i++) { s.tone('square', 180 - i * 6, 110, 0.04, 0.075, i * 0.085); s.noise(0.04, 0.13, 2600, 700, i * 0.085); } }], // winched home
+  hiss: [0, (s) => { s.swell(0.9, 0.11, 3800, 7600, 0, 0.7); s.tone('triangle', 240, 330, 0.7, 0.03); }],
+  spit: [0, (s) => { s.noise(0.09, 0.2, 5200, 900); s.tone('sine', 640, 190, 0.16, 0.12); }],
+  venomSplash: [0.05, (s) => { s.noise(0.24, 0.13, 2300, 260); s.tone('sine', 330, 90, 0.2, 0.1); s.noise(0.5, 0.05, 6200, 2600, 0.08); }], // wet, and then it fizzes
   zorgRoar: [0, (s) => {
     for (const [f, at] of [[196, 0], [147, 0.02], [98, 0.04]]) s.tone('sawtooth', f, f * 0.36, 1.2, 0.11, at);
     s.noise(1.2, 0.32, 1700, 140);
     s.tone('sine', 84, 30, 1.1, 0.32);
   }],
-  railCharge: [0, (s, quick) => { const d = quick ? 0.5 : 1.1; s.tone('sawtooth', 105, 1750, d, 0.032); s.tone('sine', 210, 3500, d, 0.028); s.swell(d, 0.06, 900, 6500, 0, 0.95); }], // the coil winding up
-  railFire: [0, (s) => { s.noise(0.06, 0.55, 12000, 3000); s.tone('sine', 190, 27, 0.7, 0.42); s.noise(0.9, 0.3, 2600, 70, 0.01); s.tone('sawtooth', 2600, 60, 0.18, 0.07); }],
   wingFlare: [0, (s) => { for (let i = 0; i < 6; i++) s.noise(0.07, 0.08, 4200 + i * 500, 1500, i * 0.05); s.swell(0.5, 0.1, 600, 3000); }], // every feather, one after another
   featherAway: [0.06, (s) => { s.noise(0.09, 0.08, 6500, 2200); s.tone('triangle', 1500, 880, 0.08, 0.03); }],
   featherDive: [0.07, (s) => s.swell(0.28, 0.1, 1200, 5200, 0, 0.7)],

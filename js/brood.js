@@ -4,22 +4,22 @@ import { LOBSTER, PLAYER } from './config.js';
 import { bounce } from './ordnance.js';
 import { blast } from './projectiles.js';
 import { cached, square } from './neon.js';
-import { TAU, rand, clamp, damp, choose, mulberry32, segDist2, hexToRgba } from './utils.js';
+import { TAU, rand, clamp, damp, mulberry32, segDist2, hexToRgba } from './utils.js';
 
 const M = LOBSTER.mist, E = LOBSTER.eggs;
-const NEBULAE = [['#ff4fd8', '#7a5cff'], ['#4fd8ff', '#8a5cff'], ['#ff7a6a', '#c04fff']];
+const NEBULAE = [['#ff4fd8', '#7a5cff'], ['#4fd8ff', '#8a5cff'], ['#ff7a6a', '#c04fff'], ['#9dff4a', '#1f8f4a', '#f2ffd0', '#0c2a10']]; // the last is the MegaZorg's venom
 
 /** A puff of plasma mist, flung off at (vx, vy). */
-export function puff(g, x, y, vx, vy) {
+export function puff(g, x, y, vx, vy, { look = Math.floor(rand(3)), size = M.size, life = M.life } = {}) {
   const b = g.fireEnemy('mist', x, y, 0, 0, '#ff4fd8');
   if (!b) return null;
   b.vx = vx;
   b.vy = vy;
   b.r = 0;
-  b.look = Math.floor(rand(NEBULAE.length));
+  b.look = look;
   b.color = NEBULAE[b.look][0];
-  b.size = rand(...M.size);
-  b.span = rand(...M.life);
+  b.size = rand(...size);
+  b.span = rand(...life);
   b.seed = rand(TAU);
   b.turn = rand(-0.35, 0.35);
   b.power = 0;
@@ -39,12 +39,12 @@ export function updateMist(b, dt, g) {
   b.power = clamp(b.t / M.form, 0, 1) * clamp((b.span - b.t) / M.fade, 0, 1);
   // It only burns while it glows full.
   b.r = b.power > 0.75 ? b.size * M.hit : 0;
-  if (Math.random() < 0.05) g.particles.add('glow', b.x + rand(-0.6, 0.6) * b.size, b.y + rand(-0.6, 0.6) * b.size, b.vx, b.vy - 10, 0.6, rand(2, 4), choose(NEBULAE[b.look]));
+  if (Math.random() < 0.05) g.particles.add('glow', b.x + rand(-0.6, 0.6) * b.size, b.y + rand(-0.6, 0.6) * b.size, b.vx, b.vy - 10, 0.6, rand(2, 4), NEBULAE[b.look][Math.random() < 0.5 ? 0 : 1]);
   if (b.t >= b.span || b.x < -90) b.dead = true;
 }
 
 /** One nebula cloud, painted once: billows in two colours, dark dust lanes and stars. */
-function paintNebula(c, [a, z], seed) {
+function paintNebula(c, [a, z, pale = '#ffe4fb', dust = '#1a0836'], seed) {
   const rnd = mulberry32(seed), blob = (x, y, r, color, alpha) => {
     const q = c.createRadialGradient(x, y, 0, x, y, r);
     q.addColorStop(0, hexToRgba(color, alpha));
@@ -62,11 +62,11 @@ function paintNebula(c, [a, z], seed) {
   }
   for (let i = 0; i < 6; i++) {
     const t = rnd() * TAU, d = 8 + rnd() * 24;
-    blob(Math.cos(t) * d, Math.sin(t) * d, 5 + rnd() * 7, '#1a0836', 0.4);
+    blob(Math.cos(t) * d, Math.sin(t) * d, 5 + rnd() * 7, dust, 0.4);
   }
   for (let i = 0; i < 7; i++) {
     const t = rnd() * TAU, d = Math.sqrt(rnd()) * 20;
-    blob(Math.cos(t) * d, Math.sin(t) * d, 4 + rnd() * 7, '#ffe4fb', 0.5);
+    blob(Math.cos(t) * d, Math.sin(t) * d, 4 + rnd() * 7, pale, 0.5);
   }
   for (let i = 0; i < 12; i++) {
     const t = rnd() * TAU, d = Math.sqrt(rnd()) * 38, s = 0.5 + rnd() * 0.8;
@@ -90,7 +90,7 @@ export function drawMist(ctx, b, x, y, t) {
     ctx.restore();
   }
   // Plasma crackling through it while it's live.
-  if (b.r > 0 && Math.random() < 0.6) {
+  if (b.r > 0 && b.look < 3 && Math.random() < 0.6) {
     let a = rand(TAU);
     ctx.globalCompositeOperation = 'lighter';
     ctx.beginPath();

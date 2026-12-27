@@ -1,6 +1,10 @@
 // What's new, for the UPDATES page on the title screen: newest day first, and newest first within
 // each day. Add to the top as things change. Each entry is [name, what it means for you].
 export const CHANGELOG = [
+  ['December 27, 2026', [
+    ['MegaZorg: every animal attacks', "The falcon's gaze sweeps the sky (cross when it blinks), the lion drags you in and breathes fire, the ram's head comes at you as a battering ram, and the serpent spits venom that hangs in the air. Destroy an animal and its attack is gone."],
+    ['MegaZorg: no more reactors', 'The reactors, their cables and the electric armour are gone. Every shot counts from the start of the fight.'],
+  ]],
   ['December 26, 2026', [
     ['The final boss: Armada Arsenal MegaZorg', 'A machine god waits in the core after wave 60: falcon, lion, ram and serpent. Shoot down the reactors that feed it, break its armour off layer by layer, and destroy the three cores inside.'],
     ['Tactical nukes', 'The MegaZorg throws them. The blast kills, and the EMP knocks your lasers out for 12 seconds. You can shoot them out of the air.'],

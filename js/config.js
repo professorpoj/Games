@@ -119,35 +119,36 @@ export const ZORG = {
   inset: 238,            // how far its middle stands from the right edge, and how high up
   y: 292,
   rise: 4.6,             // seconds it takes to come up out of the dark
-  // Health of each layer, outside in: gold, steel, and for the three that make its power, the core.
-  // When all three cores are gone it's finished. The rest take their weapons with them.
-  hp: { chest: [1150, 1300, 1250], waist: [1050, 1200, 1150], ram: [900, 1050, 1000], head: [560, 660], arm: [560, 660], rear: [620, 720], wings: [560, 660] },
+  // Health of each layer, outside in: gold, steel, and for the three that run it, the core.
+  // When all three cores are gone it's finished. The rest take their attacks with them.
+  hp: { chest: [2050, 2350, 2250], waist: [1900, 2200, 2050], ram: [2500, 2850, 1450], head: [1150, 1300], wings: [1150, 1300], tail: [950, 1150], arm: [1050, 1200], rear: [1150, 1300] },
   coreMul: 1.5,          // hits on a bare core count for more
-  electric: 0.18,        // how much of a hit gets through while a reactor is feeding its armour
   splash: 0.3,           // how much of a blast reaches each section it touches
   bonus: 100000,
-  score: { layer: 2500, core: 10000, limb: 4000, reactor: 2000 },
-  // Small modular reactors: they fly in, plug in, and have to be shot down.
-  reactors: {
-    hp: 460,
-    kA: 45,              // thousand amps from each
-    dump: 170,           // damage its last surge does to whatever it was plugged into
-    sets: [2, 2, 3, 3, 3, 4], // how many come at a time (then it stays at the last)
-    outage: 8.5,         // seconds without power before the next ones arrive
-    stagger: 0.9,        // seconds between them
-    blast: 80,
-    drop: 0.6,           // chance of a pickup
-  },
-  refill: [2.5, 1.5],    // seconds between big attacks on two reactors' worth of power, at first and by the end
-  backup: 0.3,           // what a bare core makes for itself, as a share of that
+  score: { layer: 2500, core: 10000, limb: 4000 },
+  refill: [1.5, 0.8],    // seconds between attacks, at first and by the end
   rage: 0.3,             // how much faster everything is by the end
-  // Every cannon on its armour picks its own moment while there's power (chatter: seconds between
-  // shots). Then there's the broadside, all of them together.
-  guns: { chatter: [1.5, 2.5], warn: 0.5, every: 0.085, rounds: 3, speed: 300 },
-  gatling: { warn: 0.6, time: 2.7, every: 0.065, turn: 0.62, spread: 0.05, speed: 430 },
-  roar: { warn: 0.95, fans: [13, 14, 13], gap: 0.4, spread: 1.55, speed: [235, 205, 220], shove: 330 },
-  rail: { warn: 1.45, lock: 0.45, again: 0.95, width: 9, trail: 0.4 },
+  reel: 2.8,             // seconds its lights are out after it loses a core
+
+  // ---- the animals (see beasts.js)
+  // The falcon's gaze: a beam that sweeps between two angles (radians below level) at `speed`. Its eye
+  // is open, then shut, and you can cross while it's shut. Only a gold shield holds the beam back.
+  gaze: { warn: 1, from: -0.3, to: 0.76, speed: 0.31, width: 10, open: 0.62, shut: 0.52 },
+  // Its wings: how many feathers (first and last), and how long they hang before they stoop.
   feathers: { warn: 0.6, count: [9, 15], every: 0.1, hang: 0.75, speed: 520, hp: 2 },
+  // The lion: `far` and `near` are how hard breathing in drags you. Then `time` seconds of fire: each
+  // flame lives `life` seconds, burns for `hot` of it, slows by `drag` and rises by `rise`.
+  breath: { warn: 1.35, far: 95, near: 210, shove: 330, time: 2.3, every: 0.021, turn: 0.09, spread: 0.08, life: 1.5, hot: 0.76, drag: 1.25, rise: 62, size: [11, 42] },
+  // The ram: lines up, locks, then goes `reach` or bust. `wash`: how hard its slipstream shoves you.
+  charge: { warn: 1.2, lock: 0.42, again: 0.95, accel: 5200, speed: 1500, hold: 0.32, back: 820, wash: 210 },
+  // The serpent: volleys of globs, each bursting into `puffs` clouds of the stuff. They can be shot down.
+  venom: { warn: 1, volleys: 3, globs: 3, gap: 0.5, flight: 1.35, gravity: 520, hp: 3, wide: [105, 190], splash: 30, puffs: 2, size: [34, 46], life: [2.9, 3.7] },
+
+  // ---- the arsenal
+  // Every cannon on its armour picks its own moment (chatter: seconds between shots). Then there's
+  // the broadside, all of them together.
+  guns: { chatter: [2, 3.4], warn: 0.5, every: 0.085, rounds: 3, speed: 300 },
+  gatling: { warn: 0.6, time: 2.7, every: 0.065, turn: 0.62, spread: 0.05, speed: 430 },
   overload: { warn: 0.7, count: 18, speed: 190 },
   // A tactical nuke: thrown at where you were. Its blast kills; its pulse knocks your lasers out.
   nuke: { feed: 0.95, wind: 0.5, swing: 0.2, flight: 1.5, gravity: 420, hp: 9, blast: 92, reach: 235, emp: 12 },

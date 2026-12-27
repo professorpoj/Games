@@ -262,7 +262,6 @@ function scales(c, x0, y0, x1, y1, r, mats) {
 export const AT = {
   neck: [-14, -94], ram: [-106, -62], rear: [98, -72], heart: [-20, 6], dynamo: [4, 128], maw: [-24, 47],
   wings: [[-44, -78], [48, -80]], tail: [70, 168], magazine: [104, 118],
-  sockets: [[-58, -101], [-88, 66], [-70, 138], [22, -104]],
 };
 export const UPPER = 92, FORE = 94;
 
@@ -454,8 +453,8 @@ const PIECES = {
   },
 
   // ---- front shoulder: the ram, and the railgun in its mouth
-  'ram.gold': { box: [-122, -62, 58, 56], paint: (c) => ram(c, 'gold') },
-  'ram.steel': { box: [-122, -62, 58, 56], paint: (c) => ram(c, 'steel') },
+  'ram.gold': { box: [-96, -62, 58, 56], paint: (c) => ram(c, 'gold') },
+  'ram.steel': { box: [-96, -62, 58, 56], paint: (c) => ram(c, 'steel') },
   'ram.core': {
     box: [-44, -44, 44, 44],
     paint(c) {
@@ -690,45 +689,6 @@ const PIECES = {
     },
   },
   // Six barrels' worth of housing goes round the outside; the barrels turn (see barrels()).
-  socket: { box: [-15, -15, 15, 15], paint(c) { form(c, disc(0, 0, 12), 'copper', [-9, -10, 9, 11]); if (LIT) return groove(c, disc(0, 0, 7), POWER, 1.8); c.fillStyle = '#05040a'; c.fill(disc(0, 0, 7)); rivets(c, Array.from({ length: 6 }, (_, i) => [Math.cos(i * 1.047) * 9.6, Math.sin(i * 1.047) * 9.6]), 1, 'copper'); } },
-  plug: { box: [-22, -12, 14, 12], paint(c) { form(c, 'M-20-6H-6L0-9H10V9H0L-6 6H-20Z', 'copper', [-14, -9, -4, 10]); form(c, 'M-15-7.5H-10V7.5H-15Z', 'gold', [-15, -7, -11, 8], { line: 1.4, bevel: 0.5 }); groove(c, 'M4-9V9', POWER, 1.6); } },
-
-  // ---- the reactors: a pressure vessel you can see into, on four thrusters
-  reactor: {
-    box: [-42, -62, 42, 60],
-    paint(c) {
-      for (const s of [-1, 1]) {
-        tube(c, `M${s * 14}-34L${s * 34}-38`, 6, 'iron');
-        tube(c, `M${s * 14} 32L${s * 34} 38`, 6, 'iron');
-        for (let i = 0; i < 7; i++) form(c, `M${s * 15} ${-20 + i * 6}H${s * 27}V${-16.6 + i * 6}H${s * 15}Z`, 'steel', [-27, -20 + i * 6, 10, -10 + i * 6], { line: 1.2, bevel: 0.4 });
-      }
-      for (const x of [-7, 0, 7]) form(c, `M${x - 2.4}-60H${x + 2.4}V-44H${x - 2.4}Z`, 'steel', [x - 3, -60, x + 3, -44], { line: 1.4, bevel: 0.5 });
-      form(c, 'M-18-38C-18-52 18-52 18-38V36C18 50-18 50-18 36Z', 'steel', [-18, 0, 17, 4]);
-      for (const y of [-34, 26]) form(c, `M-19 ${y}H19V${y + 9}H-19Z`, 'gold', [-19, y, 14, y + 12], { line: 1.6, bevel: 0.6 });
-      hazard(c, -17, 38, 34, 5);
-      const w = new Path2D();
-      w.roundRect(-10.5, -22, 21, 44, 9);
-      form(c, w, 'iron', [-10, -22, 10, 22], { line: 2 });
-      const g = new Path2D();
-      g.roundRect(-7.5, -19, 15, 38, 6.5);
-      lamp(c, g, '#3fbcff', '#06121f');
-      if (LIT) { // fuel rods, black against the blue
-        c.fillStyle = 'rgba(4,24,60,0.75)';
-        for (const x of [-4.6, -0.9, 2.8]) c.fillRect(x, -17, 1.9, 34);
-      }
-      form(c, disc(24, 27, 6), 'copper', [20, 22, 28, 32], { line: 1.6 });
-      if (!LIT) { // the sign everybody knows
-        c.fillStyle = '#120a02';
-        for (let i = 0; i < 3; i++) {
-          c.beginPath();
-          c.moveTo(0, 30.5);
-          c.arc(0, 30.5, 4.2, -Math.PI / 2 + i * 2.094 - 0.52, -Math.PI / 2 + i * 2.094 + 0.52);
-          c.fill();
-        }
-      }
-    },
-  },
-  thruster: { box: [-13, -9, 13, 12], paint(c) { form(c, 'M-10-6H10L8 8H-8Z', 'steel', [-9, -6, 6, 9], { line: 1.8 }); form(c, 'M-11-8H11V-3H-11Z', 'gold', [-10, -8, 6, -1], { line: 1.5, bevel: 0.5 }); lamp(c, 'M-6 6H6V9H-6Z', '#7fe0ff', '#0a1420'); } },
   tacnuke: {
     box: [-24, -13, 24, 13],
     paint(c) {
@@ -750,16 +710,17 @@ const PIECES = {
   },
 
   // ---- the serpent
-  'snake.head': {
-    box: [-34, -26, 22, 26],
-    paint(c) {
-      form(c, 'M16-7C4-24-10-24-14-12L-14 12C-10 24 4 24 16 7Z', 'lapis', [-10, -22, 10, 24], { inside() { for (const s of [-1, 1]) groove(c, `M8 ${s * 5}C0 ${s * 16}-8 ${s * 16}-10 ${s * 8}`, POWER, 1.4); } });
-      form(c, 'M-8-10C-20-11-30-6-32 0C-30 6-20 11-8 10C-2 6-2-6-8-10Z', 'gold', [-28, -10, -10, 12], { line: 1.8 });
-      lamp(c, disc(-20, -5, 2.2), '#ff4058');
-      lamp(c, disc(-20, 5, 2.2), '#ff4058');
-    },
-  },
+  'snake.gold': { box: [-34, -26, 22, 26], paint: (c) => cobra(c, 'lapis', 'gold') },
+  'snake.steel': { box: [-34, -26, 22, 26], paint: (c) => cobra(c, 'iron', 'steel') },
 };
+
+/** The serpent's head from above, with its hood out. */
+function cobra(c, hood, skull) {
+  const light = hood === 'iron' ? '#ff7a2a' : POWER;
+  form(c, 'M16-7C4-24-10-24-14-12L-14 12C-10 24 4 24 16 7Z', hood, [-10, -22, 10, 24], { inside() { for (const s of [-1, 1]) groove(c, `M8 ${s * 5}C0 ${s * 16}-8 ${s * 16}-10 ${s * 8}`, light, 1.4); } });
+  form(c, 'M-8-10C-20-11-30-6-32 0C-30 6-20 11-8 10C-2 6-2-6-8-10Z', skull, [-28, -10, -10, 12], { line: 1.8 });
+  for (const s of [-1, 1]) lamp(c, disc(-20, s * 5, 2.2), '#ff4058');
+}
 
 /** The lion's face, in its mane. */
 function lion(c, mat, mane) {
@@ -807,10 +768,6 @@ function jaw(c, mat) {
 /** A ram in profile, about its own shoulder joint, its muzzle to the left. */
 function ram(c, mat) {
   const gold = mat === 'gold';
-  // Two rails, held apart, and the gap a slug goes down.
-  for (const y of [18, 30]) form(c, `M-46 ${y - 3}H-112L-116 ${y}L-112 ${y + 3.6}H-46Z`, 'steel', [-60, y - 4, -58, y + 5], { line: 1.8, bevel: 0.6 });
-  for (const x of [-104, -92, -80]) form(c, `M${x} 13H${x + 6}V35H${x}Z`, gold ? 'gold' : 'copper', [x, 13, x + 7, 36], { line: 1.5, bevel: 0.6 });
-  groove(c, 'M-112 24H-60', POWER, 1.5);
   form(c, 'M34-32C18-46-10-48-30-40C-48-31-64-13-74 5C-82 16-81 27-73 33C-64 38-54 36-46 33C-34 38-20 42-8 40C12 43 34 34 42 14C47-6 45-21 34-32Z', mat, [-56, -44, 14, 42], {
     inside() {
       // The long curve of the nose.
@@ -827,7 +784,11 @@ function ram(c, mat) {
     },
   });
   lamp(c, 'M-47-9C-41-17-31-17-27-10C-33-4-41-4-47-9Z', gold ? POWER : '#ff4a2a', '#120608');
-  // The horn: a coil, which is just what it is.
+  // What it hits things with: a bronze plate over its brow and down its nose, bolted on.
+  form(c, 'M-40-42C-58-33-74-13-85 6C-90 16-89 26-82 30L-75 24C-79 17-75 8-69-1C-60-15-47-26-31-31Z', gold ? 'copper' : 'steel', [-84, -30, -48, 20], { line: 2.2 });
+  if (!LIT) rivets(c, [[-46, -33], [-59, -22], [-70, -7], [-79, 9], [-83, 21]], 1.5, gold ? 'gold' : 'steel');
+  groove(c, 'M-42-37C-58-28-72-11-82 7', gold ? AMBER : '#ff7a2a', 1.2);
+  // The horn: a coil.
   horn(c, 54, gold, (u) => { const a = -2.35 + u * 7.7, r = 38 * (1 - u) ** 0.85 + 7; return [5 + Math.cos(a) * r, -5 + Math.sin(a) * r, a, 9.8 * (1 - u) ** 0.8 + 1.6]; });
 }
 /** A ridged horn along at(u): [x, y, which way is across it, half its width]. */

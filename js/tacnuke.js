@@ -55,7 +55,7 @@ export function tacBlast(g, x, y) {
   for (const [w, life, color] of [[7, 0.34, POWER], [2.5, 0.27, '#ffffff'], [3, 0.46, '#8a6bff']]) P.ring(x, y, color, 14, C.reach, life, w);
   for (let i = 0; i < 34; i++) { const a = rand(TAU), v = rand(500, 900); P.add('spark', x + Math.cos(a) * 30, y + Math.sin(a) * 30, Math.cos(a) * v, Math.sin(a) * v, rand(0.2, 0.36), rand(1, 2.4), i % 3 ? POWER : '#ffffff'); }
   g.pulseHit(x, y, C.reach, C.emp);
-  // It doesn't care whose reactors are standing next to it.
+  // It doesn't care who threw it.
   g.mothership?.scorch?.(x, y, R);
 }
 

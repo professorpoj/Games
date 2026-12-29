@@ -347,7 +347,7 @@ export class Megazorg {
     g.air.burst(x, y, core ? 190 : 130);
     g.shake = Math.max(g.shake, core ? 22 : 14);
     g.flash = Math.max(g.flash, core ? 0.3 : 0.12);
-    g.sfx.play('armourBreak');
+    g.sfx.play('armourBreak', 1);
     g.sfx.play('bigExplode');
     const open = !last && s.at === 2;
     P.text(x, y - 56, core ? `${CORES[s.key]} DESTROYED` : last ? `${NAMES[s.key]} DESTROYED` : open ? `${CORES[s.key]} EXPOSED` : 'ARMOUR BROKEN', core ? HEART : open ? POWER : '#ffe2a0', core || open ? 18 : 15);

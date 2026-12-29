@@ -242,7 +242,7 @@ Tuning is `PLATOON`.
 
 Big enemies throw heavy chunks when they blow up: flagships, hover tanks, trucks, tanks, train cars and the Titan. The chunks bounce, settle and ride back along the road, and **a ground vehicle that meets one crashes into it**. Damage grows with the chunk's mass and the speed they meet at, so a truck racing in takes far more than one that's parked. Both are thrown back by the same impulse, and a hard enough hit shatters the chunk. Wreckage never hurts you, and you get the points for anything it destroys. Tuning is `DEBRIS`.
 
-**How it sounds:** each landing is a burst of low random noise with metal grinding in the lower mids, and a piece that's still moving scrapes to a stop. Bigger and faster pieces land harder. There are no tones in it, so nothing pings. Rock, crystal and lobster shell get the thump without the metal. They're `debris`, `rubble` and `slide` in `js/sounds.js`, and the grinding is `scrape` in `js/audio.js`.
+**How it sounds:** each landing is a burst of low random noise with metal grinding in the lower mids, and a piece that's still moving scrapes to a stop. Bigger and faster pieces land harder. There are no tones in it, so nothing pings. Rock, crystal and lobster shell get the thump without the metal. They're `debris`, `rubble` and `slide` in `js/sounds.js`, and the grinding is `scrape` in `js/audio.js`. Armour plates (`armourBreak`) and guns or arms (`partOff`) coming off are made of the same two things: a heavy low crunch, then metal wrenching free.
 
 ### Asteroids
 

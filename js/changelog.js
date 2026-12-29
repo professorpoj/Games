@@ -3,7 +3,7 @@
 export const CHANGELOG = [
   ['December 29, 2026', [
     ['Full screen on iPhone', 'iPhones now have a FULLSCREEN button too. It shows how to put the game on your Home Screen, which takes 10 seconds and gets rid of the browser bars for good. It has its own icon there.'],
-    ['Debris sounds', 'Wreckage no longer pings when it lands. Now it thumps down with a low rumble and grinds along the ground, louder for bigger and faster pieces.'],
+    ['Debris sounds', 'Wreckage no longer pings when it lands. Now it thumps down with a low rumble and grinds along the ground, louder for bigger and faster pieces. Armour plates and guns tear off with the same crunch and scrape.'],
   ]],
   ['December 27, 2026', [
     ['MegaZorg: every animal attacks', "The falcon's gaze sweeps the sky (cross when it blinks), the lion drags you in and breathes fire, the ram's head comes at you as a battering ram, and the serpent spits venom that hangs in the air. Destroy an animal and its attack is gone."],

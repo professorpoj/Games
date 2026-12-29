@@ -386,7 +386,20 @@ export const SOUNDS = {
   }],
   dogDown: [0.08, (s) => { boom(s); s.tone('square', 900, 190, 0.3, 0.05, 0.03); s.tone('sawtooth', 450, 95, 0.32, 0.05, 0.03); }], // one last yelp
   trooperDown: [0.08, (s) => { boom(s); s.swell(0.5, 0.12, 3800, 700, 0.05); }],      // the jetpack going up
-  partOff: [0.06, (s) => { boom(s); s.tone('triangle', 880, 610, 0.24, 0.09, 0.02); s.tone('square', 210, 80, 0.1, 0.05); }], // a gun torn off its mount
+  // Things torn off: the blow, then metal wrenching free of metal. No notes in these either.
+  partOff: [0.06, (s, what) => { // a gun or an arm, off its mount
+    boom(s);
+    thud(s, 0.8, 0.01);
+    if (what === 'shell') return s.noise(0.14, 0.13, 1500, 260, 0.02); // the whale's barnacles aren't metal
+    s.scrape(rand(0.26, 0.34), 0.21, rand(210, 280), 0.02);
+    s.scrape(rand(0.12, 0.18), 0.16, rand(190, 250), 0.27); // the last bolt
+  }],
+  armourBreak: [0.05, (s, giant) => { // a plate, or a giant's whole layer
+    const k = giant ? 1.5 : 1;
+    thud(s, 1.6 * k);
+    s.noise(0.26 * k, 0.5, 520, 70);
+    for (const at of [0, 0.09, 0.2]) s.scrape(rand(0.2, 0.3) * k, 0.37, rand(210, 300) / k ** 0.6, at * k);
+  }],
   blastShell: [0.05, (s) => { s.noise(0.34, 0.22, 2100, 180); s.tone('sine', 210, 48, 0.32, 0.18); s.tone('square', 95, 40, 0.1, 0.06); }], // a tank's shell or a grenade
   // Wreckage hitting the ground. The number is how hard, from its size and speed (see debris.js).
   debris: [0.06, (s, k) => scrap(s, k)],                                                   // metal

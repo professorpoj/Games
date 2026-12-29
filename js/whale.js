@@ -223,7 +223,7 @@ export class Whale {
     part.alive = false;
     const p = this.partPos(part);
     g.particles.explosion(p.x, p.y, '#ffb27a', 1.2);
-    g.sfx.play('partOff');
+    g.sfx.play('partOff', 'shell');
     if (g.player.alive) g.addScore(C.barnacle.score, p.x, p.y);
   }
 

@@ -478,7 +478,7 @@ export class Golem extends Vehicle {
   shed(x, y, len, thick, k, heavy = true) {
     const a = rand(TAU), S = this.look;
     addWreckage(this.game, {
-      shape: 'rod', len, thick, mass: heavy ? (len * thick) / 260 : 0, life: 8, from: this, ramp: Math.random() < 0.6 ? S.body : Math.random() < 0.6 ? S.first[1] : S.second[1], draw: drawSlab, t: 0, rest: false,
+      shape: 'rod', len, thick, stone: true, mass: heavy ? (len * thick) / 260 : 0, life: 8, from: this, ramp: Math.random() < 0.6 ? S.body : Math.random() < 0.6 ? S.first[1] : S.second[1], draw: drawSlab, t: 0, rest: false,
       x, y, vx: this.u - SCROLL_SPEED + rand(-200, 200) * k, vy: -rand(120, 380) * k + this.ch.vy * 0.4, a, av: rand(-10, 10),
     });
   }

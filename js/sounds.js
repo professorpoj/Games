@@ -16,7 +16,18 @@ const louder = (s, k) => ({
   tone: (type, f0, f1, dur, vol, at) => s.tone(type, f0, f1, dur, vol * k, at),
   noise: (dur, vol, ...rest) => s.noise(dur, vol * k, ...rest),
   swell: (dur, vol, ...rest) => s.swell(dur, vol * k, ...rest),
+  scrape: (dur, vol, ...rest) => s.scrape(dur, vol * k, ...rest),
 });
+
+/**
+ * A piece of wreckage coming down: low random noise as it lands, then metal grinding on the ground.
+ * `k`: how hard (about 0.2 to 1.4). No tones in it, so it never pings.
+ */
+const thud = (s, k, at = 0) => s.noise(rand(0.16, 0.24) + 0.14 * k, 0.75 + 0.75 * k, rand(190, 300), 45, at);
+const scrap = (s, k, at = 0) => {
+  thud(s, k, at);
+  s.scrape(rand(0.1, 0.18) + 0.14 * k, 0.1 + 0.12 * k, rand(220, 320) - 30 * k, at + rand(0.004, 0.03));
+};
 
 /** The boom every ship makes; each kind adds something of its own on top (see `pop`). */
 const boom = (s, k = 1) => {
@@ -39,10 +50,10 @@ const DEATHS = {
     s.noise(0.9, 0.35, 1400, 60);
     s.tone('sine', 90, 25, 0.8, 0.3);
     s.tone('sawtooth', 420, 95, 0.9, 0.05, 0.1); // the hull folding
-    for (const [f, at] of [[720, 0.18], [540, 0.36], [390, 0.6]]) s.tone('triangle', f, f * 0.8, 0.22, 0.07, at);
+    for (const at of [0.2, 0.38, 0.62]) scrap(s, 0.9, at);
   },
   trooper: (s) => s.tone('sawtooth', 640, 190, 0.3, 0.045, 0.02),                              // pack failing
-  hover: (s) => { s.tone('sawtooth', 300, 40, 0.8, 0.08); for (let i = 0; i < 4; i++) s.tone('triangle', rand(420, 1000), 330, 0.14, 0.07, 0.12 + i * 0.09); }, // skirts and plate
+  hover: (s) => { s.tone('sawtooth', 300, 40, 0.8, 0.08); for (let i = 0; i < 4; i++) scrap(s, 0.25, 0.12 + i * 0.09); }, // skirts and plate
   shell: (s) => clicks(s, 0.07, 1500, [0, 0.025, 0.06, 0.08]),                               // the lobster's brood
   topping: (s) => { s.noise(0.16, 0.14, 1300, 160); s.tone('sine', 520, 150, 0.14, 0.08); }, // splat
 };
@@ -371,13 +382,16 @@ export const SOUNDS = {
   wreck: [0.08, (s, small) => { // a vehicle: the blast, then the pieces landing
     s.noise(small ? 0.5 : 0.9, 0.33, 1500, 60);
     s.tone('sine', 100, 26, small ? 0.5 : 0.8, 0.28);
-    for (let i = 0; i < (small ? 3 : 6); i++) s.tone('triangle', rand(420, 1150), rand(260, 420), rand(0.08, 0.2), 0.07, 0.14 + i * 0.1 + rand(0.05));
+    for (let i = 0; i < (small ? 3 : 6); i++) scrap(s, rand(0.05, 0.3), 0.16 + i * 0.11 + rand(0.05)); // (the real pieces make their own noise)
   }],
   dogDown: [0.08, (s) => { boom(s); s.tone('square', 900, 190, 0.3, 0.05, 0.03); s.tone('sawtooth', 450, 95, 0.32, 0.05, 0.03); }], // one last yelp
   trooperDown: [0.08, (s) => { boom(s); s.swell(0.5, 0.12, 3800, 700, 0.05); }],      // the jetpack going up
   partOff: [0.06, (s) => { boom(s); s.tone('triangle', 880, 610, 0.24, 0.09, 0.02); s.tone('square', 210, 80, 0.1, 0.05); }], // a gun torn off its mount
   blastShell: [0.05, (s) => { s.noise(0.34, 0.22, 2100, 180); s.tone('sine', 210, 48, 0.32, 0.18); s.tone('square', 95, 40, 0.1, 0.06); }], // a tank's shell or a grenade
-  clank: [0.06, (s) => { const f = rand(380, 720); s.tone('triangle', f, f * 0.8, 0.14, 0.09); s.tone('triangle', f * 2.7, f * 2.4, 0.07, 0.035); }], // scrap hitting the ground
+  // Wreckage hitting the ground. The number is how hard, from its size and speed (see debris.js).
+  debris: [0.06, (s, k) => scrap(s, k)],                                                   // metal
+  rubble: [0.06, (s, k) => { thud(s, k); s.noise(0.08, 0.08 + 0.06 * k, 800, 220, 0.02); }], // rock, crystal or shell
+  slide: [0.13, (s, k) => s.scrape(0.24 + 0.4 * k, 0.15 + 0.17 * k, rand(200, 290))],      // metal sliding to a stop
   gravel: [0.07, (s) => { s.noise(0.3, 0.22, 1300, 130); s.tone('sine', 180, 45, 0.3, 0.16); for (let i = 0; i < 4; i++) s.noise(0.05, 0.08, rand(900, 2200), 400, 0.12 + i * 0.07); }], // a falling rock hitting the ground
 };
 

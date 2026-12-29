@@ -283,7 +283,7 @@ export class Lobster {
       for (const sh of shardsOf(kind, kind === 'finger' ? 1 : n)) {
         const p = kind === 'finger' ? this.at(s, 56 + sh.x, -20 + sh.y) : this.at(s, sh.x, sh.y);
         addWreckage(this.game, {
-          shape: 'rod', len: sh.len * k, thick: sh.thick * k, x: p.x, y: p.y, a, av: rand(-7, 7), t: 0, rest: false, life: 8,
+          shape: 'rod', len: sh.len * k, thick: sh.thick * k, stone: true, x: p.x, y: p.y, a, av: rand(-7, 7), t: 0, rest: false, life: 8,
           vx: this.vx * 0.5 + (p.x - this.x) * 0.8 + rand(-160, 60), vy: this.vy * 0.5 - rand(120, 330),
           draw: (ctx) => {
             ctx.scale(k, -k); // its frame is a mirror image, see at()

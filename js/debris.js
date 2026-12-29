@@ -2,7 +2,7 @@
 // tip flat, settle, and ride away on the scrolling ground. Heavy ones wreck the ground
 // vehicles they meet on the way.
 // Each is { shape: 'rod' (len, thick) or 'ball' (r), x, y, vx, vy, a, av, t: 0, rest: false },
-// plus `mass` if it's heavy, and `life` (7 seconds unless it says otherwise).
+// plus `mass` if it's heavy, `stone` if it isn't metal, and `life` (7 seconds unless it says otherwise).
 import { SCROLL_SPEED, DEBRIS } from './config.js';
 import { rand, clamp, TAU } from './utils.js';
 
@@ -32,20 +32,24 @@ export function updateDebris(g, list, dt) {
     if (d.y + h < gy) continue;
     d.y = gy - h;
     let rel = d.vx + SCROLL_SPEED; // speed over the ground, which slides left at the scroll speed
+    const metal = !d.stone && d.look !== 'rock';
     if (d.vy > 60) {
+      const hard = clamp((d.vy / 480) * Math.sqrt((d.len * d.thick || d.r * d.r * 4) / 700), 0.2, 1.4);
       // Impact: bounce with some energy lost, scrub speed against the ground.
       d.vy = -d.vy * (d.shape === 'ball' ? 0.45 : 0.3);
       rel *= d.shape === 'ball' ? 0.85 : 0.5;
       if (d.shape === 'rod') d.av = d.av * 0.45 + (Math.round(d.a / Math.PI) * Math.PI - d.a) * 6;
       if (d.vy < -40) {
         g.particles.add('spark', d.x, gy, rand(-80, 80), rand(-120, -40), 0.25, 1.5, '#ffd27a');
-        g.sfx.play('clank');
+        g.sfx.play(metal ? 'debris' : 'rubble', hard);
       }
     } else {
       // Resting contact: balls roll, rods slide and tip down flat.
       d.vy = 0;
       rel *= Math.exp(-(d.shape === 'ball' ? 1.2 : 6) * dt);
       if (d.shape === 'rod') {
+        if (!d.slid && metal && Math.abs(rel) > 50) g.sfx.play('slide', Math.min(1, Math.abs(rel) / 380));
+        d.slid = true;
         d.a += (Math.round(d.a / Math.PI) * Math.PI - d.a) * Math.min(1, dt * 8);
         d.av = 0;
       }

@@ -161,6 +161,34 @@ export class Sfx {
     src.stop(t + dur);
   }
 
+  /**
+   * Metal dragged over rock: noise in a few lower-middle bands that don't line up, catching and
+   * letting go as it goes. The bands are wide, so nothing rings. `f` is the lowest of them.
+   */
+  scrape(dur, vol, f, delay = 0) {
+    const c = this.ctx, t = c.currentTime + delay, src = c.createBufferSource(), grip = c.createGain(), out = c.createGain();
+    src.buffer = this.noiseBuf;
+    src.loop = true;
+    for (let at = 0; at < dur; at += rand(0.014, 0.045)) grip.gain.setTargetAtTime(rand(0.1, 1), t + at, 0.003);
+    src.connect(grip);
+    for (const [k, v] of [[1, 1], [1.53, 0.7], [2.14, 0.35]]) {
+      const band = c.createBiquadFilter(), g = c.createGain();
+      band.type = 'bandpass';
+      band.Q.value = 3;
+      band.frequency.setValueAtTime(f * k, t);
+      band.frequency.linearRampToValueAtTime(f * k * 0.86, t + dur); // it slows down
+      g.gain.value = v;
+      grip.connect(band).connect(g).connect(out);
+    }
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.linearRampToValueAtTime(vol, t + 0.012);
+    out.gain.setValueAtTime(vol, t + dur * 0.35);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    out.connect(this.dest || this.out);
+    src.start(t, Math.random());
+    src.stop(t + dur);
+  }
+
   /** Continuous neon-laser beam; level 0..1 (0 = silent). */
   setLaser(level) {
     if (!this.ctx || this.ctx.state !== 'running') return;
@@ -343,11 +371,11 @@ export class Sfx {
         this.noise(0.55, 0.12, 1500, 90);
         break;
       case 'crash':
-        // Metal into metal: a thump, a crunch and a clang.
+        // Wreckage into a vehicle: a thump, a crunch and metal grinding on metal.
         if (this.throttle(name, 0.08)) {
           this.tone('sine', 120, 35, 0.3, 0.2);
           this.noise(0.25, 0.2, 3200, 200);
-          this.tone('triangle', 620, 380, 0.2, 0.06, 0.02);
+          this.scrape(0.24, 0.22, rand(230, 320), 0.02);
         }
         break;
       case 'orbHit':

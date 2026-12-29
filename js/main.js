@@ -5,11 +5,12 @@ import { loadout } from './cannons.js';
 import { tidyName, lastName, record, top, best, shared } from './leaderboard.js';
 import { autoUpdate } from './update.js';
 import { CHANGELOG } from './changelog.js';
+import { way, fill, unfill, isFull, isApp, knockedOut, firstTime, seen, showGuide, copyLink } from './fullscreen.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
 const game = new Game(canvas, $('safe-probe'));
-const screens = { title: $('title'), paused: $('pause'), gameover: $('gameover'), scores: $('scores'), updates: $('updates') };
+const screens = { title: $('title'), paused: $('pause'), gameover: $('gameover'), scores: $('scores'), updates: $('updates'), guide: $('guide') };
 const isTouch = () => game.input.showTouch;
 
 let run = { score: 0, wave: 0 }; // the run that just ended (the game carries on behind the menu)
@@ -25,10 +26,9 @@ function refreshUI() {
   const binds = { score: run.score, wave: run.wave };
   for (const el of document.querySelectorAll('[data-bind]')) el.textContent = binds[el.dataset.bind];
   document.body.classList.toggle('touch', isTouch());
-  const fsOk = document.fullscreenEnabled || document.webkitFullscreenEnabled;
-  // iPhones and browsers inside other apps can't go fullscreen from a button: say what works.
-  $('fs-tip').hidden = fsOk || !isTouch() || navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
-  for (const el of document.querySelectorAll('[data-action="fullscreen"]')) el.hidden = !fsOk;
+  // It fills the screen if the browser can, and says how to if it can't.
+  const full = way(isTouch());
+  for (const el of document.querySelectorAll('[data-action="fullscreen"]')) el.hidden = !full || (el.dataset.only && el.dataset.only !== full);
 }
 
 const tag = $('tag'), tagline = tag.textContent;
@@ -148,15 +148,6 @@ function showUpdates() {
 }
 
 let wantFull = true; // until the player turns it off with the FULLSCREEN button
-const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-
-function requestFullscreen() {
-  const el = document.documentElement;
-  const req = el.requestFullscreen || el.webkitRequestFullscreen;
-  if (!req || isFull()) return Promise.resolve();
-  return Promise.resolve(req.call(el, { navigationUI: 'hide' })).catch(() => {});
-}
-
 function lockLandscape() {
   try {
     screen.orientation?.lock?.('landscape').catch(() => {});
@@ -166,23 +157,41 @@ function lockLandscape() {
 }
 
 /**
- * Phones play fullscreen, in landscape (iPhones: add to the home screen instead). The back
- * gesture, the keyboard, a call or switching apps can all end it, so every button that
+ * Phones play fullscreen, in landscape (iPhones do it from the Home Screen: see fullscreen.js).
+ * The back gesture, the keyboard, a call or switching apps can all end it, so every button that
  * goes into the game asks for it again.
  */
 function enterGame() {
-  if (isTouch() && wantFull) requestFullscreen().then(lockLandscape);
+  if (isTouch() && wantFull) fill().then(lockLandscape);
 }
 for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) {
-  // Knocked out of it mid-game: pause, so RESUME can bring it back.
-  document.addEventListener(ev, () => !isFull() && isTouch() && game.pause());
+  // Knocked out of it mid-game: pause, so RESUME can bring it back. But if it keeps happening on an
+  // iPad (a swipe down does it, and that's how you steer), stop asking and offer the guide instead.
+  document.addEventListener(ev, () => {
+    if (isFull() || !isTouch() || game.state !== 'playing') return;
+    if (knockedOut()) wantFull = false;
+    game.pause();
+  });
+}
+
+let behind = 'title'; // the menu the guide was opened from
+function openGuide(from) {
+  behind = from;
+  showGuide(screens.guide);
+  $('guide').querySelector('[data-action="guide-play"]').hidden = from !== 'play';
+  showScreen('guide');
 }
 
 function toggleFullscreen() {
+  if (way(isTouch()) === 'guide') return openGuide(game.state);
   wantFull = !isFull();
-  if (!wantFull) {
-    (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-  } else requestFullscreen().then(lockLandscape);
+  if (wantFull) fill().then(lockLandscape);
+  else unfill();
+}
+
+function play() {
+  enterGame();
+  game.start();
 }
 
 document.addEventListener('click', (e) => {
@@ -193,16 +202,26 @@ document.addEventListener('click', (e) => {
   if (!['play', 'restart', 'resume'].includes(btn.dataset.action)) game.sfx.ui('tap'); // those make their own
   switch (btn.dataset.action) {
     case 'play':
-      enterGame();
-      game.start();
+      if (firstTime(isTouch())) openGuide('play');
+      else play();
+      break;
+    case 'guide-play':
+      seen();
+      play();
+      break;
+    case 'guide-back':
+      seen();
+      showScreen(behind === 'play' ? 'title' : behind);
+      break;
+    case 'guide-copy':
+      copyLink(btn);
       break;
     case 'resume':
       enterGame();
       game.resume();
       break;
     case 'restart':
-      enterGame();
-      game.start();
+      play();
       break;
     case 'menu':
       game.toTitle();
@@ -233,6 +252,11 @@ function onResize() {
 window.addEventListener('resize', onResize);
 window.addEventListener('orientationchange', () => setTimeout(onResize, 200));
 window.visualViewport?.addEventListener('resize', onResize);
+// A Home Screen app can be told its size late, or wrongly at first.
+if (isApp()) {
+  window.addEventListener('pageshow', onResize);
+  for (const ms of [300, 1200]) setTimeout(onResize, ms);
+}
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) game.pause();
 });

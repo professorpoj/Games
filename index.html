@@ -11,6 +11,7 @@
   <meta name="description" content="A side-scrolling space shooter for phones.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/style.css">
   <title>Swarmbreaker</title>
 </head>
@@ -32,7 +33,6 @@
       </div>
       <p class="help touch-help">Left thumb: move &middot; Right thumb: FIRE &middot; SHIELD blocks bullets &middot; PULSE hits every enemy &middot; BOMB drops a heavy bomb &middot; NUKE (hold) wipes out the wave but costs your wingmen and lasers &middot; MISSILE fires homing missiles &middot; AIR calls in a fighter (both once collected)</p>
       <p class="help key-help">WASD / Arrows move &middot; Space fire &middot; V shield &middot; X pulse &middot; B bomb &middot; N nuke (hold) &middot; M missiles &middot; F air support &middot; P pause</p>
-      <p class="help" id="fs-tip" hidden>Want full screen? iPhone: Share, then Add to Home Screen &middot; Android: open this page in Chrome</p>
       <p class="best">BEST <span id="best-score">0</span> <span id="best-name"></span></p>
     </div>
   </div>
@@ -97,6 +97,22 @@
   <div id="rotate">
     <div class="phone"></div>
     <p>Rotate your phone sideways to play</p>
+    <button data-action="fullscreen" data-only="guide" hidden>HOW TO PLAY FULL SCREEN</button>
+  </div>
+
+  <!-- For phones with no full screen button of their own (see js/fullscreen.js). Above "rotate": it can be read either way up. -->
+  <div id="guide" class="overlay hidden">
+    <div class="panel">
+      <h2>FULL SCREEN</h2>
+      <p class="intro" data-guide="intro"></p>
+      <ol class="steps" data-guide="steps"></ol>
+      <p class="help" data-guide="extra"></p>
+      <div class="row">
+        <button class="primary" data-action="guide-play" hidden>PLAY NOW</button>
+        <button data-action="guide-copy" data-guide="copy">COPY LINK</button>
+        <button data-action="guide-back">BACK</button>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="js/main.js"></script>

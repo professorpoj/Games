@@ -1,6 +1,9 @@
 // What's new, for the UPDATES page on the title screen: newest day first, and newest first within
 // each day. Add to the top as things change. Each entry is [name, what it means for you].
 export const CHANGELOG = [
+  ['December 29, 2026', [
+    ['Full screen on iPhone', 'iPhones now have a FULLSCREEN button too. It shows how to put the game on your Home Screen, which takes 10 seconds and gets rid of the browser bars for good. It has its own icon there.'],
+  ]],
   ['December 27, 2026', [
     ['MegaZorg: every animal attacks', "The falcon's gaze sweeps the sky (cross when it blinks), the lion drags you in and breathes fire, the ram's head comes at you as a battering ram, and the serpent spits venom that hangs in the air. Destroy an animal and its attack is gone."],
     ['MegaZorg: no more reactors', 'The reactors, their cables and the electric armour are gone. Every shot counts from the start of the fight.'],

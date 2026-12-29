@@ -17,7 +17,15 @@ There's no build step. It's plain HTML and JavaScript.
 
 Tips for phones:
 - **Android (Chrome):** tapping PLAY, PLAY AGAIN or RESUME switches to fullscreen and locks the screen to landscape, unless you turned it off with the FULLSCREEN button. Dropping out of fullscreen mid-game pauses it.
-- **iPhone (Safari):** tap Share → **Add to Home Screen**. Opening it from the home screen runs it fullscreen with no browser bars.
+- **iPhone and iPad:** put the game on the Home Screen and play it from there. It runs full screen with no browser bars, and it has its own icon.
+  1. Open the link in **Safari** and tap **Share** (on newer iPhones it may be inside the **•••** button).
+  2. Scroll down, tap **Add to Home Screen**, leave **Open as Web App** on if it's there, and tap **Add**.
+  3. Open Swarmbreaker from its icon from then on.
+
+  Apple doesn't let websites fill an iPhone's screen from a button (iPads can, but a swipe down ends it, and that's how you steer). So on those phones the **FULLSCREEN** button on the title, pause and "rotate your phone" screens opens these steps as a picture guide, worded for the browser it's in: Safari, Chrome, or the browser inside another app such as Instagram. It also shows once before an iPhone player's first game, with a **PLAY NOW** button to skip it. If a newer iPhone does allow it, the button simply works.
+  - **Just for one visit:** tap the page button beside Safari's address, then **Hide Toolbar** (under **•••** on newer iPhones). Tap the edge of the screen to get the bar back.
+  - The Home Screen version keeps its own name, settings and best score, separate from Safari's. The online leaderboard is the same.
+  - The code is `js/fullscreen.js`, and the icons are in `icons/`.
 
 To run it locally: `python3 -m http.server` in this folder, then open http://localhost:8000. ES modules need a web server; opening `index.html` directly won't work. Add `?debug` to the URL to show FPS and entity counts.
 
@@ -585,6 +593,7 @@ js/debris.js          broken-off pieces that fall, bounce, settle and wreck vehi
 js/leaderboard.js     shared high scores (firebase-rules.json is its database's rules)
 js/changelog.js       what's new, by date, for the UPDATES page on the title screen (add new things to the top)
 js/update.js          reloads the title screen when the site has a newer version
+js/fullscreen.js      full screen where the browser allows it, and the guide for iPhones where it doesn't
 js/whale.js           the Space Whale: jointed body, inhale, spout and breach
 js/lobster.js         the Almighty Lobster: sections, claws, whiskers, tail and its fight
 js/lobsterart.js      its shell plates, soft cores and husks

@@ -91,11 +91,11 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted run 
 - **Every sound means something:** you can tell by ear what's firing at you, what just blew up and what you picked up. It's all in `js/sounds.js`, one short entry per sound.
   - **You:** your guns drop in pitch as they go blue, orange, red, with wingmen and rear guns as quieter layers. Bombs, missile hits, wingman bombs, losing a wingman, the laser EMP and flying in each have their own sound. **All ten pickups** have their own little phrase, and a power tier plays a run of notes, higher for each tier. Every ten kills in a row plays a step up the scale.
   - **Enemies:** every attack has its own wind-up and shot (snipers tick down faster and faster, darters rev and then tear past, flails whirl). Every kind of ship **dies differently** too: spinners wind down, Deflectors break like mirrors, Gravitons implode, Bulwarks fold up. Your hits sound like what they land on: metal, rock, shell, hide or something not quite there.
-  - **Bosses:** the mothership has the classic three-beep alarm, and the others each have their own arrival: the whale's sonar, claws over a war drum, time running backwards, a bugle for the platoon, the Titan's footsteps, a shop bell and a tarantella for the pizzas, and temple horns for the MegaZorg.
+  - **Bosses:** the mothership has the classic three-beep alarm, and the others each have their own arrival: the whale's sonar, claws over a war drum, time running backwards, a bugle for the platoon, the Titan's footsteps, a shop bell and a tarantella for the pizzas, and temple horns for MechaChimera.
   - **In between:** wave start (higher when there's something new in it), a swarm wiped out, a boss beaten, pause, resume, game over, menu buttons, and the land changing colour (12 colours on the wheel, 12 notes in the scale, so each stage is a semitone up).
   - **Background:** thunder that arrives after the flash, hail, gusts off the tornadoes, eruptions, rock giving way, gas vents, the machines at the mines and a Geiger counter in the fallout. They all go through a "distance" filter that makes them quiet and dull, and nothing drones on.
 - **Shield sounds:** raising the shield plays a rising energy-bubble sound (pitched higher for the purple and gold shields). An **alarm bell** rings through the **last 3 seconds** before a raised shield runs out, and stops the moment it drops (nothing rings while it recharges). On the 3-second shield levels (1, 5 and 9) that means it rings from the moment you raise a full shield.
-- **NUKE** from the yellow-green **N** pickup: a defeated boss (the mothership driven off, either pizza boss beaten or the Titan destroyed) drops one **1 time in 2**. You can carry up to 5 (after that an N is worth 5,000 points). **Hold NUKE** and one drops like the dumb bomb, then goes off on the ground in a blinding flash with a mushroom cloud. It **annihilates the whole wave you're in**: every enemy ship, ground vehicle and bullet, plus anything still to come in that wave, and **it always kills a boss**: the mothership is destroyed outright (no retreat) and the Titan is torn apart with no self-destruct. (There are two exceptions. The **5th Dimensional Eel** is knocked down to our dimension, which leaves just an eel. And the **MegaZorg** only loses a layer of armour, never a core, and can't be skipped by nuking it before it arrives.) Nothing scores and nothing drops (they were annihilated), and there's no wave bonus; you just move on to the next wave, which comes at full strength as usual. **The price: every wingman is gone, and the EMP burns out your neon lasers**, dropping the ship back to the full red blaster, so you need more **U** pickups to earn the lasers again. Everything else is kept: weapon power, orange and red beams, homing missiles, shield level, lives, score, pulses and bombs. If you nuke the wave before a boss, the boss still arrives afterwards. Tuning is `NUKE` in `js/config.js`.
+- **NUKE** from the yellow-green **N** pickup: a defeated boss (the mothership driven off, either pizza boss beaten or the Titan destroyed) drops one **1 time in 2**. You can carry up to 5 (after that an N is worth 5,000 points). **Hold NUKE** and one drops like the dumb bomb, then goes off on the ground in a blinding flash with a mushroom cloud. It **annihilates the whole wave you're in**: every enemy ship, ground vehicle and bullet, plus anything still to come in that wave, and **it always kills a boss**: the mothership is destroyed outright (no retreat) and the Titan is torn apart with no self-destruct. (There are two exceptions. The **5th Dimensional Eel** is knocked down to our dimension, which leaves just an eel. And the **MechaChimera** only loses a layer of armour, never a core, and can't be skipped by nuking it before it arrives.) Nothing scores and nothing drops (they were annihilated), and there's no wave bonus; you just move on to the next wave, which comes at full strength as usual. **The price: every wingman is gone, and the EMP burns out your neon lasers**, dropping the ship back to the full red blaster, so you need more **U** pickups to earn the lasers again. Everything else is kept: weapon power, orange and red beams, homing missiles, shield level, lives, score, pulses and bombs. If you nuke the wave before a boss, the boss still arrives afterwards. Tuning is `NUKE` in `js/config.js`.
   - **The aftermath:** the mushroom cloud stays behind for 30 seconds while your ships bank over and strafe away from it. It shrinks, sinks to the horizon and slides off to the left as it gets farther away (true perspective), cooling from white-hot to a radioactive green, with fallout raining from the cap and glowing ash drifting past the ship. It's only for show. Tuning is `NUKE.after`; the code is `js/fallout.js`.
 - **Shield levels** from cyan **S** pickups. You start at level 1, and **losing a ship costs two of them** (S18 becomes S16, for example). A cyan shield loses nothing. Each S raises it one level; each tier has four levels lasting **3, 5, 8, then 10 s** on a full meter, and the next tier starts again at 3 s but stops more:
 
@@ -354,7 +354,7 @@ They're in `js/depths.js` (`ZONES`). The road has the same bumps on every level,
 
 ### The Antimatter Bomb, and how to win
 
-1. **Beat the boss at wave 60**, the **Armada Arsenal MegaZorg** (below). No bonus boss follows it.
+1. **Beat the boss at wave 60**, **MechaChimera** (below). No bonus boss follows it.
 2. **Take the Antimatter Bomb.** It floats in, and comes to you if you wait. A **PLANT** button appears where NUKE goes.
 3. **Hold PLANT for a second** (N on a keyboard) and it goes into the core, which starts to disappear.
 4. **Escape: 5 waves in 5 minutes, at full throttle** (see **The run** below). The clock starts the moment the bomb goes in, and counts down at the bottom of the screen. It turns red for the last minute and ticks out loud for the last 10 seconds. Waves 61–65 go back up through the forge, the mind and the freight tunnels, through the burning city, and out to the orbital ring. There's no boss after wave 65.
@@ -405,7 +405,7 @@ To see one right away, add `?weather=storm`, `hail`, `tornado`, `volcano` or `qu
 
 ### Mothership (boss)
 
-Boss battles come after every 5th wave, and **each boss has its own Mk count**: the mothership after waves 5, 15, 25..., **MechaJelly** (below) after wave 10, **Pizzaborg** (below) after wave 20, the **Space Whale** (below) after wave 30, the **Almighty Lobster of the Cosmic Void** (below) after wave 40, and the **5th Dimensional Eel** (below) after wave 50. The **Armada Arsenal MegaZorg** (below), after wave 60, is the last: escape after that and the game is won. For the mothership, a warning sounds and it moves in on the right side of the screen. Its main weapon is a **big laser**:
+Boss battles come after every 5th wave, and **each boss has its own Mk count**: the mothership after waves 5, 15, 25..., **MechaJelly** (below) after wave 10, **Pizzaborg** (below) after wave 20, the **Space Whale** (below) after wave 30, the **Almighty Lobster of the Cosmic Void** (below) after wave 40, and the **5th Dimensional Eel** (below) after wave 50. The **MechaChimera** (below), after wave 60, is the last: escape after that and the game is won. For the mothership, a warning sounds and it moves in on the right side of the screen. Its main weapon is a **big laser**:
 
 1. **Heat-up:** the emitter on its nose glows from red to white, a dashed red line and a shaded danger band show exactly where the beam will go, and the ship slides up or down to line up with you.
 2. **Lock:** about half a second before firing, the aim freezes and the line flashes white and red. That's your cue to move out of the band.
@@ -438,7 +438,7 @@ The order never changes: rings, flap, rows, flap, cascade, jamming. Beaten, it l
 
 ### EMPs
 
-MechaJelly gives them off, and so do the MegaZorg's tactical nukes.
+MechaJelly gives them off, and so do MechaChimera's tactical nukes.
 
 - **Every missile in the air shuts down and falls**, yours and theirs. The warheads still work, so yours go off on whatever they land on.
 - **While you're knocked out** (5 seconds from MechaJelly, 12 from a tactical nuke) your neon lasers fire red bolts, and your missiles have no motor and no guidance. You can still let a round go: it **drops like the dumb bomb** and explodes where it lands. The MISSILE button says **JAMMED** and the time left is under the shield meter. **You don't lose any tiers.**
@@ -522,7 +522,7 @@ Its body is one long target and **its head takes double damage**. It pays 25,000
 
 It isn't moved step by step: where its whole body is, is one function of time (`runs(t)` in `js/eel.js`), so its echoes, its future self and the deja vu strikes are that same function asked about other moments. The black hole bends what's behind it with the real lens equation. Tuning is `EEL`. To try it: `?wave=50&boss&give=U17W18S9B6H6T3N1`.
 
-### Armada Arsenal MegaZorg (the final boss)
+### MechaChimera (the final boss)
 
 After wave 60, in the core, a war machine a mile high rises out of the dark. It's a chimera: a **falcon's** head and wings, a **lion** for a chest, a **ram** for a shoulder and a **serpent** for a tail. It's so big it stands behind the road and only its top half shows.
 
@@ -551,9 +551,9 @@ After wave 60, in the core, a war machine a mile high rises out of the dark. It'
 
 It pays 100,000, plus 2,500 a layer and 10,000 a core. Your own NUKE strips a layer of armour off everything, but it can't finish a core. When it's beaten, the Antimatter Bomb arrives by itself.
 
-**How it's drawn:** in the same plain style as the mothership and MechaJelly, out of simple shapes laid one over another, each with one soft gradient, a thin light edge and a soft shadow. The detail is all machinery: hinges, pistons, bellows, fans, gears, vents, hoses, a drum of rounds, a mane of plates like a jet nozzle's, a horn that's a coil of collars, and a serpent of links on a hose that draw apart as it stretches. As it's worn down, panels blow out of it and there are fires inside. All of it is in `js/zorgart.js`.
+**How it's drawn:** in the same plain style as the mothership and MechaJelly, out of simple shapes laid one over another, each with one soft gradient, a thin light edge and a soft shadow. The detail is all machinery: hinges, pistons, bellows, fans, gears, vents, hoses, a drum of rounds, a mane of plates like a jet nozzle's, a horn that's a coil of collars, and a serpent of links on a hose that draw apart as it stretches. As it's worn down, panels blow out of it and there are fires inside. All of it is in `js/chimeraart.js`.
 
-Its joints are springs, so every hit and every recoil rocks it. The flames are puffs of burning gas that the air slows, swells and lifts. The animals are in `js/beasts.js` and the body in `js/megazorg.js`. Tuning is `ZORG` in `js/config.js`. To try it: `?wave=60&boss&give=U20W16H5P9B9S16`.
+Its joints are springs, so every hit and every recoil rocks it. The flames are puffs of burning gas that the air slows, swells and lifts. The animals are in `js/beasts.js` and the body in `js/mechachimera.js`. Tuning is `CHIMERA` in `js/config.js`. To try it: `?wave=60&boss&give=U20W16H5P9B9S16`.
 
 ### Pizzaborg Supreme (random bonus boss)
 
@@ -650,8 +650,8 @@ js/brood.js           its nebula mist and energy eggs
 js/eel.js             the 5th Dimensional Eel: its course through space and time, and its attacks
 js/eelart.js          how it, its rips and the black hole are drawn
 js/shelldrones.js     its barnacle, krill and sponge drones
-js/megazorg.js        the MegaZorg, the last boss: its body, layers, weapons and how it falls
-js/zorgart.js         everything it's made of, painted
+js/mechachimera.js    MechaChimera, the last boss: its body, layers, weapons and how it falls
+js/chimeraart.js      everything it's made of, painted
 js/beasts.js          its animals and their attacks: gaze, feathers, fire breath, battering ram, venom
 js/tacnuke.js         its tactical nukes: flight, blast, EMP and mushroom cloud
 js/audio.js           the synth everything is played on, the laser's hum and the older sounds

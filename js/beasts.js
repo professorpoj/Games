@@ -1,4 +1,4 @@
-// The animals in the MegaZorg, and what each of them does to you. Every attack is something only
+// The animals in MechaChimera, and what each of them does to you. Every attack is something only
 // that animal could do, and it's gone when the animal is.
 //
 //   gaze      the falcon's eye: whatever it looks at burns. But it has to blink, and then you can cross.
@@ -8,12 +8,12 @@
 //   venom     the serpent: it comes round to the front and spits, and what it spits hangs in the air.
 //
 // Each is called every step while it's happening: (z: the boss, dt, g: the game, p: the player).
-import { ZORG as C, GROUND_H, PLAYER, SHIELD, WINGMAN } from './config.js';
+import { CHIMERA as C, GROUND_H, PLAYER, SHIELD, WINGMAN } from './config.js';
 import { throwChunks } from './debris.js';
 import { blast } from './projectiles.js';
 import { puff } from './brood.js';
 import { billow, stamp } from './weather.js';
-import { piece, AMBER } from './zorgart.js';
+import { piece, AMBER } from './chimeraart.js';
 import { TAU, rand, clamp, damp, lerp, choose, angleDiff, segDist2, hexToRgba } from './utils.js';
 
 export const VENOM = '#9dff4a';
@@ -99,7 +99,7 @@ export const BEASTS = {
     const B = C.breath, warn = z.quick(B.warn), on = z.on - warn, m = z.maw, P = g.particles;
     if (z.fresh) {
       z.jet = null;
-      g.sfx.play('zorgBreath');
+      g.sfx.play('chimeraBreath');
     }
     if (on < 0) {
       // In. The air comes from everywhere in front of it, and brings you along.
@@ -121,7 +121,7 @@ export const BEASTS = {
       if (p.alive && !p.shieldOn) p.knockX -= B.shove;
       g.air.burst(m.x - 20, m.y, 140);
       for (let k = 0; k < 3; k++) P.ring(m.x, m.y, k % 2 ? '#fff3dc' : '#ffb35a', 20 + k * 16, 220 + k * 50, 0.42 + k * 0.08, 4 - k);
-      g.sfx.play('zorgRoar');
+      g.sfx.play('chimeraRoar');
       g.sfx.play('fireBreath');
     }
     if (on < B.time) {

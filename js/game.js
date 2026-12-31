@@ -18,7 +18,7 @@ import { Lobster } from './lobster.js';
 import { Eel, flyChrono, drawChrono } from './eel.js';
 import { Engines } from './engines.js';
 import { Finale } from './finale.js';
-import { Megazorg } from './megazorg.js';
+import { MechaChimera } from './mechachimera.js';
 import { flyFeather, drawFeather, flyFlame, drawFlame } from './beasts.js';
 import { launchMissile, flyMissile, drawMissile } from './missiles.js';
 import { pulse, jamMissiles, dropMissiles, fallMissile, fallDud, drawDud } from './emp.js';
@@ -377,7 +377,7 @@ export class Game {
   /** The boss of a slot (see bossFor in director.js). */
   startBoss(slot) {
     const { boss, visit } = bossFor(slot);
-    if (boss === 'MEGAZORG') this.startMegazorg();
+    if (boss === 'MECHACHIMERA') this.startChimera();
     else if (boss === 'EEL') this.startEel(visit);
     else if (boss === 'LOBSTER') this.startLobster(visit);
     else if (boss === 'WHALE') this.startWhale(visit);
@@ -387,11 +387,11 @@ export class Game {
   }
 
   /** The last one, in the core. */
-  startMegazorg() {
-    this.mothership = new Megazorg(this);
-    this.showBanner('WARNING', 'ARMADA ARSENAL MEGAZORG');
+  startChimera() {
+    this.mothership = new MechaChimera(this);
+    this.showBanner('WARNING', 'MECHACHIMERA');
     this.banner.dur = 3.6;
-    this.sfx.play('arrive', 'MEGAZORG');
+    this.sfx.play('arrive', 'MECHACHIMERA');
   }
 
   startJelly(visit) {
@@ -712,7 +712,7 @@ export class Game {
     }
     // The eel out of the fifth dimension is only knocked back into ours.
     const ms = this.mothership, eel = ms?.decohere && !ms.plain && ms.state !== 'retreat' ? ms : null;
-    // And the MegaZorg is too big to go in one: it loses a layer of armour.
+    // And MechaChimera is too big to go in one: it loses a layer of armour.
     const giant = ms?.survivesNuke ? ms : null, stands = giant?.survivesNuke();
     if (eel) eel.decohere();
     else if (ms && !giant) {

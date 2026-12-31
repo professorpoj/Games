@@ -8,7 +8,7 @@
 import { FINALE as C, RUN } from './config.js';
 import { Implosion, BANG } from './escape.js';
 import { Run, paintDoors } from './run.js';
-import { forget } from './zorgart.js';
+import { forget } from './chimeraart.js';
 import { soft, stamp } from './weather.js';
 import { TAU, rand, clamp, lerp, damp } from './utils.js';
 

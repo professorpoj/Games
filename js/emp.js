@@ -1,4 +1,4 @@
-// Electromagnetic pulses, and what they do. MechaJelly gives them off, and so do the MegaZorg's nukes.
+// Electromagnetic pulses, and what they do. MechaJelly gives them off, and so do MechaChimera's nukes.
 //
 //   Missiles  Every missile in the air, whoever fired it, goes dead and falls. Its warhead still
 //             works, so yours go off on whatever they land on.

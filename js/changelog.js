@@ -2,7 +2,7 @@
 // each day. Add to the top as things change. Each entry is [name, what it means for you].
 export const CHANGELOG = [
   ['December 31, 2026', [
-    ['The MegaZorg is a machine now', "The final boss has been rebuilt out of simple layered shapes, like MechaJelly. It's the same falcon, lion, ram and serpent with the same attacks, but now it's all armour plate, pistons, gears and hoses, and you can see the works when the armour comes off."],
+    ['The final boss is now MechaChimera', "It used to be called MegaZorg, and it has been rebuilt out of simple layered shapes, like MechaJelly. It's the same falcon, lion, ram and serpent with the same attacks, but now it's all armour plate, pistons, gears and hoses, and you can see the works when the armour comes off."],
     ['New boss after wave 10: MechaJelly', "A fusion-powered jellyfish airship, built out of simple layered shapes. Get too close to its tentacles and they let off an EMP that drops your wingmen out of the sky. Watch for the tentacle flap, learn its particle patterns (they never change), and stay out of the circle when it starts jamming. Pizzaborg now waits until wave 20."],
     ['EMPs jam missiles', "An EMP shuts down every missile in the air, yours and theirs, and they fall. Until your systems come back, your own missiles drop like bombs instead of flying. You don't lose any tiers."],
     ['Keep more of your shield', 'Losing a ship now costs 2 shield levels instead of 4, so the spinning laser shield is easier to reach and to get back.'],
@@ -16,12 +16,12 @@ export const CHANGELOG = [
     ['Debris sounds', 'Wreckage no longer pings when it lands. Now it thumps down with a low rumble and grinds along the ground, louder for bigger and faster pieces. Armour plates and guns tear off with the same crunch and scrape.'],
   ]],
   ['December 27, 2026', [
-    ['MegaZorg: every animal attacks', "The falcon's gaze sweeps the sky (cross when it blinks), the lion drags you in and breathes fire, the ram's head comes at you as a battering ram, and the serpent spits venom that hangs in the air. Destroy an animal and its attack is gone."],
-    ['MegaZorg: no more reactors', 'The reactors, their cables and the electric armour are gone. Every shot counts from the start of the fight.'],
+    ['MechaChimera: every animal attacks', "The falcon's gaze sweeps the sky (cross when it blinks), the lion drags you in and breathes fire, the ram's head comes at you as a battering ram, and the serpent spits venom that hangs in the air. Destroy an animal and its attack is gone."],
+    ['MechaChimera: no more reactors', 'The reactors, their cables and the electric armour are gone. Every shot counts from the start of the fight.'],
   ]],
   ['December 26, 2026', [
-    ['The final boss: Armada Arsenal MegaZorg', 'A machine god waits in the core after wave 60: falcon, lion, ram and serpent. Shoot down the reactors that feed it, break its armour off layer by layer, and destroy the three cores inside.'],
-    ['Tactical nukes', 'The MegaZorg throws them. The blast kills, and the EMP knocks your lasers out for 12 seconds. You can shoot them out of the air.'],
+    ['The final boss: MechaChimera', 'A machine god waits in the core after wave 60: falcon, lion, ram and serpent. Shoot down the reactors that feed it, break its armour off layer by layer, and destroy the three cores inside.'],
+    ['Tactical nukes', 'MechaChimera throws them. The blast kills, and the EMP knocks your lasers out for 12 seconds. You can shoot them out of the air.'],
     ['Five minutes to escape', 'Planting the Antimatter Bomb now starts a 5:00 clock. Clear the 5 waves before it runs out, or the implosion takes you with it. Those waves are lighter, so it can be done.'],
     ['Smooth level changes', 'The game no longer freezes for a moment when the scenery changes, on the way down, during the escape and every 5 waves. And you can now see the burning city drop away as you leave for orbit.'],
   ]],

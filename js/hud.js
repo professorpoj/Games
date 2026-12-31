@@ -168,6 +168,8 @@ export function drawHud(ctx, g) {
     ctx.globalAlpha = Math.max(0, a);
     ctx.textBaseline = 'middle';
     ctx.font = `900 46px ${SANS}`;
+    const wide = ctx.measureText(bn.text).width, room = W * 0.86; // a long one shrinks to fit a narrow screen
+    if (wide > room) ctx.font = `900 ${Math.floor((46 * room) / wide)}px ${SANS}`;
     const y = g.H * 0.36;
     shadowText(ctx, bn.text, W / 2, y, '#ffffff');
     if (bn.sub) {

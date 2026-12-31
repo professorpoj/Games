@@ -1,4 +1,4 @@
-// Artwork of the Armada Arsenal MegaZorg: a war machine built like a chimera, with a falcon's head and
+// Artwork of MechaChimera: a war machine built like a chimera, with a falcon's head and
 // wings, a lion for a chest, a ram for a shoulder and a serpent for a tail.
 //
 // It's made the way MechaJelly and the mothership are, out of plain shapes laid one over another. Each

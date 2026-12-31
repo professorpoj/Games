@@ -113,8 +113,8 @@ export const NUKE = {
   },
 };
 
-// The Armada Arsenal MegaZorg: the last boss, after wave 60, down in the core (see megazorg.js).
-export const ZORG = {
+// MechaChimera: the last boss, after wave 60, down in the core (see mechachimera.js).
+export const CHIMERA = {
   slot: 12,              // the boss slot it takes: one every 5 waves, so 12 is wave 60
   paintFrom: 57,         // its pictures are painted in the breaks after this wave, so it doesn't stutter in
   inset: 238,            // how far its middle stands from the right edge, and how high up

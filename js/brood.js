@@ -7,7 +7,7 @@ import { cached, square } from './neon.js';
 import { TAU, rand, clamp, damp, mulberry32, segDist2, hexToRgba } from './utils.js';
 
 const M = LOBSTER.mist, E = LOBSTER.eggs;
-const NEBULAE = [['#ff4fd8', '#7a5cff'], ['#4fd8ff', '#8a5cff'], ['#ff7a6a', '#c04fff'], ['#9dff4a', '#1f8f4a', '#f2ffd0', '#0c2a10']]; // the last is the MegaZorg's venom
+const NEBULAE = [['#ff4fd8', '#7a5cff'], ['#4fd8ff', '#8a5cff'], ['#ff7a6a', '#c04fff'], ['#9dff4a', '#1f8f4a', '#f2ffd0', '#0c2a10']]; // the last is MechaChimera's venom
 
 /** A puff of plasma mist, flung off at (vx, vy). */
 export function puff(g, x, y, vx, vy, { look = Math.floor(rand(3)), size = M.size, life = M.life } = {}) {

@@ -3,18 +3,18 @@
 import { Swarm, swarmSize } from './swarm.js';
 import { shapesFor } from './formations.js';
 import { ENEMY_TYPES } from './enemies.js';
-import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME, HOVER, JELLY, WHALE, LOBSTER, EEL, PLATOON, DOGS, ROBOT, FINALE, ZORG } from './config.js';
+import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME, HOVER, JELLY, WHALE, LOBSTER, EEL, PLATOON, DOGS, ROBOT, FINALE, CHIMERA } from './config.js';
 import { depthOf } from './background.js';
-import { paintNext, forget } from './zorgart.js';
+import { paintNext, forget } from './chimeraart.js';
 import { rand, randInt, choose, clamp, weightedPick, shuffle } from './utils.js';
 
 /**
  * Which boss takes a slot (there's one every 5 waves), and its Mk: how many times it has come.
  * The mothership takes the odd slots and Pizzaborg the even ones, but wave 10 is MechaJelly's, every 8th (wave 40, 80...)
  * is the Almighty Lobster's, every other 6th (wave 30, 90...) the Space Whale's, and every 10th
- * (wave 50, 100...) the 5th Dimensional Eel's. Wave 60 is the MegaZorg's, and it's the last.
+ * (wave 50, 100...) the 5th Dimensional Eel's. Wave 60 is MechaChimera's, and it's the last.
  */
-const bossIn = (slot) => (slot === ZORG.slot ? 'MEGAZORG' : slot === JELLY.slot ? 'MECHAJELLY' : slot % EEL.every === 0 ? 'EEL' : slot % LOBSTER.every === 0 ? 'LOBSTER' : slot % WHALE.every === 0 ? 'WHALE' : slot % 2 ? 'MOTHERSHIP' : 'PIZZABORG');
+const bossIn = (slot) => (slot === CHIMERA.slot ? 'MECHACHIMERA' : slot === JELLY.slot ? 'MECHAJELLY' : slot % EEL.every === 0 ? 'EEL' : slot % LOBSTER.every === 0 ? 'LOBSTER' : slot % WHALE.every === 0 ? 'WHALE' : slot % 2 ? 'MOTHERSHIP' : 'PIZZABORG');
 export function bossFor(slot) {
   const boss = bossIn(slot);
   let visit = 0;
@@ -206,9 +206,9 @@ export class Director {
     return BOSS_NAMES[boss] || boss;
   }
 
-  /** The MegaZorg is next. There's no skipping it: it's still a long way below. */
+  /** MechaChimera is next. There's no skipping it: it's still a long way below. */
   get lastBossDue() {
-    return this.phase === 'bossWarn' && !this.bonusBoss && this.visits + 1 === ZORG.slot;
+    return this.phase === 'bossWarn' && !this.bonusBoss && this.visits + 1 === CHIMERA.slot;
   }
 
   /** A NUKE wiped out the wave (or the boss): move on, with no clear bonus. */
@@ -356,7 +356,7 @@ export class Director {
     const g = this.game;
     if (this.phase === 'finale') return; // see finale.js
     // The last boss gets painted in the pauses before it, while nothing's happening.
-    if (this.phase !== 'active' && !this.demo && this.wave >= ZORG.paintFrom && this.wave <= FINALE.wave && !g.mothership && (this.brush = (this.brush || 0) + 1) % 6 === 0) paintNext();
+    if (this.phase !== 'active' && !this.demo && this.wave >= CHIMERA.paintFrom && this.wave <= FINALE.wave && !g.mothership && (this.brush = (this.brush || 0) + 1) % 6 === 0) paintNext();
     if (this.phase === 'break') {
       this.timer -= dt;
       if (this.wave === FINALE.wave && !this.demo && !g.finale.escaping) {

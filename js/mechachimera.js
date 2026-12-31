@@ -1,4 +1,4 @@
-// The Armada Arsenal MegaZorg: the last boss, after wave 60, down in the core. It lives in
+// MechaChimera: the last boss, after wave 60, down in the core. It lives in
 // Game.mothership like the other big bosses.
 //
 // A war machine a mile high, most of it below the road: falcon, lion, ram and serpent in one. It
@@ -17,11 +17,11 @@
 //   nuke       the raised arm, fed by the serpent
 //   gatling    the front arm                      broadside whatever guns are still on it
 //   overload   its bare cores, when there's nothing else left
-import { ZORG as C, GROUND_H } from './config.js';
+import { CHIMERA as C, GROUND_H } from './config.js';
 import { addWreckage, throwChunks } from './debris.js';
 import { hurlNuke, drawMark, drawCloud } from './tacnuke.js';
 import { BEASTS, VENOM, drawBeasts, drawNeck } from './beasts.js';
-import { AT, UPPER, BONE, SUN, POWER, AMBER, HEART, piece, shardsOf, heart, dynamo, flywheel, barrels } from './zorgart.js';
+import { AT, UPPER, BONE, SUN, POWER, AMBER, HEART, piece, shardsOf, heart, dynamo, flywheel, barrels } from './chimeraart.js';
 import { TAU, rand, clamp, damp, lerp, choose, angleDiff, segDist2 } from './utils.js';
 
 const PIVOT = 150;                 // it leans about its hips, this far below its middle
@@ -44,11 +44,11 @@ const GUNS = [
 const ease = (u) => u * u * (3 - 2 * u);
 const joint = (a) => ({ a, v: 0 });
 
-export class Megazorg {
+export class MechaChimera {
   constructor(game) {
     this.game = game;
     this.visit = 1;
-    this.name = 'MEGAZORG';
+    this.name = 'MECHACHIMERA';
     this.barColor = AMBER;
     this.labelColor = '#ffe2a0';
     this.rx = 150;
@@ -265,7 +265,7 @@ export class Megazorg {
   }
 
   get meter() {
-    return { fill: this.left, label: `MEGAZORG · CORES ${PATHS.filter((k) => !this.sections[k].gone).length}` };
+    return { fill: this.left, label: `MECHACHIMERA · CORES ${PATHS.filter((k) => !this.sections[k].gone).length}` };
   }
 
   // It has no parts the game hits one by one (see parts).
@@ -358,7 +358,7 @@ export class Megazorg {
     if (core) { // and there goes a third of its power
       this.rest();
       this.reel = C.reel;
-      g.sfx.play('zorgPowerDown');
+      g.sfx.play('chimeraPowerDown');
     }
     if (PATHS.every((k) => this.sections[k].gone)) this.defeat();
   }
@@ -366,7 +366,7 @@ export class Megazorg {
   /** The blow rocks it. */
   knock(x, y, hard) {
     this.vx = Math.min(260, this.vx + 120 * hard);
-    this.lean.v += clamp((this.y + PIVOT - y) / 260, -0.3, 1.2) * 1.5 * hard;
+    this.lean.v = Math.min(2.9, this.lean.v + clamp((this.y + PIVOT - y) / 260, -0.3, 1.2) * 1.5 * hard); // a NUKE breaks everything at once, and that mustn't tip it over
     this.nod.v += rand(2, 5) * hard;
     this.spread.v -= 4 * hard;
     for (const j of [this.front.a, this.rear.a, this.rear.b]) j.v += rand(-3, 3) * hard;
@@ -505,7 +505,7 @@ export class Megazorg {
     if (this.state === 'retreat') return this.collapse(dt);
     if (this.state === 'enter') this.arise(dt);
     else if (this.reel > 0) {
-      if ((this.reel -= dt) <= 0) g.sfx.play('zorgPowerUp');
+      if ((this.reel -= dt) <= 0) g.sfx.play('chimeraPowerUp');
     } else {
       this.on += dt;
       if (BEASTS[this.mode]) BEASTS[this.mode](this, dt, g, g.player);
@@ -783,10 +783,10 @@ export class Megazorg {
     this.mark = null;
     this.suck = this.out = 0;
     if (g.player.alive) g.score += C.bonus;
-    g.showBanner('MEGAZORG DESTROYED', `BONUS +${C.bonus.toLocaleString('en-US')}`);
+    g.showBanner('MECHACHIMERA DESTROYED', `BONUS +${C.bonus.toLocaleString('en-US')}`);
     g.banner.dur = 4;
-    g.sfx.play('zorgPowerDown');
-    g.sfx.play('zorgFall');
+    g.sfx.play('chimeraPowerDown');
+    g.sfx.play('chimeraFall');
     g.shake = 24;
     g.flash = 0.4;
     for (const b of g.eBullets.list) if (!b.dead) {

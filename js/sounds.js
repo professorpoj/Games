@@ -109,7 +109,7 @@ const ARRIVALS = {
     for (const at of [0, 0.14, 0.28]) s.tone('sine', 2093, 2080, 0.16, 0.08, at);
     for (const [k, type, vol] of [[1.335, 'triangle', 0.09], [1.682, 'triangle', 0.055], [0.667, 'sawtooth', 0.028]]) tune(s, type, vol, TARANTELLA.map(([f, at, len]) => [f * k, at * 0.8 + 0.5, len]));
   },
-  MEGAZORG(s) { // temple horns, a long way down, and stone moving
+  MECHACHIMERA(s) { // temple horns, a long way down, and stone moving
     for (const [at, k, len] of [[0.2, 1, 1.5], [1.9, 1.122, 1.3], [3.3, 0.749, 2.6]]) {
       [55, 82.4, 110, 164.8].forEach((f, i) => s.tone('sawtooth', f * k, f * k * 0.985, len, i > 2 ? 0.04 : 0.085, at + i * 0.02));
       s.noise(len, 0.07, 700, 110, at);
@@ -231,13 +231,13 @@ export const SOUNDS = {
     s.tone('sine', 39, 16, 5, 0.34, 0.7);
   }],
   win: [0, (s) => [[196, 0], [294, 0.16], [392, 0.32], [494, 0.48], [588, 0.64], [784, 0.86]].forEach(([f, at], i) => { s.tone('triangle', f, f, i > 4 ? 2.6 : 1, 0.11, at); s.tone('sine', f / 2, f / 2, i > 4 ? 2.6 : 1, 0.09, at); })],
-  // ---------------------------------------------------------------- the MegaZorg
-  zorgPowerUp: [0, (s) => { s.tone('sawtooth', 40, 158, 1.5, 0.09); s.tone('sine', 79, 316, 1.5, 0.12); s.swell(1.4, 0.1, 300, 3400, 0, 0.85); }],
-  zorgPowerDown: [0, (s) => { s.tone('sawtooth', 170, 27, 1.7, 0.1); s.tone('sine', 340, 38, 1.6, 0.13); s.noise(1.2, 0.1, 1400, 90); }],
+  // ---------------------------------------------------------------- MechaChimera
+  chimeraPowerUp: [0, (s) => { s.tone('sawtooth', 40, 158, 1.5, 0.09); s.tone('sine', 79, 316, 1.5, 0.12); s.swell(1.4, 0.1, 300, 3400, 0, 0.85); }],
+  chimeraPowerDown: [0, (s) => { s.tone('sawtooth', 170, 27, 1.7, 0.1); s.tone('sine', 340, 38, 1.6, 0.13); s.noise(1.2, 0.1, 1400, 90); }],
   cannonade: [0.05, (s) => { s.tone('sine', 155, 44, 0.2, 0.17); s.noise(0.14, 0.15, 2600, 300); }],
   gatSpin: [0, (s) => { s.tone('sawtooth', 58, 410, 0.7, 0.035); s.swell(0.7, 0.07, 500, 2800); }],
   gatShot: [0.06, (s) => { s.noise(0.045, 0.13, 3400, 500); s.tone('sine', 190, 68, 0.06, 0.11); }],
-  zorgBreath: [0, (s) => { s.swell(1.35, 0.2, 240, 2600, 0, 0.9); s.tone('sine', 58, 118, 1.3, 0.14); }], // the lion, in
+  chimeraBreath: [0, (s) => { s.swell(1.35, 0.2, 240, 2600, 0, 0.9); s.tone('sine', 58, 118, 1.3, 0.14); }], // the lion, in
   fireBreath: [0, (s) => { s.noise(0.9, 0.22, 1300, 200, 0.05); for (let i = 0; i < 11; i++) { s.noise(0.4, 0.17, rand(700, 1300), 170, 0.12 + i * 0.21); s.noise(0.08, 0.05, rand(2200, 4200), 700, 0.2 + i * 0.21); } }], // and out, for as long as it burns
   gazeOpen: [0, (s) => { s.tone('sine', 420, 1260, 0.9, 0.045); s.swell(0.9, 0.06, 1200, 5200, 0, 0.9); }], // the falcon has seen you
   gaze: [0, (s) => { s.noise(0.7, 0.085, 5200, 1500); s.tone('sawtooth', 340, 300, 0.7, 0.03); s.tone('sine', 1180, 1120, 0.68, 0.02); }],
@@ -249,7 +249,7 @@ export const SOUNDS = {
   hiss: [0, (s) => { s.swell(0.9, 0.11, 3800, 7600, 0, 0.7); s.tone('triangle', 240, 330, 0.7, 0.03); }],
   spit: [0, (s) => { s.noise(0.09, 0.2, 5200, 900); s.tone('sine', 640, 190, 0.16, 0.12); }],
   venomSplash: [0.05, (s) => { s.noise(0.24, 0.13, 2300, 260); s.tone('sine', 330, 90, 0.2, 0.1); s.noise(0.5, 0.05, 6200, 2600, 0.08); }], // wet, and then it fizzes
-  zorgRoar: [0, (s) => {
+  chimeraRoar: [0, (s) => {
     for (const [f, at] of [[196, 0], [147, 0.02], [98, 0.04]]) s.tone('sawtooth', f, f * 0.36, 1.2, 0.11, at);
     s.noise(1.2, 0.32, 1700, 140);
     s.tone('sine', 84, 30, 1.1, 0.32);
@@ -288,7 +288,7 @@ export const SOUNDS = {
   }],
   lasersBack: [0, (s) => [523, 784, 1175].forEach((f, i) => s.tone('sawtooth', f, f * 1.02, 0.16, 0.045, i * 0.06))],
   coreOut: [0, (s) => { s.swell(0.6, 0.12, 300, 2800); for (const f of [98, 196, 294]) s.tone('sine', f, f * 1.02, 1.1, 0.08, 0.12); }], // you can hear it running
-  zorgFall: [0, (s) => { // the whole height of it giving way
+  chimeraFall: [0, (s) => { // the whole height of it giving way
     s.tone('sawtooth', 128, 29, 4.6, 0.09);
     s.tone('triangle', 252, 46, 4.2, 0.09, 0.2);
     s.noise(5.2, 0.22, 420, 38);

@@ -245,8 +245,8 @@ export const TIER_UP = { left: 3, deathLoss: 1, names: ['', 'II', 'III'] };
 
 // Tap SHIELD to raise a bubble that destroys enemy bullets touching it.
 // It drains while up and recharges 5x slower than it drains.
-// Shield levels come from cyan S pickups (you start at level 1 and keep your level
-// when you lose a ship). Each tier has four levels lasting 3, 5, 8 then 10 s on a
+// Shield levels come from cyan S pickups (you start at level 1; losing a
+// ship costs `deathLoss` of them). Each tier has four levels lasting 3, 5, 8 then 10 s on a
 // full meter; the next tier starts over at 3 s but blocks more:
 //   cyan   (levels 1-4):  enemy shots
 //   purple (levels 5-8):  + bombs and blasts (mortars, tank shells, train missiles)
@@ -257,7 +257,7 @@ export const SHIELD = {
   colors: ['#7df9ff', '#c77dff', '#ffd23f', '#ff5470', '#2bff86'],
   names: ['CYAN', 'PURPLE', 'GOLD', 'RUBY', 'EMERALD'],
   maxLevel: 20,
-  deathLoss: 1,          // tiers lost with a ship (four levels each); cyan is the floor
+  deathLoss: 2,          // levels lost with a ship (a cyan shield loses nothing)
   orbsFrom: 13,          // level the spinning orbs start at
   bonus: 3000,           // points for an S once the shield is maxed
   dropMul: 0.2,          // S drop chance = enemy drop chance x this

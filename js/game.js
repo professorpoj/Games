@@ -617,8 +617,7 @@ export class Game {
     this.missileTier = Math.max(0, this.missileTier - TIER_UP.deathLoss);
     this.bombTier = Math.max(0, this.bombTier - TIER_UP.deathLoss);
     this.airTier = Math.max(0, this.airTier - AIR.deathLoss);
-    // The shield drops a whole tier, to the same step of the one below.
-    if (p.shieldTier > 0) p.shieldLevel -= SHIELD.deathLoss * SHIELD.durations.length;
+    if (p.shieldTier > 0) p.shieldLevel -= SHIELD.deathLoss; // a cyan shield is as low as it goes
     this.chain = 0;
     if (this.lives <= 0) this.gameOverTimer = 2;
   }

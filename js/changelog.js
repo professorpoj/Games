@@ -2,6 +2,7 @@
 // each day. Add to the top as things change. Each entry is [name, what it means for you].
 export const CHANGELOG = [
   ['December 31, 2026', [
+    ['The MegaZorg is a machine now', "The final boss has been rebuilt out of simple layered shapes, like MechaJelly. It's the same falcon, lion, ram and serpent with the same attacks, but now it's all armour plate, pistons, gears and hoses, and you can see the works when the armour comes off."],
     ['New boss after wave 10: MechaJelly', "A fusion-powered jellyfish airship, built out of simple layered shapes. Get too close to its tentacles and they let off an EMP that drops your wingmen out of the sky. Watch for the tentacle flap, learn its particle patterns (they never change), and stay out of the circle when it starts jamming. Pizzaborg now waits until wave 20."],
     ['EMPs jam missiles', "An EMP shuts down every missile in the air, yours and theirs, and they fall. Until your systems come back, your own missiles drop like bombs instead of flying. You don't lose any tiers."],
     ['Keep more of your shield', 'Losing a ship now costs 2 shield levels instead of 4, so the spinning laser shield is easier to reach and to get back.'],

@@ -1,13 +1,12 @@
 // The Armada Arsenal MegaZorg: the last boss, after wave 60, down in the core. It lives in
 // Game.mothership like the other big bosses.
 //
-// A machine god off a temple wall, a mile of it below the road: falcon, lion, ram and serpent in one.
-// It stands the way the kings were always carved, one arm raised to strike, and what's in that hand
-// is a tactical nuke.
+// A war machine a mile high, most of it below the road: falcon, lion, ram and serpent in one. It
+// stands with one arm raised to strike, and what's in that hand is a tactical nuke.
 //
-// It comes apart in layers. Eight sections wear gold over steel, and under the steel of three of
-// them (chest, waist and ram) is one of the cores that run it: a fusion heart, a dynamo and a
-// flywheel. Break all three and it falls. Each one it loses puts its lights out for a moment.
+// It comes apart in layers. Eight sections wear armour over their works, and inside the works of
+// three of them (chest, waist and ram) is one of the cores that run it: a fusion heart, a dynamo and
+// a flywheel. Break all three and it falls. Each one it loses puts its lights out for a moment.
 //
 // Each attack comes from a part of it, so taking the part takes the attack. The animals have their
 // own (beasts.js):
@@ -22,7 +21,7 @@ import { ZORG as C, GROUND_H } from './config.js';
 import { addWreckage, throwChunks } from './debris.js';
 import { hurlNuke, drawMark, drawCloud } from './tacnuke.js';
 import { BEASTS, VENOM, drawBeasts, drawNeck } from './beasts.js';
-import { AT, UPPER, POWER, AMBER, HEART, piece, shardsOf, heart, dynamo, flywheel, barrels } from './zorgart.js';
+import { AT, UPPER, BONE, SUN, POWER, AMBER, HEART, piece, shardsOf, heart, dynamo, flywheel, barrels } from './zorgart.js';
 import { TAU, rand, clamp, damp, lerp, choose, angleDiff, segDist2 } from './utils.js';
 
 const PIVOT = 150;                 // it leans about its hips, this far below its middle
@@ -30,7 +29,7 @@ const FRONT = [-94, -34];          // where the front arm hangs from, under the 
 const SKULL = [-20, -54];          // the middle of its head, from the base of its neck
 const MUZZLE = 130;                // from the front elbow to the ends of the barrels
 const HAND = 104;                  // from the rear elbow to what's in its hand
-const BONE = 122;                  // the long bone of a wing
+const LAYERS = ['armour', 'works']; // outside in; then there's the core, if it has one
 const PATHS = ['chest', 'waist', 'ram'];
 // The animals first, with the arsenal in between.
 const PLAN = ['breath', 'charge', 'nuke', 'venom', 'gaze', 'feathers', 'gatling', 'charge', 'breath', 'nuke', 'gaze', 'venom', 'broadside', 'feathers'];
@@ -39,10 +38,9 @@ const NAMES = { chest: 'LION', waist: 'KILT', ram: 'RAM', head: 'FALCON', arm: '
 const CORES = { chest: 'HEART', waist: 'DYNAMO', ram: 'FLYWHEEL' };
 // Guns bolted to each layer: [section, layer, x, y] on the body (the ram's turns with it).
 const GUNS = [
-  ['waist', 0, -72, 112], ['waist', 0, -84, 158], ['rear', 0, 106, -132], ['ram', 0, 20, -52], ['chest', 0, 78, -88],
-  ['waist', 1, -76, 112], ['waist', 1, -92, 166], ['chest', 1, -98, 2], ['rear', 1, 108, -120], ['ram', 1, 20, -50],
+  ['waist', 0, -72, 112], ['waist', 0, -84, 158], ['rear', 0, 106, -132], ['ram', 0, 40, -40], ['chest', 0, 78, -88],
+  ['waist', 1, -76, 112], ['waist', 1, -92, 166], ['chest', 1, -98, 2], ['rear', 1, 108, -120], ['ram', 1, 40, -38],
 ];
-const SCALES = { gold: ['#090510', '#12206c', '#2343bd', '#8fb0ff', '#d2942a', '#fff0b8'], steel: ['#090510', '#1d2433', '#4a566d', '#a9b8d4', '#b95d2c', '#ffc89a'] }; // the serpent, layer by layer
 const ease = (u) => u * u * (3 - 2 * u);
 const joint = (a) => ({ a, v: 0 });
 
@@ -210,7 +208,7 @@ export class Megazorg {
       const h = this.skull, a = this.nod.a + this.lean.a;
       cap(S.head, this.off(h, a, -56, 0), this.off(h, a, 6, -4), 26);
       cap(S.head, this.off(h, a, 28, 0), this.off(h, a, 16, 66), 24);
-      const sun = this.off(h, a, -13, -71);
+      const sun = this.off(h, a, ...SUN);
       cap(S.head, sun, sun, 28);
     }
     if (!S.wings.gone) for (const side of [-1, 1]) {
@@ -334,7 +332,7 @@ export class Megazorg {
     for (const q of this.guns) if (q.sec === s.key && q.layer === s.at) {
       const p = this.gunAt(q);
       P.explosion(p.x, p.y, '#ffb347', 1);
-      this.toss(q.layer ? 'gun.steel' : 'gun.gold', p.x, p.y, q.a, 1, 1, 0.5);
+      this.toss(`gun.${LAYERS[q.layer]}`, p.x, p.y, q.a, 1, 1, 0.5);
     }
     s.hp[s.at] = 0;
     s.at++;
@@ -402,7 +400,7 @@ export class Megazorg {
 
   /** What a section loses with the layer it's just lost. `whole`: the limb itself comes away. */
   shed(s, whole) {
-    const L = ['gold', 'steel'][s.at], o = this.pt(0, 0), la = this.lean.a, g = this.game;
+    const L = LAYERS[s.at], o = this.pt(0, 0), la = this.lean.a, g = this.game;
     if (s.key === 'chest') {
       if (L) {
         this.toss(`chest.${L}`, o.x, o.y, la, 8, 1, 1.5);
@@ -433,50 +431,32 @@ export class Megazorg {
         const f = this.feather(side, i % 2, i / 8);
         this.toss(`feather.${L}`, f.x, f.y, f.a, 1, 0.9 * f.l, 0);
       }
-      if (L === 'gold') for (let i = 0; i < 14; i++) g.particles.add('spark', this.x + rand(-170, 170), this.y - rand(90, 240), rand(-90, 90), rand(-60, 60), rand(0.6, 1.3), 2, i % 2 ? AMBER : '#6d98ff');
+      if (!s.at) for (let i = 0; i < 14; i++) g.particles.add('spark', this.x + rand(-170, 170), this.y - rand(90, 240), rand(-90, 90), rand(-60, 60), rand(0.6, 1.3), 2, i % 2 ? AMBER : '#6d98ff');
     }
   }
 
-  /** A length of serpent. The first layer is only its scales. */
+  /** A length of serpent. The first layer is only the shell of it. */
   tossCoil(a, b, u, L, whole) {
-    const l = Math.hypot(b.x - a.x, b.y - a.y) + 6, w = lerp(22, 12, u) * (whole ? 1 : 0.7), [, dark, mid, light] = SCALES[L];
+    const l = Math.hypot(b.x - a.x, b.y - a.y) + 6, w = lerp(22, 12, u) * (whole ? 1 : 0.8);
     addWreckage(this.game, {
       shape: 'rod', len: l * 0.8, thick: w, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, a: Math.atan2(b.y - a.y, b.x - a.x), av: rand(-7, 7), t: 0, rest: false, life: 7, mass: whole ? 0.5 : 0, vx: rand(-220, 120), vy: -rand(80, 320),
       draw: (ctx) => {
-        for (const [k, color, d] of [[1.24, '#090510', 0], [1, dark, 0], [0.6, mid, -1.5], [0.18, light, -w * 0.24]]) {
-          ctx.fillStyle = color;
-          ctx.fillRect(-l / 2 - (k > 1 ? 1.5 : 0), d - (w * k) / 2, l + (k > 1 ? 3 : 0), w * k);
+        ctx.scale(w / 24, w / 24);
+        for (const s of [-1, 0, 1]) {
+          ctx.save();
+          ctx.translate((s * (l / 3) * 24) / w, 0);
+          piece(ctx, `link.${L}`, { wear: 2 });
+          ctx.restore();
         }
       },
     });
   }
 
-  /** The sun off its crown. It's round, so it rolls. */
+  /** The disc off its crown. It's round, so it rolls. */
   dropSun(h, a) {
-    const p = this.off(h, a, -13, -71);
+    const p = this.off(h, a, ...SUN);
     this.toss('crown', h.x, h.y, a, 3, 1, 0.3);
-    addWreckage(this.game, {
-      shape: 'ball', r: 27, x: p.x, y: p.y, a: 0, av: -3, t: 0, rest: false, life: 9, mass: 2.2, vx: -190, vy: -210,
-      draw: (ctx) => {
-        const q = ctx.createRadialGradient(-8, -9, 2, 0, 0, 28);
-        [[0, '#fff0e6'], [0.3, '#ff9b74'], [0.7, '#d64626'], [1, '#6a1408']].forEach(([o, k]) => q.addColorStop(o, k));
-        ctx.fillStyle = q;
-        ctx.strokeStyle = '#ffd670';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, 26, 0, TAU);
-        ctx.fill();
-        ctx.stroke();
-        ctx.strokeStyle = 'rgba(60,10,4,0.8)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-17, 0);
-        ctx.lineTo(17, 0);
-        ctx.moveTo(0, -17);
-        ctx.lineTo(0, 17);
-        ctx.stroke();
-      },
-    });
+    addWreckage(this.game, { shape: 'ball', r: 27, x: p.x, y: p.y, a: 0, av: -3, t: 0, rest: false, life: 9, mass: 2.2, vx: -190, vy: -210, draw: (ctx) => piece(ctx, 'sun', { wear: 1 }) });
   }
 
   dropNuke() {
@@ -889,7 +869,7 @@ export class Megazorg {
   draw(ctx, x, y, t) {
     const g = this.game, S = this.sections, { W } = g, glow = (c, r) => g.sprites.glow(c, r);
     const turned = (o, a, fn) => { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(a); fn(); ctx.restore(); };
-    const look = (s) => ['gold', 'steel'][s.at], lit = (s) => (s.at ? 0.3 + 0.7 * this.lit : this.lit) * (0.86 + 0.14 * Math.sin(t * 7)), o = (s) => ({ wear: this.wear(s), glow: lit(s), flash: s.flash });
+    const look = (s) => LAYERS[s.at], lit = (s) => (s.at ? 0.3 + 0.7 * this.lit : this.lit) * (0.86 + 0.14 * Math.sin(t * 7)), o = (s) => ({ wear: this.wear(s), glow: lit(s), flash: s.flash });
     for (const c of this.clouds) drawCloud(ctx, c, glow);
     ctx.save();
     // It stands behind the road, a long way down.
@@ -933,13 +913,7 @@ export class Megazorg {
         ctx.restore();
       }
       // What's been burnt out.
-      for (const [k, [cx, cy], r] of [['chest', AT.heart, 48], ['waist', AT.dynamo, 38]]) if (S[k].gone) this.ember(ctx, glow, cx, cy, r, t);
-      // Lost in the dark, further down.
-      const q = ctx.createLinearGradient(0, 118, 0, 220);
-      q.addColorStop(0, 'rgba(5,7,18,0)');
-      q.addColorStop(1, 'rgba(5,7,18,0.94)');
-      ctx.fillStyle = q;
-      ctx.fillRect(-150, 118, 300, 230);
+      for (const [k, [cx, cy], r] of [['chest', AT.heart, 38], ['waist', AT.dynamo, 28]]) if (S[k].gone) this.ember(ctx, cx, cy, r, t);
     });
     this.drawHead(ctx, S.head, look(S.head), o(S.head), turned);
     if (!S.arm.gone) {
@@ -951,7 +925,7 @@ export class Megazorg {
       piece(ctx, 'ram.core', bare ? o(S.ram) : { glow: this.lit });
       flywheel(ctx, glow, this.turn, 0.35 + 0.65 * this.lit);
     };
-    if (S.ram.gone) turned(r, 0, () => this.ember(ctx, glow, 0, 0, 26, t));
+    if (S.ram.gone) turned(r, 0, () => this.ember(ctx, 0, 0, 26, t));
     else if (bare) turned(r, this.ramTurn, shoulder);
     else {
       if (this.out > 8) { // what its head was hiding, and what it's on the end of
@@ -965,7 +939,7 @@ export class Megazorg {
       if (!this.gunLive(q)) continue;
       turned(this.gunAt(q), q.a, () => {
         ctx.translate(-q.kick * 7, 0);
-        piece(ctx, q.layer ? 'gun.steel' : 'gun.gold', { glow: this.lit });
+        piece(ctx, `gun.${LAYERS[q.layer]}`, { glow: this.lit });
         if (q.hot > 0) {
           ctx.globalCompositeOperation = 'lighter';
           const k = 20 * q.hot;
@@ -976,47 +950,30 @@ export class Megazorg {
     ctx.restore();
   }
 
-  ember(ctx, glow, x, y, r, t) {
-    const a = ctx.globalAlpha;
+  /** What's left where a core was: a hole with a fire in it. */
+  ember(ctx, x, y, r, t) {
+    const k = 0.75 + 0.25 * Math.sin(t * 5 + x);
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = a * (0.4 + 0.2 * Math.sin(t * 5 + x));
-    ctx.drawImage(glow('#ff5a2a', 16), x - r, y - r, r * 2, r * 2);
-    ctx.globalAlpha = a;
+    for (const [q, a] of [[1, 0.1], [0.68, 0.16], [0.4, 0.3], [0.18, 0.5]]) {
+      ctx.fillStyle = `rgba(255,${q < 0.3 ? 170 : 90},42,${a * k})`;
+      ctx.beginPath();
+      ctx.arc(x, y, r * q, 0, TAU);
+      ctx.fill();
+    }
     ctx.globalCompositeOperation = 'source-over';
   }
 
   drawWings(ctx, s, o) {
-    const L = ['gold', 'steel'][s.at];
+    const L = LAYERS[s.at];
     for (const side of [-1, 1]) {
-      const root = this.pt(...AT.wings[side < 0 ? 0 : 1]), k = lerp(0.16, 0.86, this.spread.a) + this.lean.a * side, tip = { x: root.x + side * Math.sin(k) * BONE, y: root.y - Math.cos(k) * BONE };
+      const root = this.pt(...AT.wings[side < 0 ? 0 : 1]), k = lerp(0.16, 0.86, this.spread.a) + this.lean.a * side;
+      const put = (f, l, name, q) => { ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a); ctx.scale(l, side * l); piece(ctx, name, q); ctx.restore(); };
       if (L) for (const [row, n] of [[0, 9], [1, 7]]) for (let i = 0; i < n; i++) {
         const f = this.feather(side, row, i / (n - 1));
-        ctx.save();
-        ctx.translate(f.x, f.y);
-        ctx.rotate(f.a);
-        ctx.scale(f.l, side * f.l);
-        piece(ctx, `feather.${L}`, { ...o, wear: i % 3 === row ? o.wear : 0 });
-        ctx.restore();
+        put(f, f.l, `feather.${L}`, { ...o, wear: i % 3 === row ? o.wear : 0 });
       }
-      // The bone.
-      ctx.lineCap = 'round';
-      for (const [w, color, d] of [[17, '#090510', 0], [13, '#272e3d', 0], [8, '#505d74', -1.5], [2.6, '#9caac6', -3.6]]) {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = w;
-        ctx.beginPath();
-        ctx.moveTo(root.x, root.y + d);
-        ctx.lineTo(tip.x, tip.y + d);
-        ctx.stroke();
-      }
-      if (L === 'gold') for (let i = 0; i < 6; i++) {
-        const f = this.feather(side, 1, i / 5.4);
-        ctx.save();
-        ctx.translate(f.x, f.y);
-        ctx.rotate(f.a);
-        ctx.scale(1, side);
-        piece(ctx, 'covert', { glow: o.glow });
-        ctx.restore();
-      }
+      put({ ...root, a: Math.atan2(-Math.cos(k), side * Math.sin(k)) }, 1, 'bone', { glow: L ? o.glow : 0 });
+      if (!s.at) for (let i = 0; i < 6; i++) put(this.feather(side, 1, i / 5.4), 1, 'covert');
     }
   }
 
@@ -1035,13 +992,15 @@ export class Megazorg {
     turned(this.skull, this.nod.a + this.lean.a, () => {
       if (!s.at) {
         piece(ctx, 'crown', o);
-        // The sun on its crown fills up as it gets ready for something.
-        const k = Math.max(this.charge, this.mode === 'calm' ? 0 : 1) * this.lit, r = 34 + 26 * k;
+        // The disc on its crown fills up as it gets ready for something.
+        const k = Math.max(this.charge, this.mode === 'calm' ? 0 : 1) * this.lit, r = 34 + 22 * k;
+        ctx.save();
+        ctx.translate(...SUN);
+        piece(ctx, 'sun', { ...o, glow: 0.2 + 0.8 * k });
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.25 + 0.6 * k;
-        ctx.drawImage(this.game.sprites.glow('#ff9a4a', 20), -13 - r, -71 - r, r * 2, r * 2);
-        ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 0.12 + 0.48 * k;
+        ctx.drawImage(this.game.sprites.glow(AMBER, 20), -r, -r, r * 2, r * 2);
+        ctx.restore();
       }
       ctx.save();
       ctx.translate(-34, 13);
@@ -1052,18 +1011,7 @@ export class Megazorg {
       const gazing = this.mode === 'gaze' && this.state === 'fight' && this.look;
       piece(ctx, `head.${L}`, gazing ? { ...o, glow: 1 } : o);
       if (!gazing || this.fresh) return;
-      if (this.on > C.gaze.warn && !this.look.open) { // blinking
-        ctx.fillStyle = s.at ? '#3d485c' : '#8a5a16';
-        ctx.strokeStyle = '#090510';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(-50, -9);
-        ctx.quadraticCurveTo(-33, -21, -15, -10);
-        ctx.quadraticCurveTo(-33, -1, -50, -9);
-        ctx.fill();
-        ctx.stroke();
-        return;
-      }
+      if (this.on > C.gaze.warn && !this.look.open) return piece(ctx, 'shutter'); // blinking
       const r = 20 + 16 * clamp(this.on / C.gaze.warn, 0, 1);
       ctx.globalCompositeOperation = 'lighter';
       ctx.drawImage(this.game.sprites.glow(s.at ? '#ff5a3a' : '#ffd27a', 14), -34 - r, -10 - r, r * 2, r * 2);
@@ -1072,27 +1020,23 @@ export class Megazorg {
   }
 
   drawSnake(ctx, s, o, t) {
-    const h = this.snake, n = 17, L = ['gold', 'steel'][s.at], C6 = SCALES[L], pts = Array.from({ length: n + 1 }, (_, i) => this.spine(i / n));
+    const h = this.snake, n = 17, L = LAYERS[s.at], pts = Array.from({ length: n + 1 }, (_, i) => this.spine(i / n));
+    // Links on a hose. They draw apart as it stretches.
     ctx.lineCap = ctx.lineJoin = 'round';
-    for (const [k, color, d] of [[1, C6[0], 0], [0.8, C6[1], 0], [0.52, C6[2], -1.5], [0.16, C6[3], -4]]) for (let i = 0; i < n; i++) {
+    ctx.beginPath();
+    for (const p of pts) ctx.lineTo(p.x, p.y);
+    for (const [w, color] of [[11, '#8197c1'], [9.4, '#26335a'], [4.5, '#4b5e8b']]) {
+      ctx.lineWidth = w;
       ctx.strokeStyle = color;
-      ctx.lineWidth = lerp(25, 13 + 7 * this.coil, i / n) * k;
-      ctx.beginPath();
-      ctx.moveTo(pts[i].x, pts[i].y + d);
-      ctx.lineTo(pts[i + 1].x, pts[i + 1].y + d);
       ctx.stroke();
     }
-    for (let i = 1; i < n; i += 2) {
-      const w = lerp(11, 6 + 3 * this.coil, i / n);
+    for (let i = 0; i < n; i++) {
+      const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[i + 1], k = lerp(25, 14 + 7 * this.coil, i / n) / 24;
       ctx.save();
-      ctx.translate(pts[i].x, pts[i].y);
-      ctx.rotate(Math.atan2(pts[i + 1].y - pts[i - 1].y, pts[i + 1].x - pts[i - 1].x));
-      ctx.fillStyle = C6[0];
-      ctx.fillRect(-3.4, -w - 1.4, 6.8, w * 2 + 2.8);
-      ctx.fillStyle = C6[4];
-      ctx.fillRect(-2.2, -w, 4.4, w * 2);
-      ctx.fillStyle = C6[5];
-      ctx.fillRect(-2.2, -w * 0.7, 4.4, w * 0.36);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x));
+      ctx.scale(clamp(Math.hypot(b.x - p.x, b.y - p.y) / 24, k, k * 1.35), k);
+      piece(ctx, `link.${L}`, { ...o, wear: i % 3 ? 0 : o.wear });
       ctx.restore();
     }
     ctx.save();

@@ -86,7 +86,7 @@ export const BEASTS = {
       b.a = f.a;
       b.dive = F.hang + rand(0, 0.16);
       b.go = false;
-      b.steel = z.sections.wings.at > 0;
+      b.bare = z.sections.wings.at > 0;
       z.spread.v -= 1.2;
       g.sfx.play('featherAway');
     }
@@ -235,7 +235,7 @@ export function beam(z, g) {
 }
 
 function drawGaze(ctx, z, g, t) {
-  const G = C.gaze, L = z.look, b = beam(z, g), k = clamp(z.on / z.quick(G.warn), 0, 1), steel = z.sections.head.at > 0, hot = steel ? '#ff5a3a' : '#ffc24a';
+  const G = C.gaze, L = z.look, b = beam(z, g), k = clamp(z.on / z.quick(G.warn), 0, 1), bare = z.sections.head.at > 0, hot = bare ? '#ff5a3a' : '#ffc24a';
   const line = (w, color) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.lineTo(b.x1, b.y1); ctx.stroke(); };
   ctx.save();
   ctx.lineCap = 'round';
@@ -258,7 +258,7 @@ function drawGaze(ctx, z, g, t) {
   const w = G.width + Math.sin(t * 70) * 1.4;
   line(w * 5, hexToRgba(hot, 0.16));
   line(w * 2.5, hexToRgba(hot, 0.5));
-  line(w * 1.7, steel ? 'rgba(255,190,170,0.9)' : 'rgba(255,232,170,0.9)');
+  line(w * 1.7, bare ? 'rgba(255,190,170,0.9)' : 'rgba(255,232,170,0.9)');
   line(w * 0.8, '#ffffff');
   const S = g.sprites;
   for (const [x, y, r] of [[b.x0, b.y0, 46], ...(b.lands ? [[b.x1, b.y1, 62]] : [])]) ctx.drawImage(S.glow(hot, 20), x - r, y - r, r * 2, r * 2);
@@ -297,7 +297,7 @@ export function drawFeather(ctx, b, x, y, sprites) {
   ctx.globalCompositeOperation = 'source-over';
   ctx.scale(0.5, 0.5);
   ctx.translate(-52, 0);
-  piece(ctx, b.steel ? 'feather.steel' : 'feather.gold', { glow: 1 });
+  piece(ctx, b.bare ? 'feather.works' : 'feather.armour', { glow: 1 });
   ctx.restore();
 }
 
@@ -398,25 +398,28 @@ function drawLane(ctx, z, t) {
   ctx.restore();
 }
 
-/** Its neck: steel sleeves, each sliding out of the last, with the hoses that drive them. */
+/** Its neck: sleeves, each sliding out of the last, with the hoses that drive them. */
 export function drawNeck(ctx, from, to) {
   const l = Math.hypot(to.x - from.x, to.y - from.y);
   if (l < 8) return;
-  const n = Math.min(6, 2 + Math.floor(l / 90)), bar = (x0, x1, r, stops) => {
+  const n = Math.min(6, 2 + Math.floor(l / 90)), bar = (x0, x1, r, colors, edge) => {
     const q = ctx.createLinearGradient(0, -r, 0, r);
-    stops.forEach(([o, c]) => q.addColorStop(o, c));
-    ctx.fillStyle = '#07060c';
-    ctx.fillRect(x0 - 1.5, -r - 1.8, x1 - x0 + 3, r * 2 + 3.6);
+    colors.forEach((c, i) => q.addColorStop(i / 2, c));
     ctx.fillStyle = q;
-    ctx.fillRect(x0, -r, x1 - x0, r * 2);
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.roundRect(x0, -r, x1 - x0, r * 2, 3);
+    ctx.fill();
+    ctx.stroke();
   };
   ctx.save();
   ctx.translate(from.x, from.y);
   ctx.rotate(Math.atan2(to.y - from.y, to.x - from.x));
   ctx.lineCap = 'round';
-  for (const [s, color] of [[1, '#b03a24'], [-1, '#2343bd']]) { // they hang when it's slack
+  for (const [s, dark, light] of [[1, '#52321f', '#a8704a'], [-1, '#192344', '#4b5e8b']]) { // they hang when it's slack
     const sag = 16 + 40 * Math.exp(-l / 260);
-    for (const [w, c] of [[7, '#07060c'], [4.4, color], [1.2, 'rgba(255,255,255,0.45)']]) {
+    for (const [w, c] of [[6.4, dark], [3, light]]) {
       ctx.strokeStyle = c;
       ctx.lineWidth = w;
       ctx.beginPath();
@@ -427,8 +430,8 @@ export function drawNeck(ctx, from, to) {
   }
   for (let i = 0; i < n; i++) {
     const r = 18 - i * (9 / n), x0 = (l * i) / n, x1 = (l * (i + 1)) / n;
-    bar(x0, x1, r, [[0, '#39435a'], [0.26, '#e8f0ff'], [0.42, '#93a3c0'], [1, '#1c2231']]);
-    bar(x1 - 9, x1, r + 2.5, [[0, '#7a4a0c'], [0.28, '#fff0b8'], [0.5, '#d2942a'], [1, '#4a2806']]);
+    bar(x0, x1, r, ['#8197c1', '#526993', '#2d3d66'], 'rgba(188,211,255,0.5)');
+    bar(x1 - 9, x1, r + 2.5, ['#e8c587', '#b0874a', '#664926'], 'rgba(255,233,192,0.6)');
   }
   ctx.restore();
 }

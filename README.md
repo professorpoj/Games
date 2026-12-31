@@ -524,7 +524,7 @@ It isn't moved step by step: where its whole body is, is one function of time (`
 
 ### Armada Arsenal MegaZorg (the final boss)
 
-After wave 60, in the core, a machine god off a temple wall rises out of the dark. It's a chimera: a **falcon's** head and wings, a **lion** for a chest, a **ram** for a shoulder and a **serpent** for a tail. It's so big it stands behind the road and only its top half shows.
+After wave 60, in the core, a war machine a mile high rises out of the dark. It's a chimera: a **falcon's** head and wings, a **lion** for a chest, a **ram** for a shoulder and a **serpent** for a tail. It's so big it stands behind the road and only its top half shows.
 
 **Every animal has its own attack, and losing the animal loses the attack:**
 
@@ -545,11 +545,13 @@ After wave 60, in the core, a machine god off a temple wall rises out of the dar
 | Every layer of armour | **Cannons** that each pick their own moment, and now and then fire together in a **broadside** |
 | Bare cores | **Overload**: rings of plasma, once there's nothing else left |
 
-**Take it apart.** Eight sections wear **gold** over **steel**, and each layer has its own cannons, which come off with it. Under the steel of the chest, waist and ram are the **three cores** that run it: a fusion heart, a dynamo and a flywheel. Cores take 1.5x damage. Each one you destroy puts its lights out for about 3 seconds, and **when all three are gone, it falls**. The falcon, the wings, the serpent and the arms are up to you.
+**Take it apart.** Eight sections wear **armour** over their **works** (the bare machinery), and each layer has its own cannons, which come off with it. Inside the works of the chest, waist and ram are the **three cores** that run it: a fusion heart, a dynamo and a flywheel. Cores take 1.5x damage. Each one you destroy puts its lights out for about 3 seconds, and **when all three are gone, it falls**. The falcon, the wings, the serpent and the arms are up to you.
 
 **Tactical nukes** are thrown at where you were, and a marker shows the spot. The inner circle is the blast, which kills. The outer circle is its **EMP: it knocks out your missiles, and every neon laser on your ship and your wingmen, for 12 seconds** (see **EMPs**). Get clear, raise a shield that stops blasts (purple or better), or **shoot it out of the air**.
 
 It pays 100,000, plus 2,500 a layer and 10,000 a core. Your own NUKE strips a layer of armour off everything, but it can't finish a core. When it's beaten, the Antimatter Bomb arrives by itself.
+
+**How it's drawn:** in the same plain style as the mothership and MechaJelly, out of simple shapes laid one over another, each with one soft gradient, a thin light edge and a soft shadow. The detail is all machinery: hinges, pistons, bellows, fans, gears, vents, hoses, a drum of rounds, a mane of plates like a jet nozzle's, a horn that's a coil of collars, and a serpent of links on a hose that draw apart as it stretches. As it's worn down, panels blow out of it and there are fires inside. All of it is in `js/zorgart.js`.
 
 Its joints are springs, so every hit and every recoil rocks it. The flames are puffs of burning gas that the air slows, swells and lifts. The animals are in `js/beasts.js` and the body in `js/megazorg.js`. Tuning is `ZORG` in `js/config.js`. To try it: `?wave=60&boss&give=U20W16H5P9B9S16`.
 

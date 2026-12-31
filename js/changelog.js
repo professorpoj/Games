@@ -1,6 +1,11 @@
 // What's new, for the UPDATES page on the title screen: newest day first, and newest first within
 // each day. Add to the top as things change. Each entry is [name, what it means for you].
 export const CHANGELOG = [
+  ['December 31, 2026', [
+    ['Missiles have ammo and tiers', 'MISSILE now works like PULSE. You start with 2 rounds, carry up to 5, and an H pickup restocks one. Each press fires 5 missiles that find a target each. With 5 aboard, the next H moves you up a tier: they hit harder, fly faster, turn tighter and lock on from further away.'],
+    ['A quicker ship', 'The joystick is 25% more sensitive: 25% more speed wherever you hold it, and the ship gets going almost twice as hard.'],
+    ['THROTTLE waits until wave 30', 'T pickups no longer turn up before you need them.'],
+  ]],
   ['December 29, 2026', [
     ['Full screen on iPhone', 'iPhones now have a FULLSCREEN button too. It shows how to put the game on your Home Screen, which takes 10 seconds and gets rid of the browser bars for good. It has its own icon there.'],
     ['Debris sounds', 'Wreckage no longer pings when it lands. Now it thumps down with a low rumble and grinds along the ground, louder for bigger and faster pieces. Armour plates and guns tear off with the same crunch and scrape.'],

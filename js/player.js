@@ -1,4 +1,4 @@
-import { PLAYER, GROUND_H, WINGMAN, SHIELD, OVERDRIVE, HOMING, REAR } from './config.js';
+import { PLAYER, GROUND_H, WINGMAN, SHIELD, OVERDRIVE, REAR } from './config.js';
 import { clamp, damp } from './utils.js';
 import { loadout, drawCannons, drawCannon } from './cannons.js';
 
@@ -23,10 +23,9 @@ export class Player {
     this.vx = this.vy = 0;
     this.alive = false;
     this.power = 1;
-    this.overdrive = 0;
-    this.homing = 0;      // missiles per salvo (0 = no launcher yet)
+    this.overdrive = 0;   // U levels past max power: 1-7 orange, 8-14 red, 15-16 neon lasers
     this.bombCd = 0;      // short gap between dumb bomb drops
-    this.missileCd = 0;   // P levels past max power: 1-7 orange, 8-14 red, 15-16 neon lasers
+    this.missileCd = 0;   // and between missile rounds
     this.laser = 0;       // neon laser output, ramps 0..1 while FIRE is held
     this.emp = 0;         // seconds until the neon lasers work again (see Game.pulseHit)
     this.tilt = 0;
@@ -336,13 +335,8 @@ export class Player {
     // needed) while more than WINGMAN.bombCrowd enemies are on screen, aimed at the
     // densest cluster ahead.
     const crowded = this.game.enemiesOnScreen > WINGMAN.bombCrowd;
-    // Homing missile salvo (hold MISSILE to keep firing as it reloads).
     this.missileCd = Math.max(0, this.missileCd - dt);
     this.bombCd = Math.max(0, this.bombCd - dt);
-    if (input.missile && this.homing > 0 && this.missileCd <= 0 && this.entry <= 0) {
-      this.game.fireHomingSalvo(this.x + 6, this.y, this.homing, this.homingTier);
-      this.missileCd = HOMING.cooldown;
-    }
 
     for (const w of this.wings) {
       if (w.level < WINGMAN.bombLevel) continue;

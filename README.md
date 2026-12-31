@@ -59,7 +59,7 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted run 
 | **FIRE** (hold) | Space / , / . | Shoot |
 | **SHIELD** (tap on / tap off) | V / E | Bubble that destroys the enemy rounds touching it. How long it lasts and what it stops depend on its level (see **Shield levels** below). It recharges 5x slower than it drains |
 | **THROTTLE** (tap on / tap off, once collected) | T / Shift | Full afterburner to run past a swarm you can't beat (see **Throttle** below). Runs on a meter like the shield's |
-| **MISSILE** (appears once you have an H; hold to keep firing) | M / Q | Fires a salvo of homing missiles, one per H level, each chasing one of the nearest enemies. Reloads in 1.6 s |
+| **MISSILE** (tap) | M / Q | Fires a salvo of 5 homing missiles that each find a target of their own. Uses one of your missile rounds |
 | **PULSE** | X / C | Shockwave that sweeps the screen and hits every enemy ship once for 14 damage, or more at a higher power tier (doesn't touch bullets). Uses one pulse: you start with 2, pink **P** pickups add one (carry up to 5, then they raise its power) |
 | **BOMB** | B / L | Drops a very heavy **dumb bomb** (see below). Uses one bomb: you start with 3, amber **B** pickups add one (carry up to 5, then they raise its power tier) |
 | **NUKE** (appears while you carry one; **hold** it) | N (hold) | Drops the nuke (see **NUKE** below). It only goes off if you hold the button for 0.6 s (a ring fills up), so it can't be launched by accident, and each one needs a fresh press |
@@ -67,16 +67,24 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted run 
 | Pause button | P / Esc | Pause |
 
 - **Dumb bomb:** it leaves the ship with **the ship's own velocity** at the moment you let go (move right while dropping and it carries forward; climb and it's tossed up first), then **only gravity** acts on it (700 units/s², no air resistance), so it flies a true parabola, nose following its flight path. Mass doesn't change how fast it falls, but it hits hard: it explodes on contact with the ground, a vehicle, an enemy ship or the mothership, and the **damage scales radially from the impact point**: **3x the pulse** at ground zero (42 to ships and vehicles, 60 to the mothership) falling linearly to nothing 160 units out, measured to each target's nearest edge. The blast also shoves enemy ships away and kicks vehicles up on their suspension. It never hurts you. Tuning is `BOMB` (and `PULSE`) in `js/config.js`.
-- **Ammo:** missiles reload on their own, but pulses and bombs don't: each needs its own pickup. P and B drop separately at the same rate (Bulwarks drop each 40% of the time, and every beaten boss drops one of each). The HUD shows your stock next to your lives (pink P pips, then amber B pips), and the buttons dim when empty. After you lose a ship you respawn with at least 2 pulses and 3 bombs.
-- **Pulse, bomb and missile power tiers:** once you're carrying the most you can (5 pulses, 5 bombs, or missiles x5), the next **P**, **B** or **H** pickup raises that weapon's **power tier** and your stock drops to 3, so an upgrade uses up three pickups. Fill up again for tier 3. Losing a ship costs one tier of each. With 5 aboard at tier 3, a P or a B is worth 2,000 points and an H 5,000. The stock on the HUD and the buttons take the tier's colour, and the buttons show **II** or **III**.
+- **Ammo:** nothing reloads by itself. Pulses, missiles and bombs each need their own pickup: **P**, **H** and **B**. They drop separately at the same rate (Bulwarks drop each 40% of the time, and every beaten boss drops one of each). The HUD shows your stock next to your lives (pink P pips, orange H pips, then amber B pips), and the buttons dim when empty. You start with 2 pulses, 2 missile rounds and 3 bombs, and after you lose a ship you respawn with at least that many.
+- **Pulse, bomb and missile power tiers:** once you're carrying the most you can (5 pulses, 5 missile rounds or 5 bombs), the next **P**, **B** or **H** pickup raises that weapon's **power tier** and your stock drops to 3, so an upgrade uses up three pickups. Fill up again for tier 3. Losing a ship costs one tier of each. With 5 aboard at tier 3, another one is worth 2,000 points. The stock on the HUD and the buttons take the tier's colour, and the buttons show **II** or **III**.
 
-  | Tier | Pulse damage (ships / bosses) | Pulse shove | Bomb damage | Bomb blast radius | Damage per missile | Missile splash | Missile speed |
-  |---|---|---|---|---|---|---|---|
-  | 1 | 14 / 20 | none | 42 | 160 | 5 | none | Mach 0.6 |
-  | 2 (red) | 22 / 32 | 170 | 63 | 195 | 10 | 55 | Mach 0.9 |
-  | 3 (violet) | 34 / 48 | 320 | 91 | 235 | 18 | 85 | Mach 1.55 |
+  | Tier | Pulse damage (ships / bosses) | Pulse shove | Bomb damage | Bomb blast radius |
+  |---|---|---|---|---|
+  | 1 | 14 / 20 | none | 42 | 160 |
+  | 2 (red) | 22 / 32 | 170 | 63 | 195 |
+  | 3 (violet) | 34 / 48 | 320 | 91 | 235 |
+
+  | Tier | Damage per missile (5 in a round) | Splash | Speed | Homing radius | Tightest turn at full speed |
+  |---|---|---|---|---|---|
+  | 1 | 14 | 50 | Mach 0.72 | 340 | 72 |
+  | 2 (red) | 26 | 80 | Mach 0.98 | 560 | 61 |
+  | 3 (violet) | 45 | 115 | Mach 1.75 | the whole screen | 58 |
 
   Stronger pulses throw enemy ships outward as the front goes past them, and vehicles take the same extra damage.
+
+  **Homing:** missiles leave in a fan and level out, each looking for something to chase within its homing radius. They share the targets out: a ship that already has enough on the way to kill it is left alone, so a swarm gets one each and a big target gets several.
 
   **Tier 3 missiles are supersonic.** They boom as they break the sound barrier, then trail a shock cone (drawn at the real Mach angle) whose shock wave shoves light enemy ships aside without hurting them (see **Shock waves and air pressure**). Missiles brake in hard turns, so the fast ones don't end up circling. Anything inside the splash takes half damage. A heavier bomb falls exactly as fast as a light one. Tuning is `tiers` in `PULSE`, `BOMB` and `HOMING`, plus `TIER_UP`.
 - **Engine sounds:** trucks, tanks, trains, hover tanks, robot dogs, the Titan and the troopers' jetpacks each have their own engine note. Revs follow their real speed, they get louder as they work harder, and in stereo they come from where they are on the screen. Hover tanks are the exception: they ride on **plasma boosters**, a rush of burning gas that roars with the thrust they're putting out. **Servos** whir when a turret or a robot arm is actually turning to a new target, and stop when it does. There's one voice per kind of machine, so a crowd doesn't become a roar. Tuning is `VOICES` in `js/engines.js`.
@@ -106,7 +114,7 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted run 
   A cyan shield lets bombs straight through, so dodge the crosshairs until you reach purple. The shield button, its ring, the bubble and the HUD meter all take the tier's colour, and the HUD shows `S<level> <seconds>s`. S drops are rare (any enemy at 20% of its normal drop chance, Bulwarks 30%, and every beaten boss drops one). At level 20 an S is worth 3,000 points. Tuning is `SHIELD` in `js/config.js`.
 - **Ship looks** (pause menu, **SHIP** button with a live preview): Original, WW1 biplane or X-fighter (four wings crossing in an X with a pointed fuselage). Wingmen match. Purely visual: the hitbox, speed, guns and upgrades are the same, and the choice is remembered.
 - **Cannon modules:** every **U** bolts another gun on to your ship, or rebuilds one bigger, in the colour of the bolts it fires: light blue autocannons, then orange heavy cannons with cooling rings and an ammo drum, then red armoured twin barrels, then two pink neon laser emitters. There's a mount for each of the 7 beams on all three ship looks, they recoil and heat up as you fire, and losing power takes them off again. **R** guns get smaller ones under the tail. Only for show: the hitbox is the same. The code is `js/cannons.js`.
-- **Joystick:** the stick appears wherever your left thumb lands and follows it if you drag past the edge, so changing direction is always instant. It has a small dead zone and a gentle response curve for fine adjustments.
+- **Joystick:** the stick appears wherever your left thumb lands and follows it if you drag past the edge, so changing direction is always instant. It has a small dead zone and a gentle response curve for fine adjustments. The ship does 425 units/s flat out and gets most of the way there in about 25 ms. Tuning is `speed` and `response` in `PLAYER`, and `CONTROLS`.
 - **Auto-fire** can be turned on in the menu.
 
 ## Mechanics
@@ -120,7 +128,7 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted run 
   - **Red** (U #8–14): **1.5×**.
   - **Hot neon pink laser** (U #15–16, the 4th tier): the two inner straight chains become continuous lasers (at most **2 lasers**). Each ramps to full power in 0.15 s when you press FIRE and stays on while you hold it, steadily melting everything in its path (enemies, vehicles, the mothership, shootable missiles) at **2×** the chain's damage rate, with molten sparks and embers where it cuts.
   - That's the upgrade cap: after it, U is worth 1,000 points. The HUD pips show each chain's tier (blue / orange / red / pink).
-- **Homing missiles** from the **extremely rare orange H** pickup: **one H always drops each time you beat the mothership or a pizza boss**, and any other destroyed enemy, ground vehicle or train car has just a **0.1% chance** (1 in 1,000) to drop one. The first H adds the MISSILE button (above SHIELD) firing 1 missile per salvo; each further H adds one more, up to **5 per salvo**. Missiles launch in a fan, accelerate, and home in on the nearest enemies (air units, ground vehicles or the mothership), switching to a new target if theirs is destroyed. After 5, an H is worth 5,000 points. The HUD shows `H#`.
+- **Homing missiles** from orange **H** pickups: each one is a round for the MISSILE button (above SHIELD), up to 5, and after that a power tier (see **Ammo** and **power tiers** above). They go for air units, ground vehicles and bosses alike, and pick a new target if theirs is destroyed first.
 - **Wingmen** from rare green **W** pickups (Bulwarks drop one half the time). There are two wingmen, top and bottom, and each has its own level:
   - Levels 1–3: 1, 2, then 3 beams, **green** at 0.5× damage
   - Level 4: all beams turn **blue** (0.8×, matching your ship's blue)
@@ -136,7 +144,7 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted run 
   - **It's an escape, not a shield.** Everything still hits you on the way through, and it comes at you faster. Pick your gap (or raise the shield as well).
   - It runs on a meter like the shield: a full burn lasts **2.5 s**, each further T makes it **3.5, 4.5, then 6 s**, and it recharges 5x slower than it burns. Tap again to cut it early. After that a T is worth 2,000 points, and losing a ship costs one level.
   - Ships, trucks, tanks, trains and robot dogs can all be outrun. **Bosses, the Titan and the full trooper squad keep up.**
-  - T drops from about 1 in 10 of the enemies that would drop something, 1 flagship or tank in 5, and half of beaten bosses. Tuning is `THROTTLE`.
+  - **It isn't in the game until wave 30:** no T drops before then. After that it's about 1 in 10 of the enemies that would drop something, 1 flagship or train in 5, and half of beaten bosses. Tuning is `THROTTLE`.
 - **Rear guns** from silver **R** pickups, fired with FIRE like the rest. The HUD shows `R#`, and losing a ship costs one level. At level 5 an R is worth 2,000 points. Beaten bosses and the Titan drop one half the time; tanks and flagships 15% of the time; other ships rarely. Tuning is `REAR`.
 
   | Level | Rear guns |

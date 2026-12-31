@@ -48,6 +48,7 @@ export class Input {
     this.analog = false;
     this.fire = false;
     this.pulseQueued = false;
+    this.missileQueued = false;
     this.bombQueued = false;
     this.shieldQueued = false;
     this.airQueued = false;
@@ -97,7 +98,7 @@ export class Input {
     this.keys.clear();
     this.pointers.clear();
     this.stick.id = null;
-    this.pulseQueued = this.bombQueued = this.shieldQueued = this.airQueued = this.throttleQueued = this.pauseQueued = false;
+    this.pulseQueued = this.missileQueued = this.bombQueued = this.shieldQueued = this.airQueued = this.throttleQueued = this.pauseQueued = false;
     for (const b of Object.values(this.btn)) b.down = false;
   }
 
@@ -106,6 +107,7 @@ export class Input {
     if (this.game.state === 'playing') e.preventDefault();
     if (down) {
       if (!e.repeat && KEYS.pulse.includes(e.code)) this.pulseQueued = true;
+      if (!e.repeat && KEYS.missile.includes(e.code)) this.missileQueued = true;
       if (!e.repeat && KEYS.bomb.includes(e.code)) this.bombQueued = true;
       if (!e.repeat && KEYS.shield.includes(e.code)) this.shieldQueued = true;
       if (!e.repeat && KEYS.air.includes(e.code)) this.airQueued = true;
@@ -133,6 +135,7 @@ export class Input {
       rec.kind = 'button';
       rec.button = this.pressTarget(p);
       if (rec.button === 'pulse') this.pulseQueued = true;
+      if (rec.button === 'missile') this.missileQueued = true;
       if (rec.button === 'bomb') this.bombQueued = true;
       if (rec.button === 'shield') this.shieldQueued = true;
       if (rec.button === 'air') this.airQueued = true;
@@ -162,7 +165,6 @@ export class Input {
     if (this.inFireCorner(p)) return 'fire';
     let best = null, bestD = Infinity;
     for (const [name, slack] of [['fire', 1.3], ['shield', 1.25], ['pulse', 1.25], ['missile', 1.2], ['bomb', 1.2], ['nuke', 1.15], ['air', 1.15], ['throttle', 1.15]]) {
-      if (name === 'missile' && !this.game.player.homing) continue; // hidden until the first H
       if (name === 'nuke' && !this.game.nukes && !this.game.finale.armed) continue; // only while carrying one
       if (name === 'air' && !this.game.airs) continue;
       if (name === 'throttle' && !this.game.throttle.level) continue;
@@ -252,16 +254,21 @@ export class Input {
       }
       this.moveX = x;
       this.moveY = y;
-      this.analog = false;
+      if (x || y) this.analog = false; // letting go of the stick stops the ship as hard as the stick starts it
     }
     this.fire = b.fire.down || any(KEYS.fire) || this.game.settings.autoFire;
-    this.missile = b.missile.down || any(KEYS.missile);
     this.nukeHeld = b.nuke.down || any(KEYS.nuke);
   }
 
   consumePulse() {
     const v = this.pulseQueued;
     this.pulseQueued = false;
+    return v;
+  }
+
+  consumeMissile() {
+    const v = this.missileQueued;
+    this.missileQueued = false;
     return v;
   }
 

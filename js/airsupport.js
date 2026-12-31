@@ -147,7 +147,7 @@ export class AirSupport {
     }
     if (this.missileCd <= 0) {
       this.missileCd = this.cfg.missileEvery;
-      g.fireHomingSalvo(this.x, this.y, this.cfg.salvo || 2);
+      g.fireSalvo(this.x, this.y, this.cfg.salvo || 2, C.missile);
     }
   }
 

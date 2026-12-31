@@ -226,8 +226,10 @@ export class Game {
     this.score = 0;
     this.lives = PLAYER.startLives;
     this.pulses = PLAYER.startPulses;
+    this.missiles = PLAYER.startMissiles;
     this.bombs = PLAYER.startBombs;
     this.pulseTier = 0;
+    this.missileTier = 0;
     this.bombTier = 0;
     this.nukes = 0;
     this.nukeHold = 0;
@@ -245,8 +247,6 @@ export class Game {
     this.player.overdrive = 0;
     this.player.laser = 0;
     this.player.clearWings();
-    this.player.homing = 0;
-    this.player.homingTier = 0;
     this.player.rear = 0;
     this.player.missileCd = 0;
     this.player.bombCd = 0;
@@ -354,7 +354,6 @@ export class Game {
     this.shake = Math.max(this.shake, small ? 6 : 12);
     if (v?.kind === 'dog') this.sfx.play('dogDown');
     else this.sfx.play('wreck', small ? 1 : 0);
-    if (Math.random() < HOMING.dropChance) this.spawnPowerup('H', x + 15, y - 30);
     if (!v || v.kind === 'dog') return; // a pack drops something for the last one (see dogs.js)
     if (v.kind === 'robot') {
       this.dropMinibossLoot(x, y);
@@ -366,10 +365,10 @@ export class Game {
       this.spawnPowerup('W', x, y - 30);
       this.maybeDropU(x - 30, y - 20);
       if (Math.random() < 0.25) this.spawnPowerup('A', x + 30, y - 50);
-      if (Math.random() < THROTTLE.bigDrop) this.spawnPowerup('T', x - 40, y - 60);
+      this.maybeDropT(x - 40, y - 60, THROTTLE.bigDrop);
     } else if (v.kind === 'golem') {
       this.maybeDropU(x, y - 20);
-      this.spawnPowerup(choose(['S', 'P', 'B', 'W', 'R', 'T']), x + 30, y - 30);
+      this.spawnPowerup(choose(['S', 'P', 'H', 'B', 'W', 'R', ...(this.director.wave < THROTTLE.from ? [] : ['T'])]), x + 30, y - 30);
     } else this.maybeDropU(x, y - 20, 0.35);
   }
 
@@ -430,11 +429,12 @@ export class Game {
     this.spawnPowerup('W', x + 20, y - 40);
     this.spawnPowerup('B', x - 30, y);
     this.spawnPowerup('P', x + 30, y);
+    this.spawnPowerup('H', x + 60, y + 30);
     if (Math.random() < REAR.bossDrop) this.spawnPowerup('R', x + 50, y - 20);
     if (Math.random() < 0.5) this.spawnPowerup('S', x, y - 60);
     if (Math.random() < NUKE.dropChance) this.spawnPowerup('N', x, y - 90);
     if (Math.random() < 0.5) this.spawnPowerup('A', x - 50, y - 50);
-    if (Math.random() < THROTTLE.bossDrop) this.spawnPowerup('T', x - 20, y + 60);
+    this.maybeDropT(x - 20, y + 60, THROTTLE.bossDrop);
   }
 
   /** The pickups a beaten boss leaves behind. */
@@ -446,9 +446,8 @@ export class Game {
     this.spawnPowerup('W', x - 30, y);
     if (Math.random() < REAR.bossDrop) this.spawnPowerup('R', x + 20, y - 80);
     if (Math.random() < 0.5) this.spawnPowerup('A', x + 50, y - 40);
-    if (Math.random() < THROTTLE.bossDrop) this.spawnPowerup('T', x - 60, y - 60);
+    this.maybeDropT(x - 60, y - 60, THROTTLE.bossDrop);
     if (Math.random() < NUKE.dropChance) this.spawnPowerup('N', x - 50, y + 80);
-    // Homing missiles: always exactly one H per boss beaten.
     this.spawnPowerup('H', x - 10, y - 60);
     if (visit >= 2) this.spawnPowerup('W', x - 60, y + 50);
   }
@@ -501,6 +500,11 @@ export class Game {
   /** Roll for a U (weapon upgrade) pickup: `chance` is scaled by U_DROP_RATE so U stays rare. */
   maybeDropU(x, y, chance = 1) {
     if (Math.random() < chance * U_DROP_RATE) this.spawnPowerup('U', x, y);
+  }
+
+  /** Roll for a T (throttle) pickup: none at all before wave THROTTLE.from. */
+  maybeDropT(x, y, chance) {
+    if (this.director.wave >= THROTTLE.from && Math.random() < chance) this.spawnPowerup('T', x, y);
   }
 
   spawnPowerup(kind, x, y) {
@@ -558,22 +562,22 @@ export class Game {
       this.maybeDropU(e.x, e.y);
       if (Math.random() < 0.4) this.spawnPowerup('B', e.x - 15, e.y + 20);
       if (Math.random() < 0.4) this.spawnPowerup('P', e.x + 15, e.y + 20);
+      if (Math.random() < 0.4) this.spawnPowerup('H', e.x + 30, e.y);
       if (Math.random() < 0.3) this.spawnPowerup('S', e.x, e.y - 30);
     } else {
-      // U, B (bomb) and P (pulse) roll separately, each at its own rate.
+      // U, B (bomb), P (pulse) and H (missiles) roll separately, each at its own rate.
       const drop = e.def.drop * (e.enhanced ? 2 : 1);
       this.maybeDropU(e.x, e.y, drop * 0.72);
       if (Math.random() < drop * 0.28) this.spawnPowerup('B', e.x, e.y);
       if (Math.random() < drop * 0.28) this.spawnPowerup('P', e.x, e.y + 14);
+      if (Math.random() < drop * 0.28) this.spawnPowerup('H', e.x, e.y - 14);
       if (Math.random() < drop * SHIELD.dropMul) this.spawnPowerup('S', e.x + 14, e.y);
     }
-    // Very rare homing-missile pickup from any enemy.
-    if (Math.random() < HOMING.dropChance) this.spawnPowerup('H', e.x, e.y + 20);
     // Rare wingman pickup (flagships drop one half the time).
     if (Math.random() < (big ? 0.5 : e.def.drop * WINGMAN.dropMul)) this.spawnPowerup('W', e.x, e.y - 20);
     if (Math.random() < (big ? REAR.bigDrop : e.def.drop * REAR.dropMul)) this.spawnPowerup('R', e.x + 20, e.y - 10);
     if (Math.random() < (big ? 0.2 : e.def.drop * AIR.dropMul)) this.spawnPowerup('A', e.x - 20, e.y - 10);
-    if (Math.random() < (big ? THROTTLE.bigDrop : e.def.drop * THROTTLE.dropMul)) this.spawnPowerup('T', e.x - 10, e.y + 24);
+    this.maybeDropT(e.x - 10, e.y + 24, big ? THROTTLE.bigDrop : e.def.drop * THROTTLE.dropMul);
     const wiped = e.swarm.remove(e, true);
     if (wiped && this.player.alive && e.swarm.total >= 4) {
       const bonus = e.swarm.total * 100;
@@ -610,9 +614,9 @@ export class Game {
     this.throttle.lit = false;
     this.throttle.fuel = 1;
     this.pulseTier = Math.max(0, this.pulseTier - TIER_UP.deathLoss);
+    this.missileTier = Math.max(0, this.missileTier - TIER_UP.deathLoss);
     this.bombTier = Math.max(0, this.bombTier - TIER_UP.deathLoss);
     this.airTier = Math.max(0, this.airTier - AIR.deathLoss);
-    p.homingTier = Math.max(0, p.homingTier - TIER_UP.deathLoss);
     // The shield drops a whole tier, to the same step of the one below.
     if (p.shieldTier > 0) p.shieldLevel -= SHIELD.deathLoss * SHIELD.durations.length;
     this.chain = 0;
@@ -849,6 +853,7 @@ export class Game {
     }
     if (this.state === 'playing' && !this.finale.scripted) {
       if (input.consumePulse()) this.usePulse();
+      if (input.consumeMissile()) this.fireMissiles();
       if (input.consumeBomb()) this.dropBomb();
       if (input.consumeAir()) this.callAirSupport();
       if (input.consumeThrottle()) this.throttle.toggle();
@@ -865,6 +870,7 @@ export class Game {
       if (input.consumeShield()) this.player.toggleShield();
     } else {
       input.consumePulse();
+      input.consumeMissile();
       input.consumeBomb();
       input.consumeAir();
       input.consumeThrottle();
@@ -954,6 +960,7 @@ export class Game {
       p.spawn();
       this.sfx.play('launch');
       this.pulses = Math.max(this.pulses, PLAYER.startPulses);
+      this.missiles = Math.max(this.missiles, PLAYER.startMissiles);
       this.bombs = Math.max(this.bombs, PLAYER.startBombs);
       this.clearEnemyBullets(true);
     }
@@ -983,13 +990,21 @@ export class Game {
     return ms === this.mothership && ms.state === 'fight' ? ms.target : null;
   }
 
-  /** A fanned salvo; each missile takes one of the nearest targets. */
-  fireHomingSalvo(x, y, n, tier = 0) {
-    const targets = this.targetsByDistance(x, y);
+  /** MISSILE: one round, a whole salvo. */
+  fireMissiles() {
+    const p = this.player;
+    if (!p.alive || p.entry > 0 || p.missileCd > 0 || this.missiles <= 0) return;
+    this.missiles--;
+    p.missileCd = HOMING.interval;
+    this.fireSalvo(p.x + 6, p.y, HOMING.salvo, HOMING.tiers[this.missileTier], this.missileTier);
+  }
+
+  /** `n` missiles in a fan. What they do after that is up to them (see missiles.js). */
+  fireSalvo(x, y, n, spec, tier = 0) {
     for (let i = 0; i < n; i++) {
       const a = (i - (n - 1) / 2) * 0.5;
-      const b = this.firePlayer(x, y + (i - (n - 1) / 2) * 6, Math.cos(a) * 260, Math.sin(a) * 260, HOMING.tiers[tier].damage, 'pmissile');
-      launchMissile(b, tier, a, targets.length ? targets[i % targets.length] : null);
+      const b = this.firePlayer(x, y + (i - (n - 1) / 2) * 6, Math.cos(a) * 260, Math.sin(a) * 260, spec.damage, 'pmissile');
+      launchMissile(b, spec, tier, a);
     }
     this.particles.add('glow', x, y, 0, 0, 0.1, 14, '#ffb03b');
     this.sfx.play('missileAway', tier);
@@ -997,7 +1012,7 @@ export class Game {
 
   missileBurst(b) {
     if (b.kind !== 'pmissile') return;
-    const T = HOMING.tiers[b.tier], R = T.splash, dmg = b.dmg / 2;
+    const T = b.spec, R = T.splash, dmg = b.dmg / 2;
     this.particles.explosion(b.x, b.y, T.color, 0.7 * T.size);
     this.sfx.play('missileHit', b.tier);
     this.air.burst(b.x, b.y, R * 0.7);
@@ -1271,15 +1286,7 @@ export class Game {
     const p = this.player;
     this.sfx.play('pickup', u.kind);
     this.particles.ring(u.x, u.y, POWERUP_COLOR[u.kind], 6, 36, 0.3, 3);
-    if (u.kind === 'H') {
-      if (p.homing < HOMING.max) {
-        p.homing++;
-        this.particles.text(p.x, p.y - 26, p.homing === 1 ? 'HOMING MISSILES!' : `HOMING MISSILES x${p.homing}`, HOMING.tiers[p.homingTier].color, 15);
-      } else if (p.homingTier < HOMING.tiers.length - 1) {
-        p.homing = TIER_UP.left;
-        this.tierUp('MISSILES', HOMING.tiers[++p.homingTier].color, p.homingTier);
-      } else this.maxedOut(HOMING.bonus, HOMING.tiers[p.homingTier].color);
-    } else if (u.kind === 'U') {
+    if (u.kind === 'U') {
       if (p.power < PLAYER.maxPower) {
         p.power++;
         this.particles.text(p.x, p.y - 26, p.power === PLAYER.maxPower ? 'MAX POWER' : 'POWER UP', '#ffd23f', 14);
@@ -1360,10 +1367,11 @@ export class Game {
         this.particles.text(p.x, p.y - 26, `+${SHIELD.bonus}`, p.shieldColor, 14);
       }
     } else if (u.kind === 'P') this.stockUp('pulses', 'pulseTier', PULSE, 'PULSE');
+    else if (u.kind === 'H') this.stockUp('missiles', 'missileTier', HOMING, 'MISSILE');
     else this.stockUp('bombs', 'bombTier', BOMB, 'BOMB');
   }
 
-  /** A P or a B: one more aboard, or with no room left, the next power tier. */
+  /** A P, an H or a B: one more aboard, or with no room left, the next power tier. */
   stockUp(stock, tier, { tiers, bonus }, name) {
     const p = this.player;
     if (this[stock] < PLAYER.maxAmmo) {

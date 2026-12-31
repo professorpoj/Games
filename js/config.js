@@ -16,9 +16,9 @@ export const SCROLL_SPEED = 170;
 export const GROUND_H = 46;
 
 export const PLAYER = {
-  speed: 340,            // max speed (units/s)
-  response: 30,          // analog stick velocity smoothing rate (higher = snappier)
-  responseDigital: 22,   // keyboard velocity smoothing rate
+  speed: 425,            // max speed (units/s)
+  response: 50,          // how hard it accelerates on the stick: it closes this share of the gap to the speed you ask for per second
+  responseDigital: 36,   // the same on a keyboard
   hitRadius: 4,          // tiny, precise hitbox
   fireInterval: 1 / 12,
   bulletSpeed: 960,
@@ -26,8 +26,9 @@ export const PLAYER = {
   respawnDelay: 1.3,
   startLives: 3,
   startPulses: 2,        // pulse rounds (P pickups add one)
+  startMissiles: 2,      // missile rounds (H pickups add one)
   startBombs: 3,         // dumb bombs (B pickups add one)
-  maxAmmo: 5,            // most pulses / bombs you can carry
+  maxAmmo: 5,            // most pulses / missile rounds / bombs you can carry
   maxPower: 4,
   deathPowerLoss: 2,     // P pickups' worth of weapon power lost when the ship is destroyed
 };
@@ -66,7 +67,7 @@ export const WINGMAN = {
   spawnInvuln: 1.5,      // brief protection when a wingman (re)joins
   offsetX: -14,
   offsetY: 36,
-  follow: 16,            // how tightly they trail the ship (higher = stiffer)
+  follow: 20,            // how tightly they trail the ship (higher = stiffer)
   bulletDamage: 1,       // base beam damage (before the tier multiplier)
   bombDamage: 3,
   bombRadius: 60,
@@ -170,7 +171,7 @@ export const FINALE = {
   view: 2.6,
   hold: 1,               // seconds PLANT must be held
   fall: 2.6,             // seconds the bomb takes to reach the core
-  pull: 14,              // the implosion's tug on your ship (units/s; the ship flies at 340)
+  pull: 14,              // the implosion's tug on your ship (units/s; the ship flies at 425)
   surgePull: 75,         // on top of that, at the start of a surge
   surgeTime: 1.6,        // seconds a surge takes to die away
   surgeEvery: [9, 16],   // seconds between surges
@@ -211,7 +212,7 @@ export const BOMB = {
   bonus: 2000,           // points for a B once it's all maxed out
 };
 
-// Pulse, bomb and missile power tiers. With `max` on board, the next pickup moves up a tier and the
+// Pulse, bomb and missile power tiers. With maxAmmo on board, the next pickup moves up a tier and the
 // stock drops to `left` (so an upgrade uses up three pickups). Losing a ship costs one tier.
 export const TIER_UP = { left: 3, deathLoss: 1, names: ['', 'II', 'III'] };
 
@@ -287,6 +288,7 @@ export const AIR = {
   damage: 1.2,           // per bolt
   boltSpeed: 900,
   missileEvery: 3,       // seconds between pairs of homing missiles
+  missile: { damage: 5, speed: 620, thrust: 900, seek: 1500, turn: 7, splash: 0, size: 1, color: '#ffb03b' }, // (see HOMING.tiers)
   dropMul: 0.07,         // A drop chance = enemy drop chance x this
   // An A picked up while carrying `max` moves air support up a tier (a lost ship costs one).
   deathLoss: 1,
@@ -437,7 +439,7 @@ export const WHALE = {
   drift: [5, 3.5],       // seconds of calm before it inhales, and before it dives
   mouthR: 62,            // hits this close to the open mouth count weakMul times
   weakMul: 2.5,
-  // The current it draws in carries you at `far` (plus up to `near` close by); your ship does 340.
+  // The current it draws in carries you at `far` (plus up to `near` close by); your ship does 425.
   inhale: { open: 0.9, time: 3.4, aim: 0.5, turn: 0.55, far: 95, near: 150, rounds: 5, bombs: 14 }, // the last two: how hard shots and your bombs are dragged in
   spout: { warn: 0.7, time: 2.2, drops: 26, perVisit: 10, vx: [-430, 90], vy: [330, 530], gravity: 380 },
   diveSpeed: 360,
@@ -503,12 +505,10 @@ export const ROBOT = {
   ringEvery: 0.7,        // seconds between bullet rings during the countdown
 };
 
-// Homing missiles from the very rare orange "H" pickup (one per mothership
-// defeated). Each H adds a missile to the salvo, up to 5. Fired with the
-// MISSILE button; each missile chases the nearest enemy.
 // Afterburner from T pickups: tap THROTTLE to run past a swarm (see throttle.js).
 export const THROTTLE = {
   color: '#5a8cff',
+  from: 30,              // first wave a T can drop in: before that it's more trouble than it's worth
   times: [2.5, 3.5, 4.5, 6], // seconds a full burn lasts, by level
   recharge: 5,           // a full recharge takes the burn time x this (the same as the shield)
   least: 0.25,           // meter needed to light it again
@@ -588,22 +588,25 @@ export const AIR_SHOCK = {
   playerMost: 70,        // ...and never more than this (units/s)
 };
 
+// MISSILE button: a salvo of homing missiles. The ammo and the power tiers are exactly PULSE's: a
+// round per press, H pickups to restock, and a tier up for an H you have no room for.
 export const HOMING = {
-  max: 5,
-  cooldown: 1.6,         // seconds between salvos
+  salvo: 5,              // missiles in a round
+  interval: 0.35,        // shortest gap between rounds (stops a double tap wasting one)
   // One entry per power tier (see TIER_UP). speed: top speed. thrust: how fast they get there
-  // from launch. turn: radians/s. splash: radius that takes half the damage as well.
+  // from launch. seek: the homing radius, how far off they can pick up a target. turn: how hard
+  // they steer (radians/s). splash: radius that takes half the damage as well.
   tiers: [
-    { damage: 5, speed: 620, thrust: 900, turn: 7, splash: 0, size: 1, color: '#ffb03b' },
-    { damage: 10, speed: 920, thrust: 1700, turn: 9, splash: 55, size: 1.25, color: '#ff4a3d' },
-    { damage: 18, speed: 1550, thrust: 3600, turn: 13, splash: 85, size: 1.5, color: '#b07cff' },
+    { damage: 14, speed: 720, thrust: 1300, seek: 340, turn: 10, splash: 50, size: 1, color: '#ff7b3a' },
+    { damage: 26, speed: 980, thrust: 2300, seek: 560, turn: 16, splash: 80, size: 1.25, color: '#ff4a3d' },
+    { damage: 45, speed: 1750, thrust: 4600, seek: 1500, turn: 30, splash: 115, size: 1.5, color: '#b07cff' },
   ],
+  look: 0.05,            // seconds between looks round for a target while they haven't got one
   sound: 1000,           // the speed of sound: only the top tier gets past it
   shock: 110,            // its shock wave is felt this far out to the side...
   shove: 340,            // ...and pushes a light ship aside this fast up close (it weakens with distance)
   life: 4,
-  bonus: 5000,           // points for an H once maxed
-  dropChance: 0.001,     // any destroyed enemy (or vehicle / train car) has a 0.1% chance to drop an H
+  bonus: 2000,           // points for an H once it's all maxed out
 };
 
 export const CONTROLS = {

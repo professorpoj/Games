@@ -32,11 +32,11 @@ export function drawHud(ctx, g) {
   ctx.font = `700 22px ${MONO}`;
   shadowText(ctx, String(g.score).padStart(7, '0'), L, T);
 
-  // Lives, pulse rounds (P), bombs (B), nukes (N), air support (A), weapon power.
+  // Lives, pulse rounds (P), missile rounds (H), bombs (B), nukes (N), air support (A), weapon power.
   ctx.fillStyle = '#c9f2ff';
   for (let i = 0; i < g.lives; i++) miniShip(ctx, L + 8 + i * 22, T + 40, 1);
   let bx = L + Math.max(g.lives, 1) * 22 + 14;
-  const stock = [[g.pulses, 'P', PULSE.tiers[g.pulseTier].color], [g.bombs, 'B', BOMB.tiers[g.bombTier].color], [g.nukes, 'N', '#d4ff2a'], [g.airs, 'A', AIR.tiers[g.airTier].color]];
+  const stock = [[g.pulses, 'P', PULSE.tiers[g.pulseTier].color], [g.missiles, 'H', HOMING.tiers[g.missileTier].color], [g.bombs, 'B', BOMB.tiers[g.bombTier].color], [g.nukes, 'N', '#d4ff2a'], [g.airs, 'A', AIR.tiers[g.airTier].color]];
   // One dot each, or a dot and a number when the row would run into the boss's bar.
   const brief = stock.reduce((x, [n]) => x + (n ? n * 18 + 8 : 0), bx) > W / 2 - 170;
   ctx.textBaseline = 'middle';
@@ -81,14 +81,9 @@ export function drawHud(ctx, g) {
     ctx.font = `800 11px ${SANS}`;
     shadowText(ctx, `W ${wt.level || '-'}/${wb.level || '-'}`, L + PLAYER.maxPower * 11 + 6, T + 51, '#5dff7a');
   }
-  if (g.player.homing > 0) {
-    ctx.font = `800 11px ${SANS}`;
-    const { homing, homingTier: k } = g.player;
-    shadowText(ctx, `H${homing} ${TIER_UP.names[k]}`, L + PLAYER.maxPower * 11 + 62, T + 51, k ? HOMING.tiers[k].color : '#ff7b3a');
-  }
   if (g.player.rear > 0) {
     ctx.font = `800 11px ${SANS}`;
-    shadowText(ctx, `R${g.player.rear}`, L + PLAYER.maxPower * 11 + 104, T + 51, '#e4ecff');
+    shadowText(ctx, `R${g.player.rear}`, L + PLAYER.maxPower * 11 + 62, T + 51, '#e4ecff');
   }
 
   // Shield meter.
@@ -209,7 +204,7 @@ function drawButton(ctx, b, extra, pressed = b.down) {
   }
 }
 
-/** A bomb or missile button in its power tier's colour, with the tier next to the count. */
+/** A pulse, missile or bomb button in its power tier's colour, with the tier next to the count. */
 function drawTiered(ctx, b, n, tier, tiers) {
   drawButton(ctx, tier ? { ...b, color: tiers[tier].color } : b, `x${n} ${TIER_UP.names[tier]}`.trim());
 }
@@ -278,20 +273,6 @@ function drawNukeButton(ctx, b, g) {
   ctx.stroke();
 }
 
-function drawMissileButton(ctx, b, p) {
-  const ready = p.missileCd <= 0;
-  const base = ctx.globalAlpha;
-  ctx.globalAlpha = base * (ready ? 1 : 0.55);
-  drawTiered(ctx, b, p.homing, p.homingTier, HOMING.tiers);
-  // Reload ring.
-  ctx.strokeStyle = p.homingTier ? HOMING.tiers[p.homingTier].color : b.color;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(b.x, b.y, b.r + 5, -Math.PI / 2, -Math.PI / 2 + (1 - p.missileCd / HOMING.cooldown) * TAU);
-  ctx.stroke();
-  ctx.globalAlpha = base;
-}
-
 export function drawControls(ctx, g) {
   const input = g.input;
   const b = input.btn;
@@ -350,11 +331,12 @@ export function drawControls(ctx, g) {
 
   drawButton(ctx, b.fire, g.settings.autoFire ? 'AUTO' : '');
   drawShieldButton(ctx, b.shield, g.player);
-  if (g.player.homing > 0) drawMissileButton(ctx, b.missile, g.player);
-  // Pulse and bomb run on ammo: their buttons dim when empty.
+  // Pulse, missile and bomb run on ammo: their buttons dim when empty.
   const base = ctx.globalAlpha;
   ctx.globalAlpha = base * (g.pulses > 0 ? 1 : 0.4);
   drawTiered(ctx, b.pulse, g.pulses, g.pulseTier, PULSE.tiers);
+  ctx.globalAlpha = base * (g.missiles > 0 ? 1 : 0.4);
+  drawTiered(ctx, b.missile, g.missiles, g.missileTier, HOMING.tiers);
   ctx.globalAlpha = base * (g.bombs > 0 ? 1 : 0.4);
   drawTiered(ctx, b.bomb, g.bombs, g.bombTier, BOMB.tiers);
   ctx.globalAlpha = base;

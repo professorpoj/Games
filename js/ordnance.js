@@ -21,7 +21,7 @@ export const FISSION = { speed: 150, fuse: [1.0, 1.25], childFuse: 0.75, kick: 1
 
 // Gravity wells: launched toward the player, drag brings them to a slow drift,
 // then they switch on. Bullets feel a softened inverse-square pull; the ship is
-// carried by a capped "current" so it can always fly out (340 > 150).
+// carried by a capped "current" so it can always fly out (425 > 150).
 export const WELL = { max: 3, launch: 430, drag: 1.8, drift: -35, life: 4.2, ramp: 0.5,
   range: 260, soft: 40, playerK: 1.3e6, playerMax: 150, bulletGM: 5e6, core: 12, color: '#6b7bff' };
 

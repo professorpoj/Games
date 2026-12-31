@@ -1,32 +1,53 @@
-// Your homing missiles in flight: thrust, steering, and what happens past the speed of sound.
+// Your homing missiles in flight: seeking, thrust, steering, and what happens past the speed of sound.
 //
-// They can only turn so fast, so the quicker they go the wider they swing. In a hard turn they
-// brake, and open up again once they're pointing at the target. The top tier's motor pushes
+// They leave in a fan and level out, each looking round as far as its homing radius for something
+// to chase, and they don't all pick the same one: a ship that's already got enough on the way to
+// kill it is left alone. They can only turn so fast, so in a hard turn they brake, and open up
+// again once they're pointing at the target. The top tier's motor pushes
 // them through the sound barrier: a boom as they cross it, then a shock cone trailing off the
 // nose (its angle is the real Mach angle) that shoves lighter ships out of the way.
-import { HOMING } from './config.js';
-import { TAU, rand, clamp, angleDiff } from './utils.js';
+import { HOMING, GROUND_H } from './config.js';
+import { rand, clamp, angleDiff } from './utils.js';
 
 const LAUNCH = 260, SLOWEST = 330;
 
-export function launchMissile(b, tier, ang, target) {
-  Object.assign(b, { tier, ang, tgt: target, t: 0, life: HOMING.life, sp: LAUNCH, boomed: -9, shoved: null });
+/** `spec`: what kind it is, one of HOMING.tiers (or AIR.missile). */
+export function launchMissile(b, spec, tier, ang) {
+  Object.assign(b, { spec, tier, ang, tgt: null, t: 0, look: 0, life: HOMING.life, sp: LAUNCH, boomed: -9, shoved: null });
+}
+
+/** The nearest thing within its homing radius that the missiles already in the air won't finish off. */
+function seek(g, b) {
+  const seen = g.targetsByDistance(b.x, b.y), R2 = b.spec.seek ** 2, coming = new Map();
+  for (const o of g.pBullets.list) if (o.tgt && !o.dead && o.kind === 'pmissile') coming.set(o.tgt.ref, (coming.get(o.tgt.ref) || 0) + o.dmg);
+  let any = null;
+  for (const t of seen) {
+    if (t.d > R2) break;
+    any ||= t;
+    if ((coming.get(t.ref) || 0) < (t.type === 'm' ? Infinity : t.ref.hp)) return t;
+  }
+  return any;
 }
 
 export function flyMissile(g, b, dt) {
-  const T = HOMING.tiers[b.tier], P = g.particles;
+  const T = b.spec, P = g.particles;
   b.t += dt;
-  let pos = g.targetPos(b.tgt);
+  let pos = g.targetPos(b.tgt), off = 0;
   if (!pos) {
-    // Target gone: lock onto whatever is now nearest.
-    b.tgt = g.targetsByDistance(b.x, b.y)[0] || null;
-    pos = g.targetPos(b.tgt);
+    // Nothing locked, or it's gone: look round again.
+    b.tgt = null;
+    if ((b.look -= dt) <= 0) {
+      b.look = HOMING.look;
+      b.tgt = seek(g, b);
+      pos = g.targetPos(b.tgt);
+    }
   }
-  let off = 0;
-  if (pos && b.t > 0.12) {
-    // Aim at where a moving ship will be by the time it gets there.
-    const eta = Math.min(0.5, Math.hypot(pos.x - b.x, pos.y - b.y) / b.sp);
-    off = angleDiff(b.ang, Math.atan2(pos.y + (pos.vy || 0) * eta - b.y, pos.x + (pos.vx || 0) * eta - b.x));
+  if (b.t > 0.12) {
+    if (pos) {
+      // Aim at where a moving ship will be by the time it gets there.
+      const eta = Math.min(0.5, Math.hypot(pos.x - b.x, pos.y - b.y) / b.sp);
+      off = angleDiff(b.ang, Math.atan2(pos.y + (pos.vy || 0) * eta - b.y, pos.x + (pos.vx || 0) * eta - b.x));
+    } else off = angleDiff(b.ang, b.y < 40 ? 0.35 : b.y > g.H - GROUND_H - 24 ? -0.35 : 0) * 0.3; // the fan levels out
     b.ang += clamp(off, -T.turn * dt, T.turn * dt);
   }
   const want = Math.max(SLOWEST, T.speed * clamp(Math.cos(off) * 1.15 - 0.1, 0, 1)), was = b.sp;
@@ -89,7 +110,7 @@ function shove(g, b) {
 }
 
 export function drawMissile(ctx, b, x, y, sprites) {
-  const T = HOMING.tiers[b.tier], mach = b.sp / HOMING.sound, S = T.size;
+  const T = b.spec, mach = b.sp / HOMING.sound, S = T.size;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(b.ang);
@@ -129,7 +150,7 @@ export function drawMissile(ctx, b, x, y, sprites) {
   ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = '#eaf6ff';
   ctx.fillRect(-7, -2, 12, 4);
-  ctx.fillStyle = b.tier ? T.color : '#ff7b3a';
+  ctx.fillStyle = T.color;
   ctx.beginPath();
   ctx.moveTo(5, -2);
   ctx.lineTo(9, 0);

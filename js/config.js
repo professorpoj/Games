@@ -422,7 +422,7 @@ const BLASTER = {
 // does before anything else uses one (see mechajelly.js and emp.js).
 export const JELLY = {
   slot: 2,
-  hp: 2600,              // it's so big that everything hits it: this is 40 seconds or so, enough to see all it does and then some
+  hp: 2600,              // it's so big that everything hits it: this is 50 seconds or so, enough to see all it does and then some
   hpPerVisit: 0.7,
   bonus: 5000,           // x visit
   home: 0.73,            // where it hangs, as a share of the screen width...
@@ -436,8 +436,8 @@ export const JELLY = {
   touch: { near: 58, warn: 0.55, R: 165, again: 2.8, shove: 300 },
   // Its songs. Nothing in them is random or aimed: the same rounds on the same beats, every time.
   lead: 0.45,            // seconds the lights come up before a beat
-  pause: 1.3,            // seconds between attacks
-  rings: { beats: 3, every: 0.95, count: 18, speed: 195 },
+  pause: 2.1,            // seconds between attacks: long enough for the last one's rounds to have gone past
+  rings: { beats: 3, every: 0.95, count: 14, speed: 215 },
   lanes: { beats: 4, every: 1.1, dash: 3, rows: 7, speed: 240 },
   cascade: { shots: 15, every: 0.13, between: 0.5, gap: [6, 7, 8], arc: 0.62, speed: 200 },
   // The flap. half: half the slice it sweeps (radians). most: furthest it aims from level. reach: where

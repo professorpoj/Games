@@ -15,7 +15,7 @@
 import { JELLY as C, GROUND_H, SCROLL_SPEED, PLAYER, WINGMAN } from './config.js';
 import { EMP } from './emp.js';
 import { throwChunks } from './debris.js';
-import { drawBell, drawTentacle, drawJam, drawWedge, drawReach, rimAt, A, B, ROOTS, SONG_COLOR } from './jellyart.js';
+import { drawBell, drawTentacle, drawJam, drawWedge, drawReach, A, B, RIM, ROOTS, SONG_COLOR } from './jellyart.js';
 import { TAU, rand, clamp, lerp, damp, angleDiff, segDist2 } from './utils.js';
 
 const PLAN = ['rings', 'flap', 'lanes', 'flap', 'cascade', 'jam'];
@@ -402,13 +402,13 @@ export class MechaJelly {
     const step = dt * dt, keep = Math.exp(-(dead ? 1.6 : 2.6) * dt), g = this.game;
     this.chains.forEach((ch, i) => {
       ch.live = Math.max(0, ch.live - dt * 2.5);
-      const L = ch.nodes, n = L.length - 1, lx = ch.root * sx, ly = ch.arm ? 52 : rimAt(ch.root) * sy;
+      const L = ch.nodes, n = L.length - 1, lx = ch.root * sx, ly = ch.arm ? 48 : RIM * sy;
       L[0].x = this.x + lx * c - ly * s;
       L[0].y = this.y + lx * s + ly * c;
       for (let j = 1; j <= n; j++) {
         const q = L[j], u = j / n, vx = (q.x - q.px) * keep, vy = (q.y - q.py) * keep;
         // The stroke runs down them: in with the bell, then out again, a little later toward the tip.
-        const wave = dead ? 0 : Math.sin(this.phase - 0.9 - j * 0.3 - ch.lag * 0.1), ripple = dead ? 0 : Math.sin(this.t * 2.4 - j * 0.62 + ch.lag);
+        const wave = dead ? 0 : Math.sin(this.phase - 0.9 - j * 0.3 - ch.lag * 0.1), ripple = dead ? 0 : Math.sin(this.t * 2.4 - j * 0.62 + ch.lag) * (ch.arm ? 0.3 : 1);
         const ax = 45 * u + ch.side * ch.out * (240 * (1 - k) - 210 * k) * (1 - u * 0.4) - ch.side * wave * 190 * u + ripple * 330 * (0.25 + 0.75 * u);
         const ay = 250 + (dead ? 180 : wave * 110 * u);
         q.px = q.x;

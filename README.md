@@ -426,7 +426,7 @@ Its laser also charges faster on every visit, and the sweep cone widens by 5° e
 
 ### MechaJelly (boss)
 
-A **fusion-powered jellyfish airship**: a glass and steel bell with a reactor turning inside, a bridge, a ducted fan and eight armoured tentacles. It comes after wave 10, and it isn't a hard one. It's there to teach you what an **EMP** does (below).
+A **fusion-powered jellyfish airship**: a glass bell with a reactor turning inside, a bridge, an engine and eight tentacles. It's drawn in the same plain style as the mothership: simple shapes, one soft gradient each, laid over one another in layers. It comes after wave 10, and it isn't a hard one. It's there to teach you what an **EMP** does (below).
 
 - **It bobs in a slow sine the whole time**, whatever else it's doing. The bell and tentacles squeeze hardest at the bottom, where a sine needs the most lift, and let go at the top. The tentacles are real chains of weights that the bell drags about.
 - **Don't get too close.** Within about 60 units of a tentacle they charge up for half a second, with a circle showing how far it will reach, then let go a **shock wave**: an EMP for 5 seconds, and your **wingmen stall, fall and crash**. It doesn't kill you.
@@ -434,7 +434,7 @@ A **fusion-powered jellyfish airship**: a glass and steel bell with a reactor tu
 - **Tentacle flap:** it draws two tentacles back and lights up the slice of sky they're about to crack through. You have nearly a second and a half, and it stops following you with 0.8 seconds to go. This one does kill.
 - **Sonic jamming** (its special): it drifts to the middle and gives off an EMP that swells and shrinks three times, further each time. The dashed circle is the furthest it will go: never more than 60% of the screen, so there are always corners to hide in.
 
-The order never changes: rings, flap, rows, flap, cascade, jamming. Beaten, it loses its lift, sinks with its bell for a parachute, and goes off when it hits the ground. It leaves two **W** pickups, because it's hard on wingmen. Test pilots with typical wave 10 gear beat it in about 40 seconds and lost one ship at most. Tuning is `JELLY`.
+The order never changes: rings, flap, rows, flap, cascade, jamming. Beaten, it loses its lift, sinks with its bell for a parachute, and goes off when it hits the ground. It leaves two **W** pickups, because it's hard on wingmen. Test pilots with typical wave 10 gear beat it in about 50 seconds and usually lose no ships; clumsy ones lose one. Tuning is `JELLY`.
 
 ### EMPs
 
@@ -628,7 +628,7 @@ js/director.js        wave building, difficulty ramp, boss and bonus boss schedu
 js/mothership.js      the mothership boss: laser, hangar swarms, abilities per visit
 js/pizzaboss.js       what both pizza bosses share: fight phases, armour, sine wave blaster
 js/mechajelly.js      MechaJelly: its bob, tentacles, songs, flap and jamming
-js/jellyart.js        everything it's made of, painted
+js/jellyart.js        the layers of simple shapes it's drawn with
 js/emp.js             EMPs: dead missiles, lasers knocked out, wingmen stalling
 js/pizzaborg.js       the Pizzaborg slice: aiming its point, launching ships, drawing
 js/supreme.js         the whole pie, the random bonus boss
@@ -650,7 +650,6 @@ js/eelart.js          how it, its rips and the black hole are drawn
 js/shelldrones.js     its barnacle, krill and sponge drones
 js/megazorg.js        the MegaZorg, the last boss: its body, layers, weapons and how it falls
 js/zorgart.js         everything it's made of, painted
-js/metal.js           the metal painting tools it shares with MechaJelly
 js/beasts.js          its animals and their attacks: gaze, feathers, fire breath, battering ram, venom
 js/tacnuke.js         its tactical nukes: flight, blast, EMP and mushroom cloud
 js/audio.js           the synth everything is played on, the laser's hum and the older sounds

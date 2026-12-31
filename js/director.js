@@ -6,7 +6,6 @@ import { ENEMY_TYPES } from './enemies.js';
 import { GROUND_H, VEHICLES, SWARM_GROWTH, SUPREME, HOVER, JELLY, WHALE, LOBSTER, EEL, PLATOON, DOGS, ROBOT, FINALE, ZORG } from './config.js';
 import { depthOf } from './background.js';
 import { paintNext, forget } from './zorgart.js';
-import { paintJelly } from './jellyart.js';
 import { rand, randInt, choose, clamp, weightedPick, shuffle } from './utils.js';
 
 /**
@@ -358,7 +357,6 @@ export class Director {
     if (this.phase === 'finale') return; // see finale.js
     // The last boss gets painted in the pauses before it, while nothing's happening.
     if (this.phase !== 'active' && !this.demo && this.wave >= ZORG.paintFrom && this.wave <= FINALE.wave && !g.mothership && (this.brush = (this.brush || 0) + 1) % 6 === 0) paintNext();
-    if (this.phase !== 'active' && !this.demo && (this.wave === JELLY.slot * 5 || this.wave === JELLY.slot * 5 - 1) && !g.mothership && (this.brush = (this.brush || 0) + 1) % 6 === 0) paintJelly();
     if (this.phase === 'break') {
       this.timer -= dt;
       if (this.wave === FINALE.wave && !this.demo && !g.finale.escaping) {

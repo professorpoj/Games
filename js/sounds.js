@@ -386,6 +386,14 @@ export const SOUNDS = {
   }],
   dogDown: [0.08, (s) => { boom(s); s.tone('square', 900, 190, 0.3, 0.05, 0.03); s.tone('sawtooth', 450, 95, 0.32, 0.05, 0.03); }], // one last yelp
   trooperDown: [0.08, (s) => { boom(s); s.swell(0.5, 0.12, 3800, 700, 0.05); }],      // the jetpack going up
+  // The blast doors on the way out: going by at speed, and flying into one.
+  doorPass: [0.12, (s) => { s.swell(0.32, 0.055, 200, 1000, 0, 0.4); s.noise(0.24, 0.2, 300, 50, 0.1); }],
+  doorHit: [0.2, (s, hard) => {
+    s.noise(0.5 + 0.4 * hard, 0.5 * hard, 900, 50);
+    s.tone('sine', 92, 26, 0.6, 0.34 * hard);
+    thud(s, 1.6 * hard);
+    for (const at of [0.02, 0.16, 0.34]) s.scrape(rand(0.25, 0.4), 0.34 * hard, rand(180, 260), at);
+  }],
   // Things torn off: the blow, then metal wrenching free of metal. No notes in these either.
   partOff: [0.06, (s, what) => { // a gun or an arm, off its mount
     boom(s);

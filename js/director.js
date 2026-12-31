@@ -126,6 +126,7 @@ export class Director {
     // and the background decor changes theme. The title demo keeps the first stage.
     if (!this.demo) this.game.bg.setWave(this.wave);
     this.ready = false;
+    if (!this.demo && this.game.finale.escaping) return this.startRun();
     const w = this.wave;
     const B = PLATOON.boss, platoon = !this.demo && w >= B.from && (w - B.from) % B.every === 0;
     const nSwarms = w <= 2 || platoon ? 2 : clamp(2 + Math.floor((w - 2) / 2), 2, 5);
@@ -165,21 +166,22 @@ export class Director {
       this.addGroundUnits(w);
     }
     if (!platoon) debut = [this.addHoverTanks(w), this.addSquad(w)].find(Boolean) || debut;
-    if (!this.demo && this.game.finale.escaping) this.lighten();
     this.phase = 'active';
-    const left = FINALE.wave + FINALE.waves + 1 - w, way = this.game.finale.escaping ? `${left} WAVE${left > 1 ? 'S' : ''} TO GET CLEAR` : depthOf(w);
+    const way = depthOf(w);
     const sub = debut ? `NEW ENEMY: ${debut.toUpperCase()}` : w % 5 === 0 && !way ? 'FLAGSHIP INBOUND' : way;
     if (this.demo) return;
     this.game.showBanner(`WAVE ${w}`, sub);
     this.game.sfx.play('waveStart', debut || w % 5 === 0 ? 1 : 0);
   }
 
-  /** On the way out there's a clock running: fewer ships, and less of a wait between them. */
-  lighten() {
-    for (const q of this.queue) {
-      q.delay *= FINALE.rush;
-      if (q.spec) q.spec.members.length = Math.max(2, Math.round(q.spec.members.length * FINALE.thin));
-    }
+  /** On the way out a wave isn't ships to clear, it's a distance to cover (see run.js). */
+  startRun() {
+    const left = FINALE.wave + FINALE.waves + 1 - this.wave;
+    this.queue = [];
+    this.phase = 'active';
+    this.game.finale.run.begin(this.wave);
+    this.game.showBanner(`WAVE ${this.wave}`, left === FINALE.waves ? `HIT THROTTLE${this.game.input.showTouch ? '' : ' (T)'} AND STAY AHEAD OF IT` : `${left} WAVE${left > 1 ? 'S' : ''} TO GET CLEAR`);
+    this.game.sfx.play('waveStart', this.wave % 5 === 0 ? 1 : 0);
   }
 
   newTypeSpec(type, n) {
@@ -211,6 +213,7 @@ export class Director {
   /** A NUKE wiped out the wave (or the boss): move on, with no clear bonus. */
   annihilate() {
     this.queue = [];
+    if (this.game.finale.escaping) return this.game.finale.run.sweep(); // you still have to fly it
     if (this.lastBossDue) {
       this.timer = 4;
       return;
@@ -368,7 +371,8 @@ export class Director {
         const next = this.wave + 1;
         if (g.bg.setWave(next)) {
           this.timer = g.finale.escaping ? FINALE.view : 5;
-          g.showBanner(g.bg.nameOf(next), depthOf(next));
+          if (next === FINALE.wave + 1) g.showBanner('RUN FOR IT', 'THROTTLE OUTRUNS THE IMPLOSION');
+          else g.showBanner(g.bg.nameOf(next), depthOf(next));
           g.banner.dur = 4;
         }
       }
@@ -395,6 +399,10 @@ export class Director {
       }
       return;
     }
+    if (!this.demo && g.finale.escaping) {
+      if (!g.finale.run.flying) this.cleared();
+      return;
+    }
     if (this.queue.length) {
       const road = this.queue[0].ground || this.queue[0].pack;
       if (road && !this.vehicleFits(road)) {
@@ -419,13 +427,17 @@ export class Director {
         else if ('robot' in next) g.spawnRobot(next.robot);
         else g.swarms.push(new Swarm(g, next.spec));
       }
-    } else if (g.swarms.length === 0 && this.roadClear) {
-      if (!this.demo && g.player.alive) {
-        const bonus = 500 * this.wave;
-        g.score += bonus;
-        g.showBanner(`WAVE ${this.wave} CLEAR`, `BONUS +${bonus}`);
-      }
-      this.waveOver(3);
+    } else if (g.swarms.length === 0 && this.roadClear) this.cleared();
+  }
+
+  /** Nothing left of this wave: a bonus, and on to the next. */
+  cleared() {
+    const g = this.game;
+    if (!this.demo && g.player.alive) {
+      const bonus = 500 * this.wave;
+      g.score += bonus;
+      g.showBanner(`WAVE ${this.wave} CLEAR`, `BONUS +${bonus}`);
     }
+    this.waveOver(3);
   }
 }

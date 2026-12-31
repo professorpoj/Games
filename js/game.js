@@ -502,9 +502,9 @@ export class Game {
     if (Math.random() < chance * U_DROP_RATE) this.spawnPowerup('U', x, y);
   }
 
-  /** Roll for a T (throttle) pickup: none at all before wave THROTTLE.from. */
+  /** Roll for a T (throttle) pickup: none at all before wave THROTTLE.from, nor on the way out, when everyone has one. */
   maybeDropT(x, y, chance) {
-    if (this.director.wave >= THROTTLE.from && Math.random() < chance) this.spawnPowerup('T', x, y);
+    if (this.director.wave >= THROTTLE.from && !this.throttle.open && Math.random() < chance) this.spawnPowerup('T', x, y);
   }
 
   spawnPowerup(kind, x, y) {
@@ -610,7 +610,7 @@ export class Game {
     for (const w of p.wings) if (w.level) this.wingmanHit(w);
     p.losePowerLevels(PLAYER.deathPowerLoss);
     p.rear = Math.max(0, p.rear - REAR.deathLoss);
-    this.throttle.level = Math.max(0, this.throttle.level - THROTTLE.deathLoss);
+    if (!this.throttle.open) this.throttle.level = Math.max(0, this.throttle.level - THROTTLE.deathLoss);
     this.throttle.lit = false;
     this.throttle.fuel = 1;
     this.pulseTier = Math.max(0, this.pulseTier - TIER_UP.deathLoss);
@@ -735,7 +735,7 @@ export class Game {
     this.vacuum = { x, y: y - 60, t: 0.75 };
     if (eel) this.showBanner('WAVEFUNCTION COLLAPSED', `IT'S JUST AN EEL NOW${news.startsWith('NUKE') ? ` · ${news}` : ''}`);
     else if (stands) this.showBanner(stands, news);
-    else if (!giant) this.showBanner(boss ? `${boss} DESTROYED` : `WAVE ${d.wave} ANNIHILATED`, news);
+    else if (!giant) this.showBanner(boss ? `${boss} DESTROYED` : this.finale.escaping ? 'THE WAY IS CLEAR' : `WAVE ${d.wave} ANNIHILATED`, news);
   }
 
   /**
@@ -883,7 +883,7 @@ export class Game {
     this.director.update(dt);
     this.finale.update(dt);
     if (this.state !== 'playing' && this.won) return; // that was it
-    if (!this.finale.quiet) this.wildcard.update(dt);
+    if (!this.finale.quiet && !this.finale.escaping) this.wildcard.update(dt); // nobody could keep up on foot
     for (const s of this.swarms) s.update(dt);
     for (const v of this.vehicles) {
       if (v.jam > 0) v.jam -= dt;
@@ -1034,7 +1034,8 @@ export class Game {
     for (const [x0, y0, ang, dmg, width] of p.laserSources()) {
       const hw = OVERDRIVE.laserHalfWidth * width;
       const dx = Math.cos(ang), dy = Math.sin(ang);
-      const x1 = x0 + dx * 1600, y1 = y0 + dy * 1600;
+      const far = this.finale.run.sight(x0, y0, dx, dy, 1600), x1 = x0 + dx * far, y1 = y0 + dy * far;
+      if (far < 1600 && x1 < this.W) this.torch(x1, y1);
       const burn = dmg * (1 / PLAYER.fireInterval) * p.laser * dt;
       const contact = (x, y) => {
         const t = Math.max(0, (x - x0) * dx + (y - y0) * dy);
@@ -1744,7 +1745,7 @@ export class Game {
     const L = (a, b) => a + (b - a) * alpha;
 
     this.bg.render(ctx, L(this.prevScroll, this.scroll));
-    this.finale.drawBehind(ctx);
+    this.finale.drawBehind(ctx, alpha);
 
     const ms = this.mothership;
     for (const v of this.vehicles) v.draw(ctx, alpha, t);
@@ -1916,7 +1917,7 @@ export class Game {
     const p = this.player, k = p.laser;
     ctx.lineCap = 'round';
     for (const [x0, y0, ang, , width] of p.laserSources(alpha)) {
-      const x1 = x0 + Math.cos(ang) * 1600, y1 = y0 + Math.sin(ang) * 1600;
+      const far = this.finale.run.sight(x0, y0, Math.cos(ang), Math.sin(ang), 1600), x1 = x0 + Math.cos(ang) * far, y1 = y0 + Math.sin(ang) * far;
       const w = (4 + Math.sin(t * 70 + y0) * 0.8) * (0.4 + 0.6 * k) * width;
       for (const [width, color] of [[w * 4.5, 'rgba(255,62,200,0.22)'], [w * 2.2, 'rgba(255,62,200,0.75)'], [w * 0.8, '#ffe3f6']]) {
         ctx.strokeStyle = color;

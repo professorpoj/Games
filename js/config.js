@@ -164,9 +164,7 @@ export const FINALE = {
   hurry: 60,             // the clock turns red with this long left
   ticks: 10,             // and counts the last few out loud
   swallow: 2.6,          // seconds the implosion takes to cross the screen if you don't make it
-  thin: 0.5,             // the share of a wave's usual ships that try to stop you
-  hp: 0.6,               // of their usual armour
-  rush: 0.5,             // and of the usual wait between swarms
+  hp: 0.6,               // the share of their usual armour that the ships in your way have
   rest: 1.4,             // seconds between waves, and to let a new level come into view
   view: 2.6,
   hold: 1,               // seconds PLANT must be held
@@ -178,6 +176,35 @@ export const FINALE = {
   bonus: 1000000,        // points for destroying the planet
   lifeBonus: 100000,     // and for every ship you have left
   watch: 7,              // seconds of the explosion before the score
+};
+
+// How the five waves of that escape are flown: flat out, with the implosion behind you (see run.js).
+export const RUN = {
+  leg: 32000,            // how far each wave is: 29 s at full throttle, and more than you have time for without it
+  cruise: 180,           // your engines are at their limit, so even coasting is this much faster than usual
+  refuel: 3.5,           // seconds to fill THROTTLE's tank
+  // The implosion. It's never more than `lead` behind, and comes on at the first speed when it's
+  // right behind you and the second when it's that far back.
+  lead: 3600,
+  chase: [590, 830],
+  reach: 0.55,           // how far across the screen its rim is when it has caught you up completely
+  lunge: 300,            // how much each jolt gains it
+  respite: 0.8,          // your lead when a new ship comes in, as a share of the most
+  drag: 240,             // how hard it pulls at you once it's close (units/s)
+  // Blast doors. first: how far off the first one is. every: how far apart they are, on each wave.
+  // shift: how far up or down the gap moves from one to the next.
+  door: {
+    first: 900, every: [3200, 3050, 2900, 2800, 2700], shift: [50, 185],
+    thick: 64,
+    open: [340, 325, 310, 295, 285], // the gap to begin with, on each wave
+    sees: 2700,          // they start to close when you're this far off...
+    close: 48,           // ...this fast...
+    least: 120,          // ...and jam with this much left
+    slip: 230,           // how fast you slide along one toward the gap
+  },
+  crowd: [0.6, 0.75, 0.85, 0.95, 1], // on each wave, the chance of a blockade between two doors
+  ships: ['drone', 'drone', 'spinner', 'sniper', 'bouncer', 'splitter'],
+  lane: 78,              // half the width of the clear line through one
 };
 
 // PULSE button: a shockwave that sweeps the whole screen, hitting every enemy once.

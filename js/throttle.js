@@ -4,7 +4,9 @@
 // slides back past you: ships, rounds, pickups, rocks, wreckage, smoke and the ground alike.
 // Whatever drops off the left edge has been outrun. It's gone for good, with no points and no
 // drops. Nothing protects you on the way through. Bosses are fast enough to keep up.
-import { THROTTLE as C, SCROLL_SPEED, HOMING } from './config.js';
+//
+// It's what the escape in waves 61 to 65 is flown on. There, everyone has one (see run.js).
+import { THROTTLE as C, RUN, SCROLL_SPEED, HOMING } from './config.js';
 import { TAU, rand, clamp, damp } from './utils.js';
 
 export class Throttle {
@@ -22,8 +24,17 @@ export class Throttle {
     this.boomed = false;
   }
 
+  /** Outrunning the implosion: it's wide open, and refuels in seconds. */
+  get open() {
+    return this.game.finale.escaping;
+  }
+  /** You have one to use. */
+  get fitted() {
+    return this.level > 0 || this.open;
+  }
+
   get time() {
-    return C.times[Math.max(0, this.level - 1)];
+    return C.times[this.open ? C.times.length - 1 : Math.max(0, this.level - 1)];
   }
 
   get mach() {
@@ -34,7 +45,7 @@ export class Throttle {
   toggle() {
     const g = this.game, p = g.player;
     if (this.lit) return this.cut();
-    if (!this.level || !p.alive || p.entry > 0 || this.fuel < C.least) return;
+    if (!this.fitted || !p.alive || p.entry > 0 || this.fuel < C.least) return;
     this.lit = true;
     this.outrun = 0;
     this.boomed = false;
@@ -50,7 +61,7 @@ export class Throttle {
   }
 
   update(dt) {
-    const g = this.game, p = g.player;
+    const g = this.game, p = g.player, idle = this.open ? RUN.cruise : 0;
     if (!p.alive) this.lit = false;
     if (this.lit) {
       this.fuel -= dt / this.time;
@@ -58,10 +69,10 @@ export class Throttle {
         this.fuel = 0;
         this.cut();
       }
-    } else this.fuel = Math.min(1, this.fuel + dt / (this.time * C.recharge));
+    } else this.fuel = Math.min(1, this.fuel + dt / (this.open ? RUN.refuel : this.time * C.recharge));
     // Thrust against drag: it piles on speed at first, and coasts down when the burn stops.
-    this.v += this.lit ? (C.speed - this.v) * damp(C.spool, dt) : -this.v * damp(C.coast, dt);
-    if (!this.lit && this.v < 12) {
+    this.v += this.lit ? (C.speed - this.v) * damp(C.spool, dt) : (idle - this.v) * damp(C.coast, dt);
+    if (!this.lit && !idle && this.v < 12) {
       if (this.v && this.outrun && p.alive) g.particles.text(p.x + 10, p.y - 34, `OUTRAN ${this.outrun}`, C.color, 16);
       this.v = this.outrun = 0;
       return;

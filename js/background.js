@@ -31,8 +31,8 @@ const ESCAPE = { 61: 'forge', 62: 'mind', 63: 'freight', 64: 'surface', 65: 'orb
 const levelOf = (w) => (w > 50 && w <= 60 ? ZONES[(w - 51) >> 1].key : ESCAPE[w] || 'surface');
 const stageOf = (w) => Math.floor(((w > 50 && w <= 65 ? 50 : w) - 1) / 5); // the city's own colours, all the way through
 const KM = { 51: 120, 52: 400, 53: 900, 54: 1500, 55: 2300, 56: 3200, 57: 4300, 58: 5500, 59: 6900, 60: 8200, 61: 5500, 62: 3200, 63: 400 };
-/** "3,200 KM DOWN", once you're inside. */
-export const depthOf = (w) => (KM[w] ? `${KM[w].toLocaleString('en-US')} KM DOWN` : w === 64 || w === 65 ? NAMES[levelOf(w)] : '');
+/** "3,200 KM DOWN", once you're inside. `k`: how much of the climb to the next wave's level is behind you. */
+export const depthOf = (w, k = 0) => (KM[w] ? `${Math.round(KM[w] + ((KM[w + 1] || 0) - KM[w]) * k).toLocaleString('en-US')} KM DOWN` : w === 64 || w === 65 ? NAMES[levelOf(w)] : '');
 const NAMES = { surface: 'THE DYING CITY', orbit: 'THE ORBITAL RING' };
 const PAN = 5.2; // seconds to go from one level to the next
 

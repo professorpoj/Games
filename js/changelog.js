@@ -2,6 +2,7 @@
 // each day. Add to the top as things change. Each entry is [name, what it means for you].
 export const CHANGELOG = [
   ['December 31, 2026', [
+    ['The escape is now a chase', 'Waves 61 to 65 are flown at full throttle. Everyone gets THROTTLE there, and it refuels in seconds. The implosion comes after you for real: coast and it closes in, burn and it drops back. Each wave is a distance to cover, through blast doors that are closing. The faster you fly, the wider they still are.'],
     ['Missiles have ammo and tiers', 'MISSILE now works like PULSE. You start with 2 rounds, carry up to 5, and an H pickup restocks one. Each press fires 5 missiles that find a target each. With 5 aboard, the next H moves you up a tier: they hit harder, fly faster, turn tighter and lock on from further away.'],
     ['A quicker ship', 'The joystick is 25% more sensitive: 25% more speed wherever you hold it, and the ship gets going almost twice as hard.'],
     ['THROTTLE waits until wave 30', 'T pickups no longer turn up before you need them.'],

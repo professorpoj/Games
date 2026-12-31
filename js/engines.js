@@ -183,8 +183,9 @@ export class Engines {
       }
     }
 
+    if (g.finale.escaping && g.finale.run.grip > 0) add('hole', 0, 0.75 * g.finale.run.grip, 0.7 + 0.5 * g.finale.run.grip); // the implosion, right behind you
     if (g.throttle.lit) {
-      const k = g.throttle.v / THROTTLE.speed;
+      const k = Math.max(0, g.throttle.v / THROTTLE.speed);
       add('burner', g.player.x, 0.6 + 0.4 * k, 0.8 + 0.5 * k, 0.5 + 0.5 * k);
     }
     if (g.rotor.omega) {

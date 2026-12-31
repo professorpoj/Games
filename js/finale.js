@@ -1,11 +1,13 @@
 // How the game is won. Beat the boss at wave 60, down in the core, and the consortium's own
-// Antimatter Bomb is yours. Plant it, then get out: five waves back up through the planet, with
-// the implosion right behind you and five minutes on the clock. Clear the last one and you're out
-// of its range. Run out of time and it takes you with it, however many ships you have left.
+// Antimatter Bomb is yours. Plant it, then get out: five waves back up through the planet at full
+// throttle, with the implosion right behind you (see run.js) and five minutes on the clock. Clear
+// the last one and you're out of its range. Run out of time and it takes you with it, however many
+// ships you have left.
 //
 // The scenery for all this is in depths.js (the core) and escape.js (the way out, and the end).
-import { FINALE as C } from './config.js';
+import { FINALE as C, RUN } from './config.js';
 import { Implosion, BANG } from './escape.js';
+import { Run, paintDoors } from './run.js';
 import { forget } from './zorgart.js';
 import { soft, stamp } from './weather.js';
 import { TAU, rand, clamp, lerp, damp } from './utils.js';
@@ -17,6 +19,7 @@ export class Finale {
   constructor(game) {
     this.game = game;
     this.front = new Implosion();
+    this.run = new Run(game);
     this.reset();
   }
 
@@ -30,6 +33,7 @@ export class Finale {
     this.nextSurge = rand(...C.surgeEvery);
     this.banged = this.told = false;
     this.left = C.time * (1 - wavesDone / C.waves);
+    this.run.reset();
   }
 
   get escaping() {
@@ -88,14 +92,14 @@ export class Finale {
     if (g.throttle.lit) g.throttle.toggle();
     g.bg.view.end = 0;
     g.sfx.setLaser(0);
-    this.say('CLEAR OF THE IMPLOSION', 'YOU MADE IT OUT');
+    this.say('CLEAR OF THE IMPLOSION', `YOU MADE IT OUT WITH ${clock(this.left)} TO SPARE`);
     g.sfx.play('clear');
   }
 
-  /** What the implosion does to your ship: a steady tug backwards, harder in a surge (units/s). */
+  /** What the implosion does to your ship: a steady tug backwards, harder in a surge, and when it's close (units/s). */
   get pull() {
     if (this.state === 'caught') return -90 - 520 * (this.t / C.swallow) ** 2;
-    return this.escaping ? -(C.pull + this.surge * C.surgePull) : 0;
+    return this.escaping ? -(C.pull + this.surge * C.surgePull + RUN.drag * this.run.grip ** 2) : 0;
   }
 
   /** One more second gone. */
@@ -173,18 +177,22 @@ export class Finale {
     this.tick(dt);
     if (v) v.sick = Math.min(0.75, (v.sick || 0) + dt * 0.16);
     g.shake = Math.max(g.shake, 3);
+    if (Math.floor(this.t * 2) !== Math.floor((this.t - dt) * 2)) paintDoors(); // while there's nothing to see for smoke
     if (this.t < 4.2) return;
     this.go('escape');
     forget(); // the boss's art: it won't be back
     g.director.phase = 'break';
     g.director.timer = 1;
+    g.throttle.fuel = 1;
+    if (!g.throttle.lit) g.throttle.toggle(); // and you're away
   }
 
   // ---------------------------------------------------------------- getting out
 
   on_escape(dt) {
     const g = this.game;
-    this.front.tick(dt, this.surge);
+    this.run.update(dt);
+    this.front.tick(dt, this.surge, g.throttle.v);
     this.surge = Math.max(0, this.surge - dt / C.surgeTime);
     this.tick(dt);
     if (!this.left && g.state === 'playing') return this.expire();
@@ -192,6 +200,7 @@ export class Finale {
     // Another piece of the planet lets go.
     this.nextSurge = rand(...C.surgeEvery);
     this.surge = 1;
+    this.run.lunge();
     g.shake = Math.max(g.shake, 9);
     g.sfx.play('surge');
     for (let i = 0; i < 9; i++) {
@@ -204,6 +213,7 @@ export class Finale {
   /** Out of time. It isn't chasing you any more: it's here. */
   expire() {
     const g = this.game;
+    this.from = this.run.edge;
     this.go('caught');
     this.surge = 1;
     g.director.phase = 'finale'; // nothing else is coming
@@ -213,7 +223,8 @@ export class Finale {
 
   on_caught(dt) {
     const g = this.game, p = g.player, x = this.edge;
-    this.front.tick(dt, 1 + this.t * 2);
+    this.run.fly(dt);
+    this.front.tick(dt, 1 + this.t * 2, 0);
     g.shake = Math.max(g.shake, 6 + 9 * (this.t / C.swallow));
     // Whatever it reaches is gone.
     for (const e of g.enemies.slice()) if (!e.dead && e.x < x) {
@@ -236,7 +247,7 @@ export class Finale {
   /** How far across the screen the implosion has come, once time is up. */
   get edge() {
     const k = clamp(this.t / C.swallow, 0, 1);
-    return lerp(40, this.game.W + 260, k * k);
+    return lerp(this.from, this.game.W + 260, k * k);
   }
 
   // ---------------------------------------------------------------- the end
@@ -277,15 +288,16 @@ export class Finale {
   // ---------------------------------------------------------------- drawing
 
   /** Over the scenery, behind everything that's fighting. */
-  drawBehind(ctx) {
-    const g = this.game, d = g.director;
+  drawBehind(ctx, alpha) {
+    const g = this.game;
     if (this.state === 'falling') this.drawBomb(ctx, this.drop.x, this.drop.y, this.drop.k);
-    // It gains on you as the clock runs down.
-    if (this.escaping && g.bg.key !== 'orbit') this.front.draw(ctx, g.W, g.H, clamp(1 - this.left / C.time, 0, 1), this.surge);
+    if (this.escaping) this.front.draw(ctx, g.W, g.H, this.surge, g.throttle.v);
+    if (this.escaping || this.state === 'caught') this.run.draw(ctx, alpha);
   }
 
   drawFront(ctx, alpha) {
     const g = this.game, W = g.W, b = this.bomb;
+    if (this.escaping) this.front.wall(ctx, W, g.H, this.run.edge);
     if (this.state === 'caught') this.front.swallow(ctx, W, g.H, this.edge);
     if (b) {
       const x = b.px + (b.x - b.px) * alpha, y = b.py + (b.y - b.py) * alpha;

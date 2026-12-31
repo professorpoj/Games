@@ -22,23 +22,23 @@ export class Implosion {
     return { x: anywhere ? rand(0, 1300) : rand(1180, 1500), y: rand(20, 500), v: rand(140, 420), len: rand(8, 34), hot: Math.random() < 0.3, w: rand(0.7, 2) };
   }
 
-  /** `surge` (0 to 1): a jolt of it, when more of the planet lets go. */
-  tick(dt, surge) {
+  /** `surge` (0 to 1): a jolt of it, when more of the planet lets go. `v`: how fast you're running. */
+  tick(dt, surge, v) {
     this.t += dt;
     for (const [i, b] of this.bits.entries()) {
-      b.x -= b.v * (1 + surge * 1.6) * (1 + Math.max(0, 420 - b.x) / 260) * dt;
+      b.x -= (b.v * (1 + surge * 1.6) * (1 + Math.max(0, 420 - b.x) / 260) + v * 1.3) * dt;
       b.y += (270 - b.y) * Math.max(0, 1 - b.x / 420) * dt * 1.4; // drawn in toward its middle
       if (b.x < -40) this.bits[i] = this.bit();
     }
   }
 
-  /** `near` (0 to 1): how much of the screen's left edge it has. */
-  draw(ctx, W, H, near, surge) {
-    const t = this.t, a = ctx.globalAlpha, x = lerp(-330, -205, near) + surge * 34 + 5 * Math.sin(t * 2.3), y = H * 0.5, r = 270;
-    // Emergency lighting.
+  /** Behind everything: the emergency lighting, and what's flying past you into it. */
+  draw(ctx, W, H, surge, v) {
+    const t = this.t, a = ctx.globalAlpha;
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = a * (0.07 + 0.07 * Math.max(0, Math.sin(t * 2.6)) + surge * 0.1);
     ctx.drawImage(soft('#ff2a2a'), -W * 0.2, -H * 0.5, W * 1.4, H * 1.5);
+    const long = 1 + surge + Math.max(0, v) / 90;
     for (const hot of [0, 1]) {
       ctx.strokeStyle = hot ? '#ffb347' : '#cbb8ff';
       ctx.globalAlpha = a * (hot ? 0.75 : 0.42);
@@ -47,22 +47,34 @@ export class Implosion {
       for (const b of this.bits) {
         if (b.hot !== !!hot) continue;
         ctx.moveTo(b.x, b.y);
-        ctx.lineTo(b.x + b.len * (1 + surge), b.y + (b.y - 270) * 0.02);
+        ctx.lineTo(b.x + b.len * long, b.y + (b.y - 270) * 0.02);
       }
       ctx.stroke();
     }
     ctx.globalAlpha = a;
-    stamp(ctx, soft(VOID), x, y, r * 1.75);
     ctx.globalCompositeOperation = 'source-over';
-    const q = ctx.createRadialGradient(x, y, r * 0.72, x, y, r * 1.16);
-    q.addColorStop(0, '#000000');
-    q.addColorStop(0.42, 'rgba(14,2,30,0.97)');
-    q.addColorStop(0.6, 'rgba(240,225,255,0.95)');
-    q.addColorStop(0.72, 'rgba(180,140,255,0.4)');
-    q.addColorStop(1, 'rgba(140,90,255,0)');
+  }
+
+  /** The thing itself, over everything: a wall of nothing with a burning rim. `edge`: where its rim is. */
+  wall(ctx, W, H, edge) {
+    const t = this.t, R = 640, x = edge - R, y = H * 0.5, rim = R + 5 * Math.sin(t * 5), far = x + rim * 1.2;
+    if (far <= 0) return;
+    const q = ctx.createRadialGradient(x, y, rim * 0.86, x, y, rim * 1.2);
+    [[0, '#000000'], [0.2, 'rgba(14,2,30,0.98)'], [0.36, 'rgba(244,232,255,0.96)'], [0.46, 'rgba(180,140,255,0.5)'], [0.7, 'rgba(150,100,255,0.16)'], [1, 'rgba(140,90,255,0)']].forEach(([o, c]) => q.addColorStop(o, c));
     ctx.fillStyle = q;
-    ctx.fillRect(0, 0, Math.max(0, x + r * 1.2), H);
-    ctx.globalAlpha = a;
+    ctx.fillRect(-60, -60, Math.min(W, far) + 60, H + 120);
+    // Tongues of it reaching out ahead.
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = 'rgba(214,190,255,0.5)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i < 9; i++) {
+      const by = ((i + 0.5) / 9) * H + 9 * Math.sin(t * 3 + i * 2), bx = x + Math.sqrt(Math.max(0, rim * rim - (by - y) ** 2)), s = 26 + 24 * Math.sin(t * 9 + i * 1.9);
+      ctx.moveTo(bx - 4, by);
+      ctx.quadraticCurveTo(bx + s * 0.5, by + 5 * Math.sin(t * 13 + i), bx + s, by + 12 * Math.sin(t * 7 + i * 3));
+    }
+    ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over';
   }
 
   /** You were too slow: it crosses the screen, over everything. `edge`: how far it has come. */

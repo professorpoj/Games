@@ -144,6 +144,7 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted run 
   - **It's an escape, not a shield.** Everything still hits you on the way through, and it comes at you faster. Pick your gap (or raise the shield as well).
   - It runs on a meter like the shield: a full burn lasts **2.5 s**, each further T makes it **3.5, 4.5, then 6 s**, and it recharges 5x slower than it burns. Tap again to cut it early. After that a T is worth 2,000 points, and losing a ship costs one level.
   - Ships, trucks, tanks, trains and robot dogs can all be outrun. **Bosses, the Titan and the full trooper squad keep up.**
+  - **The escape in waves 61–65 is flown on it.** Everyone has one there (see **The run**), and no T drops.
   - **It isn't in the game until wave 30:** no T drops before then. After that it's about 1 in 10 of the enemies that would drop something, 1 flagship or train in 5, and half of beaten bosses. Tuning is `THROTTLE`.
 - **Rear guns** from silver **R** pickups, fired with FIRE like the rest. The HUD shows `R#`, and losing a ship costs one level. At level 5 an R is worth 2,000 points. Beaten bosses and the Titan drop one half the time; tanks and flagships 15% of the time; other ships rarely. Tuning is `REAR`.
 
@@ -356,12 +357,22 @@ They're in `js/depths.js` (`ZONES`). The road has the same bumps on every level,
 1. **Beat the boss at wave 60**, the **Armada Arsenal MegaZorg** (below). No bonus boss follows it.
 2. **Take the Antimatter Bomb.** It floats in, and comes to you if you wait. A **PLANT** button appears where NUKE goes.
 3. **Hold PLANT for a second** (N on a keyboard) and it goes into the core, which starts to disappear.
-4. **Escape: 5 waves in 5 minutes.** The clock starts the moment the bomb goes in, and counts down at the bottom of the screen above a bar that shows how far you've got. It turns red for the last minute and ticks out loud for the last 10 seconds. Waves 61–65 go back up through the forge, the mind and the freight tunnels, through the burning city, and out to the orbital ring. The implosion follows you and gains on you as time runs down. It tugs your ship backwards, gently, with a harder jolt every 9–16 seconds, but its dark front on the left is only for show **until the clock reaches 0:00. Then it crosses the screen and takes you with it, however many ships you have left.** There's no boss after wave 65.
-   - **These waves are lighter than wave 60's**, so it can be done: half the ships, 60% of their armour, half the wait between swarms and shorter breaks. A test pilot that dodges like a person gets out in about 2½ to 3 minutes if it never loses any weapons, so there's room for a few mistakes. A **NUKE** still ends a wave on the spot.
-   - The clock stops when you pause.
+4. **Escape: 5 waves in 5 minutes, at full throttle** (see **The run** below). The clock starts the moment the bomb goes in, and counts down at the bottom of the screen. It turns red for the last minute and ticks out loud for the last 10 seconds. Waves 61–65 go back up through the forge, the mind and the freight tunnels, through the burning city, and out to the orbital ring. There's no boss after wave 65.
 5. **Get clear and you beat the game:** the planet folds up and goes off behind you, for **1,000,000 points** plus 100,000 for every ship you have left, and you can post your score.
 
-Tuning is `FINALE` in `js/config.js`. The rules are in `js/finale.js`, and the implosion, the ring and the planet's end in `js/escape.js`. To test it, `?finale` starts with the wave 60 boss just beaten and `?wave=61` starts the escape (`?wave=63` starts it part of the way out, with 3 minutes left).
+#### The run (waves 61–65)
+
+**These waves aren't ships to clear, they're a distance to cover.** Each one is 32,000 units, and it's over when you've flown it, whatever is still in the air.
+
+- **THROTTLE is wide open.** You have one here even if you never picked up a T: a full burn lasts 6 seconds and the tank refills in 3.5, every wave starts with it full, and losing a ship doesn't cost you a level. It lights by itself as you leave the core. Even coasting, you do twice the usual speed.
+- **The implosion really is behind you.** It comes on at its own speed, so coast and it rolls in from the left, burn and it drops back. The closer it gets the harder it pulls. If it touches you, that ship is gone, and the next one starts with a good lead. Every 9–16 seconds another piece of the planet goes and it jumps closer. The bar under the clock shows it chasing you along the way out. When it's close and you have fuel, the THROTTLE button turns red and it says **HIT THROTTLE!**
+- **Blast doors are shutting all the way along.** They start to close when you're a set distance off, so **the faster you come, the wider they still are**: about 210 units apart at full throttle, 120 if you coast. Two rails of light lead you in, green when you're lined up and amber when you aren't. The doors are solid and stop shots and lasers. Fly into one and you stop dead: it won't cost you a ship, but you have to slide along it to the gap with the implosion coming.
+- **Blockades** hang between the doors, with 60% of the usual armour. There's always a clear line through them, straight from one gap to the next, and at full throttle they're behind you before they can take aim.
+- **A NUKE** takes out the doors and ships in the rest of that wave and pushes the implosion back, but you still have to fly the distance.
+- **When the clock reaches 0:00** the implosion crosses the whole screen and takes you with it, however many ships you have left.
+- **It can be done.** Test pilots that see things late and steer imperfectly, like people do, get out with 1 to 1¾ minutes to spare. The worst of them hit ten doors and lost six ships on the way.
+
+Tuning is `FINALE` (the bomb and the clock) and `RUN` (the chase) in `js/config.js`. The rules are in `js/finale.js` and `js/run.js`, and the implosion, the ring and the planet's end in `js/escape.js`. To test it, `?finale` starts with the wave 60 boss just beaten and `?wave=61` starts the escape (`?wave=63` starts it part of the way out, with 3 minutes left).
 
 ### Weather and geology
 
@@ -627,7 +638,8 @@ js/weather.js         background storms, hail, tornadoes, volcanoes and rising m
 js/city.js            the metropolis of waves 40-50
 js/depths.js          the five levels inside the planet
 js/escape.js          the implosion, the orbital ring and the end of the planet
-js/finale.js          the Antimatter Bomb, the escape and winning
+js/finale.js          the Antimatter Bomb, the escape's clock and winning
+js/run.js             waves 61-65: outrunning the implosion, blast doors and blockades
 js/paint.js           materials, windows, neon and lettering for the city and the levels
 js/mining.js          mining operations on the mesas: rigs, smelters, excavators, laser cutters
 js/air.js             shock waves, the suction behind them, and implosions

@@ -258,10 +258,12 @@ export class Stalls {
     disarm(e, g);
     g.bounty(e);
     g.sfx.play('stall');
-    this.falling.push({
-      e, x: e.x, y: e.y, px: e.x, py: e.y, vx: e.vx, vy: e.vy * 0.4 - 24, t: 0, a: 0, pa: 0,
-      av: rand(1.6, 4.5) * (Math.random() < 0.5 ? -1 : 1), cough: 0,
-    });
+    this.drop(e, e.x, e.y, e.vx, e.vy * 0.4 - 24);
+  }
+
+  /** Something with no engine any more. `e` needs r and def.color; its own `paint` and `lost` (it's hit the ground) if it isn't an enemy ship. */
+  drop(e, x, y, vx, vy) {
+    this.falling.push({ e, x, y, px: x, py: y, vx, vy, t: 0, a: 0, pa: 0, av: rand(1.6, 4.5) * (Math.random() < 0.5 ? -1 : 1), cough: 0 });
   }
 
   jamVehicle(v, part) {
@@ -319,6 +321,7 @@ export class Stalls {
   crash(f, y) {
     const g = this.game, r = f.e.r, big = r > 26;
     f.done = true;
+    f.e.lost?.(f.x, y);
     g.particles.explosion(f.x, y - 4, '#ff9a3c', big ? 2.2 : r / 13);
     for (let i = 0; i < 4; i++) g.particles.add('debris', f.x, y - 4, f.vx * 0.4 + rand(-150, 150), rand(-280, -80), rand(0.5, 1), rand(3, 5), f.e.def.color);
     g.air.burst(f.x, y - 4, big ? 90 : r * 1.8);
@@ -352,7 +355,8 @@ export class Stalls {
       f.e.x = f.e.y = 0;
       f.e.flash = 0;
       ctx.globalAlpha = f.t < 0.45 && Math.floor(f.t * 40) % 2 ? 0.45 : 0.85;
-      drawEnemy(ctx, f.e, 0, 0, 0);
+      if (f.e.paint) f.e.paint(ctx, t);
+      else drawEnemy(ctx, f.e, 0, 0, 0);
       ctx.globalAlpha = 1;
       if (f.t < 0.8) {
         // Its engine arcing over.

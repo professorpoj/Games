@@ -405,7 +405,7 @@ To see one right away, add `?weather=storm`, `hail`, `tornado`, `volcano` or `qu
 
 ### Mothership (boss)
 
-Boss battles come after every 5th wave, and **each boss has its own Mk count**: the mothership after waves 5, 15, 25..., **Pizzaborg** (below) after waves 10, 20, 70, 110..., the **Space Whale** (below) after wave 30, the **Almighty Lobster of the Cosmic Void** (below) after wave 40, and the **5th Dimensional Eel** (below) after wave 50. The **Armada Arsenal MegaZorg** (below), after wave 60, is the last: escape after that and the game is won. For the mothership, a warning sounds and it moves in on the right side of the screen. Its main weapon is a **big laser**:
+Boss battles come after every 5th wave, and **each boss has its own Mk count**: the mothership after waves 5, 15, 25..., **MechaJelly** (below) after wave 10, **Pizzaborg** (below) after wave 20, the **Space Whale** (below) after wave 30, the **Almighty Lobster of the Cosmic Void** (below) after wave 40, and the **5th Dimensional Eel** (below) after wave 50. The **Armada Arsenal MegaZorg** (below), after wave 60, is the last: escape after that and the game is won. For the mothership, a warning sounds and it moves in on the right side of the screen. Its main weapon is a **big laser**:
 
 1. **Heat-up:** the emitter on its nose glows from red to white, a dashed red line and a shaded danger band show exactly where the beam will go, and the ship slides up or down to line up with you.
 2. **Lock:** about half a second before firing, the aim freezes and the line flashes white and red. That's your cue to move out of the band.
@@ -424,9 +424,32 @@ It also launches small swarms from its hangar. Shoot the hull enough (its meter 
 
 Its laser also charges faster on every visit, and the sweep cone widens by 5° each way per visit (15° on Mk 3, 20° on Mk 4, … up to 40°). Tuning is under `MOTHERSHIP` in `js/config.js`.
 
+### MechaJelly (boss)
+
+A **fusion-powered jellyfish airship**: a glass and steel bell with a reactor turning inside, a bridge, a ducted fan and eight armoured tentacles. It comes after wave 10, and it isn't a hard one. It's there to teach you what an **EMP** does (below).
+
+- **It bobs in a slow sine the whole time**, whatever else it's doing. The bell and tentacles squeeze hardest at the bottom, where a sine needs the most lift, and let go at the top. The tentacles are real chains of weights that the bell drags about.
+- **Don't get too close.** Within about 60 units of a tentacle they charge up for half a second, with a circle showing how far it will reach, then let go a **shock wave**: an EMP for 5 seconds, and your **wingmen stall, fall and crash**. It doesn't kill you.
+- **Three songs of particles**, always in the same order, with the same rounds on the same beats, so you can learn them: three **rings** (each turned half a gap from the last), **rows** (evens, odds, evens, odds) and a **cascade** (down then up, with a gap in the same place). Every beat has its own note, and the lights round its rim come up just before it.
+- **Tentacle flap:** it draws two tentacles back and lights up the slice of sky they're about to crack through. You have nearly a second and a half, and it stops following you with 0.8 seconds to go. This one does kill.
+- **Sonic jamming** (its special): it drifts to the middle and gives off an EMP that swells and shrinks three times, further each time. The dashed circle is the furthest it will go: never more than 60% of the screen, so there are always corners to hide in.
+
+The order never changes: rings, flap, rows, flap, cascade, jamming. Beaten, it loses its lift, sinks with its bell for a parachute, and goes off when it hits the ground. It leaves two **W** pickups, because it's hard on wingmen. Test pilots with typical wave 10 gear beat it in about 40 seconds and lost one ship at most. Tuning is `JELLY`.
+
+### EMPs
+
+MechaJelly gives them off, and so do the MegaZorg's tactical nukes.
+
+- **Every missile in the air shuts down and falls**, yours and theirs. The warheads still work, so yours go off on whatever they land on.
+- **While you're knocked out** (5 seconds from MechaJelly, 12 from a tactical nuke) your neon lasers fire red bolts, and your missiles have no motor and no guidance. You can still let a round go: it **drops like the dumb bomb** and explodes where it lands. The MISSILE button says **JAMMED** and the time left is under the shield meter. **You don't lose any tiers.**
+- **Wingmen stall and crash** only from MechaJelly's.
+- **A purple shield or better stops it**, for you and your wingmen, for as long as it's up.
+
+The rules are in `js/emp.js`.
+
 ### Pizzaborg (boss)
 
-A single **cyborg pizza slice** built like a pizza shop's **neon sign**: glowing tubes on a dark board, dripping cheese, one corner replaced with armour plate, and a red eye that follows you. It flies point first and **keeps its point aimed at your ship**. The neon sputters more as it takes damage. It shows up after waves 10, 20, 70, 110... (the Space Whale takes every 30th wave and the Almighty Lobster every 40th) and fights in this order:
+A single **cyborg pizza slice** built like a pizza shop's **neon sign**: glowing tubes on a dark board, dripping cheese, one corner replaced with armour plate, and a red eye that follows you. It flies point first and **keeps its point aimed at your ship**. The neon sputters more as it takes damage. It shows up after wave 20, as tough as it was there when it also came at wave 10, and fights in this order:
 
 1. **Toppings:** one by one they power up, lift off the neon layer, fold out fins, guns and an engine, and attack as **fighter ships**: they run in on you, fire once their nose is on you, break off, loop round and come again. The slice takes no damage yet; hitting it just shakes toppings loose sooner, and shooting a topping sends that one off.
    - **Pepperoni Fighter:** twin guns that converge on you.
@@ -524,7 +547,7 @@ After wave 60, in the core, a machine god off a temple wall rises out of the dar
 
 **Take it apart.** Eight sections wear **gold** over **steel**, and each layer has its own cannons, which come off with it. Under the steel of the chest, waist and ram are the **three cores** that run it: a fusion heart, a dynamo and a flywheel. Cores take 1.5x damage. Each one you destroy puts its lights out for about 3 seconds, and **when all three are gone, it falls**. The falcon, the wings, the serpent and the arms are up to you.
 
-**Tactical nukes** are thrown at where you were, and a marker shows the spot. The inner circle is the blast, which kills. The outer circle is its **EMP: it knocks out every neon laser on your ship and your wingmen for 12 seconds** (they fire red bolts until then). Get clear, raise a shield that stops blasts (purple or better), or **shoot it out of the air**.
+**Tactical nukes** are thrown at where you were, and a marker shows the spot. The inner circle is the blast, which kills. The outer circle is its **EMP: it knocks out your missiles, and every neon laser on your ship and your wingmen, for 12 seconds** (see **EMPs**). Get clear, raise a shield that stops blasts (purple or better), or **shoot it out of the air**.
 
 It pays 100,000, plus 2,500 a layer and 10,000 a core. Your own NUKE strips a layer of armour off everything, but it can't finish a core. When it's beaten, the Antimatter Bomb arrives by itself.
 
@@ -604,6 +627,9 @@ js/formations.js      geometric formation shapes
 js/director.js        wave building, difficulty ramp, boss and bonus boss schedule
 js/mothership.js      the mothership boss: laser, hangar swarms, abilities per visit
 js/pizzaboss.js       what both pizza bosses share: fight phases, armour, sine wave blaster
+js/mechajelly.js      MechaJelly: its bob, tentacles, songs, flap and jamming
+js/jellyart.js        everything it's made of, painted
+js/emp.js             EMPs: dead missiles, lasers knocked out, wingmen stalling
 js/pizzaborg.js       the Pizzaborg slice: aiming its point, launching ships, drawing
 js/supreme.js         the whole pie, the random bonus boss
 js/toppings.js        their toppings as enemies: attack ships, and the pie's flung toppings
@@ -624,6 +650,7 @@ js/eelart.js          how it, its rips and the black hole are drawn
 js/shelldrones.js     its barnacle, krill and sponge drones
 js/megazorg.js        the MegaZorg, the last boss: its body, layers, weapons and how it falls
 js/zorgart.js         everything it's made of, painted
+js/metal.js           the metal painting tools it shares with MechaJelly
 js/beasts.js          its animals and their attacks: gaze, feathers, fire breath, battering ram, venom
 js/tacnuke.js         its tactical nukes: flight, blast, EMP and mushroom cloud
 js/audio.js           the synth everything is played on, the laser's hum and the older sounds

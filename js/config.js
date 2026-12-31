@@ -418,6 +418,37 @@ const BLASTER = {
 // until none are left; then it eats its cheese (which armoured it until then),
 // charges, and fires the sine wave blaster from its tip. Lists are by Mk; the last
 // value repeats.
+// MechaJelly has the second boss slot, after wave 10. It's an easy one: it's there to show what an EMP
+// does before anything else uses one (see mechajelly.js and emp.js).
+export const JELLY = {
+  slot: 2,
+  hp: 2600,              // it's so big that everything hits it: this is 40 seconds or so, enough to see all it does and then some
+  hpPerVisit: 0.7,
+  bonus: 5000,           // x visit
+  home: 0.73,            // where it hangs, as a share of the screen width...
+  sway: 24,              // ...give or take this much
+  level: 0.41,           // the middle of its bob, as a share of the height above the ground
+  bob: 46,               // how far it rises and sinks from there
+  period: 5.4,           // seconds for one rise and fall
+  emp: 5,                // seconds your lasers and missiles are out for
+  // Tentacles. near: how close you can get before they charge. warn: seconds until they let go. R: how
+  // far the shock wave reaches. again: seconds before they can do it again. shove: how hard it throws you.
+  touch: { near: 58, warn: 0.55, R: 165, again: 2.8, shove: 300 },
+  // Its songs. Nothing in them is random or aimed: the same rounds on the same beats, every time.
+  lead: 0.45,            // seconds the lights come up before a beat
+  pause: 1.3,            // seconds between attacks
+  rings: { beats: 3, every: 0.95, count: 18, speed: 195 },
+  lanes: { beats: 4, every: 1.1, dash: 3, rows: 7, speed: 240 },
+  cascade: { shots: 15, every: 0.13, between: 0.5, gap: [6, 7, 8], arc: 0.62, speed: 200 },
+  // The flap. half: half the slice it sweeps (radians). most: furthest it aims from level. reach: where
+  // it ends, as a share of the screen width. lock: it stops following you this long before it goes.
+  flap: { warn: 1.45, lock: 0.8, time: 0.3, back: 0.7, half: 0.13, most: 0.6, reach: 0.1, longest: 760, r: 9 },
+  // Jamming. to: where it drifts to for it. swells: how far each one goes, as a share of the widest.
+  // time: seconds for each. share: the most of the screen the widest may cover.
+  jam: { warn: 1.7, to: 0.52, swells: [0.55, 0.78, 1], time: 1.75, share: 0.55 },
+  weight: 330,           // how hard it goes down in the end (units/s^2)
+};
+
 export const PIZZABORG = {
   ...BLASTER,
   baseHp: 420,
@@ -660,7 +691,7 @@ export const ROCKS = {
   toughness: 40,         // HP = radius squared / this
   splitAbove: 17,        // bigger ones break into pieces, the rest crumble
   damage: 5,             // per unit of mass per 100 units/s (mass 1 = radius 20)
-  stops: new Set(['orb', 'big', 'needle', 'missile', 'rocket', 'blaster', 'ball', 'fission', 'cheese', 'cheesebit', 'spray', 'crystal', 'chrono']),
+  stops: new Set(['orb', 'big', 'needle', 'missile', 'rocket', 'dud', 'blaster', 'ball', 'fission', 'cheese', 'cheesebit', 'spray', 'crystal', 'chrono']),
 };
 
 // Heavy wreckage. Big enemies throw chunks of hull when they blow up, and a chunk that

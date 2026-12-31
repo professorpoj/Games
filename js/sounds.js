@@ -89,6 +89,14 @@ const ARRIVALS = {
       s.tone('triangle', f * 0.25, f, 0.34, 0.05, i * 0.34);
     });
   },
+  MECHAJELLY(s) { // something very big coming up from a long way down
+    for (const [at, f] of [[0, 82], [0.75, 98], [1.5, 123]]) {
+      s.tone('sine', f, f * 1.5, 0.8, 0.24, at);
+      s.tone('triangle', f * 2, f * 3, 0.7, 0.05, at + 0.05);
+      s.swell(0.8, 0.12, 240, 1100, at, 0.6);
+    }
+    for (let i = 0; i < 9; i++) s.tone('sine', 420 + (i % 3) * 130, 780 + (i % 3) * 170, 0.07, 0.035, 0.3 + i * 0.22);
+  },
   PIZZABORG(s) { // the bell over the shop door
     for (const [f, at] of [[1319, 0], [1047, 0.2]]) {
       s.tone('triangle', f, f, 0.4, 0.09, at);
@@ -254,6 +262,30 @@ export const SOUNDS = {
   nukeThrow: [0, (s) => { s.swell(0.4, 0.22, 280, 2400, 0, 0.55); s.tone('sine', 950, 300, 1.3, 0.04, 0.26); }],
   tacBlast: [0, (s) => { s.noise(0.1, 0.5, 9000, 1500); s.noise(1.6, 0.42, 1500, 40, 0.02); s.tone('sine', 100, 23, 1.5, 0.4); s.noise(1.4, 0.18, 500, 60, 0.35); }],
   countdown: [0, (s, n) => { s.tone('square', n > 3 ? 880 : 1175, n > 3 ? 880 : 1175, n ? 0.07 : 0.5, 0.05); s.tone('sine', n > 3 ? 440 : 587, 220, 0.12, 0.1); }], // the last ten seconds of the escape
+  // MechaJelly. Its songs have a note for every beat, so you can learn them by ear.
+  jellyNote: [0.05, (s, n) => {
+    const f = 220 * semis([0, 3, 7, 5, 10, 12, 10, 7, 5, 3, 0][Math.max(0, Math.min(10, Math.round(n)))]);
+    s.tone('sine', f, f * 0.97, 0.26, 0.1);
+    s.tone('triangle', f / 2, f / 2, 0.2, 0.07);
+    s.noise(0.06, 0.07, 1500, 300);
+  }],
+  flapWarn: [0, (s) => { s.tone('sawtooth', 62, 150, 1, 0.045); s.swell(1, 0.09, 180, 900, 0, 0.9); }], // cables taking the strain
+  flap: [0, (s) => { s.swell(0.26, 0.11, 300, 1500, 0, 0.8); s.noise(0.14, 0.17, 2800, 250, 0.21); s.tone('sine', 150, 40, 0.32, 0.24, 0.2); }],
+  shockWarn: [0, (s) => { for (let i = 0; i < 9; i++) s.noise(0.02, 0.05 + i * 0.012, 7000, 2500, 0.5 * (i / 9) ** 0.7); s.tone('sawtooth', 90, 320, 0.52, 0.04); }],
+  shock: [0, (s) => { s.noise(0.16, 0.42, 8500, 500); s.tone('sawtooth', 640, 55, 0.34, 0.1); s.tone('sine', 120, 34, 0.5, 0.32); s.noise(0.5, 0.13, 900, 90, 0.05); }],
+  jamWarn: [0, (s) => [0, 0.4, 0.8, 1.2].forEach((at, i) => { s.swell(0.36, 0.08 + i * 0.02, 160, 500 + i * 140, at, 0.7); s.tone('sine', 74, 60, 0.3, 0.12, at + 0.1); })],
+  sonicPulse: [0, (s, n) => { // out, and back in
+    const f = 52 + n * 8;
+    s.swell(0.95, 0.3 + n * 0.05, 130, 760, 0, 0.9);
+    s.swell(0.85, 0.28 + n * 0.05, 760, 110, 0.86, 0.1);
+    s.tone('sine', f, f * 1.6, 0.95, 0.2);
+    s.tone('sine', f * 1.6, f * 0.8, 0.8, 0.16, 0.88);
+  }],
+  jellyDown: [0, (s) => { s.tone('sine', 196, 36, 1.9, 0.12); s.tone('triangle', 98, 28, 2.1, 0.08, 0.05); s.noise(2.2, 0.16, 700, 50); }],
+  jammed: [0.1, (s) => { // motors cutting out
+    s.tone('sawtooth', 210, 48, 0.42, 0.06);
+    for (const at of [0, 0.07, 0.17]) s.noise(0.05, 0.13, 1400 - at * 4000, 200, at);
+  }],
   lasersBack: [0, (s) => [523, 784, 1175].forEach((f, i) => s.tone('sawtooth', f, f * 1.02, 0.16, 0.045, i * 0.06))],
   coreOut: [0, (s) => { s.swell(0.6, 0.12, 300, 2800); for (const f of [98, 196, 294]) s.tone('sine', f, f * 1.02, 1.1, 0.08, 0.12); }], // you can hear it running
   zorgFall: [0, (s) => { // the whole height of it giving way

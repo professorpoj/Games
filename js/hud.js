@@ -113,7 +113,7 @@ export function drawHud(ctx, g) {
   }
   if (p.emp > 0 && p.alive) {
     ctx.font = `800 11px ${SANS}`;
-    shadowText(ctx, `LASERS BACK IN ${Math.ceil(p.emp)}s`, L, T + (th.fitted ? 90 : 76) + (g.ally && !g.ally.leaving ? 14 : 0), '#6ff0ff');
+    shadowText(ctx, `EMP · SYSTEMS BACK IN ${Math.ceil(p.emp)}s`, L, T + (th.fitted ? 90 : 76) + (g.ally && !g.ally.leaving ? 14 : 0), '#6ff0ff');
   }
 
   // Chain multiplier.
@@ -364,7 +364,10 @@ export function drawControls(ctx, g) {
   ctx.globalAlpha = base * (g.pulses > 0 ? 1 : 0.4);
   drawTiered(ctx, b.pulse, g.pulses, g.pulseTier, PULSE.tiers);
   ctx.globalAlpha = base * (g.missiles > 0 ? 1 : 0.4);
-  drawTiered(ctx, b.missile, g.missiles, g.missileTier, HOMING.tiers);
+  if (g.player.emp > 0) { // they'll only drop
+    if (g.missiles > 0) ctx.globalAlpha = base * (0.55 + 0.35 * Math.sin(g.time * 23));
+    drawButton(ctx, { ...b.missile, color: '#6ff0ff' }, `x${g.missiles} JAMMED`);
+  } else drawTiered(ctx, b.missile, g.missiles, g.missileTier, HOMING.tiers);
   ctx.globalAlpha = base * (g.bombs > 0 ? 1 : 0.4);
   drawTiered(ctx, b.bomb, g.bombs, g.bombTier, BOMB.tiers);
   ctx.globalAlpha = base;

@@ -2,6 +2,8 @@
 // each day. Add to the top as things change. Each entry is [name, what it means for you].
 export const CHANGELOG = [
   ['December 31, 2026', [
+    ['New boss after wave 10: MechaJelly', "A fusion-powered jellyfish airship. Get too close to its tentacles and they let off an EMP that drops your wingmen out of the sky. Watch for the tentacle flap, learn its particle patterns (they never change), and stay out of the circle when it starts jamming. Pizzaborg now waits until wave 20."],
+    ['EMPs jam missiles', "An EMP shuts down every missile in the air, yours and theirs, and they fall. Until your systems come back, your own missiles drop like bombs instead of flying. You don't lose any tiers."],
     ['Keep more of your shield', 'Losing a ship now costs 2 shield levels instead of 4, so the spinning laser shield is easier to reach and to get back.'],
     ['The escape is now a chase', 'Waves 61 to 65 are flown at full throttle. Everyone gets THROTTLE there, and it refuels in seconds. The implosion comes after you for real: coast and it closes in, burn and it drops back. Each wave is a distance to cover, through blast doors that are closing. The faster you fly, the wider they still are.'],
     ['Missiles have ammo and tiers', 'MISSILE now works like PULSE. You start with 2 rounds, carry up to 5, and an H pickup restocks one. Each press fires 5 missiles that find a target each. With 5 aboard, the next H moves you up a tier: they hit harder, fly faster, turn tighter and lock on from further away.'],

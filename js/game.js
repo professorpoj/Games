@@ -12,6 +12,7 @@ import { Director, bossFor } from './director.js';
 import { Mothership } from './mothership.js';
 import { Pizzaborg } from './pizzaborg.js';
 import { Supreme } from './supreme.js';
+import { MechaJelly } from './mechajelly.js';
 import { Whale } from './whale.js';
 import { Lobster } from './lobster.js';
 import { Eel, flyChrono, drawChrono } from './eel.js';
@@ -20,6 +21,7 @@ import { Finale } from './finale.js';
 import { Megazorg } from './megazorg.js';
 import { flyFeather, drawFeather, flyFlame, drawFlame } from './beasts.js';
 import { launchMissile, flyMissile, drawMissile } from './missiles.js';
+import { pulse, jamMissiles, dropMissiles, fallMissile, fallDud, drawDud } from './emp.js';
 import { makeVehicle } from './vehicles.js';
 import { Pack } from './dogs.js';
 import { Robot } from './robot.js';
@@ -379,6 +381,7 @@ export class Game {
     else if (boss === 'EEL') this.startEel(visit);
     else if (boss === 'LOBSTER') this.startLobster(visit);
     else if (boss === 'WHALE') this.startWhale(visit);
+    else if (boss === 'MECHAJELLY') this.startJelly(visit);
     else if (boss === 'MOTHERSHIP') this.startMothership(visit);
     else this.startPizzaborg(visit);
   }
@@ -389,6 +392,12 @@ export class Game {
     this.showBanner('WARNING', 'ARMADA ARSENAL MEGAZORG');
     this.banner.dur = 3.6;
     this.sfx.play('arrive', 'MEGAZORG');
+  }
+
+  startJelly(visit) {
+    this.mothership = new MechaJelly(this, visit);
+    this.showBanner('WARNING', 'MECHAJELLY RISING');
+    this.sfx.play('arrive', 'MECHAJELLY');
   }
 
   startEel(visit) {
@@ -412,7 +421,7 @@ export class Game {
   /** `this.mothership` holds whichever big boss is on (they share one interface). */
   startPizzaborg(visit) {
     this.mothership = new Pizzaborg(this, visit);
-    this.showBanner('WARNING', visit === 1 ? 'PIZZABORG HAS BEEN DELIVERED' : `PIZZABORG REHEATED · MK ${visit}`);
+    this.showBanner('WARNING', visit <= 2 ? 'PIZZABORG HAS BEEN DELIVERED' : `PIZZABORG REHEATED · MK ${visit}`);
     this.sfx.play('arrive', 'PIZZABORG');
   }
 
@@ -737,19 +746,13 @@ export class Game {
     else if (!giant) this.showBanner(boss ? `${boss} DESTROYED` : this.finale.escaping ? 'THE WAY IS CLEAR' : `WAVE ${d.wave} ANNIHILATED`, news);
   }
 
-  /**
-   * An enemy nuke's pulse, out to R: it knocks the neon lasers out, yours and your wingmen's, for
-   * `secs`. They fall back to red bolts until then. A shield that stops blasts stops it.
-   */
-  pulseHit(x, y, R, secs) {
-    const p = this.player;
-    if (!p.alive || p.invuln > 0 || Math.hypot(p.x - x, p.y - y) > R || (p.shieldOn && p.shieldTier >= 1)) return;
-    if (!p.emp && !p.laserSources().length) return; // nothing to knock out
-    p.emp = secs;
-    p.laser = 0;
-    this.particles.text(p.x + 10, p.y - 38, 'LASERS KNOCKED OUT', '#6ff0ff', 18);
-    for (const s of [p, ...p.wings.filter((w) => w.level)]) for (let i = 0; i < 12; i++) this.particles.add('spark', s.x + 10, s.y, rand(-220, 220), rand(-220, 220), rand(0.2, 0.6), 2, i % 2 ? NEON : '#bfefff');
-    this.sfx.play('emp');
+  /** An enemy's EMP, out to R: see emp.js. `wings`: it stalls wingmen as well. `near`: missiles only if they're in it. */
+  pulseHit(x, y, R, secs, wings, near) {
+    return pulse(this, x, y, R, secs, wings, near);
+  }
+
+  jamMissiles() {
+    jamMissiles(this);
   }
 
   /** Let go of a dumb bomb: it keeps the ship's velocity at the moment of release. */
@@ -995,6 +998,7 @@ export class Game {
     if (!p.alive || p.entry > 0 || p.missileCd > 0 || this.missiles <= 0) return;
     this.missiles--;
     p.missileCd = HOMING.interval;
+    if (p.emp > 0) return dropMissiles(this, HOMING.tiers[this.missileTier], this.missileTier);
     this.fireSalvo(p.x + 6, p.y, HOMING.salvo, HOMING.tiers[this.missileTier], this.missileTier);
   }
 
@@ -1198,7 +1202,7 @@ export class Game {
         } else if (b.x < -60 || b.x > W + 60) b.dead = true;
         continue;
       }
-      if (b.kind === 'pmissile') flyMissile(this, b, dt);
+      if (b.kind === 'pmissile') (b.dud ? fallMissile : flyMissile)(this, b, dt);
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       if (b.x > W + 30 || b.x < -30 || b.y < -30 || b.y > H + 30) b.dead = true;
@@ -1215,6 +1219,7 @@ export class Game {
       b.px = b.x;
       b.py = b.y;
       b.t += dt;
+      if (b.kind === 'dud') fallDud(this, b, dt);
       if (b.kind === 'crystal') flyShard(this, b, dt);
       if (b.kind === 'feather') flyFeather(this, b, dt);
       if (b.kind === 'flame') flyFlame(this, b, dt);
@@ -1970,6 +1975,10 @@ export class Game {
       }
       if (b.kind === 'crystal') {
         drawShard(ctx, b, x, y, this.sprites);
+        continue;
+      }
+      if (b.kind === 'dud') {
+        drawDud(ctx, b, x, y);
         continue;
       }
       if (b.kind === 'chrono') {

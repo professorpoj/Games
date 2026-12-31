@@ -27,7 +27,7 @@ export class Player {
     this.bombCd = 0;      // short gap between dumb bomb drops
     this.missileCd = 0;   // and between missile rounds
     this.laser = 0;       // neon laser output, ramps 0..1 while FIRE is held
-    this.emp = 0;         // seconds until the neon lasers work again (see Game.pulseHit)
+    this.emp = 0;         // seconds until the neon lasers and the missiles work again (see emp.js)
     this.tilt = 0;
     this.pullX = this.pullY = 0;
     this.knockX = this.knockY = 0;
@@ -102,7 +102,7 @@ export class Player {
     return i < Math.min(C, od) ? 1 : 0;
   }
 
-  /** This chain's laser is knocked out for now (see Game.pulseHit): it fires red bolts instead. */
+  /** This chain's laser is knocked out for now (see emp.js): it fires red bolts instead. */
   laserOut(i) {
     const li = OVERDRIVE.laserChains.indexOf(i);
     return this.emp > 0 && li >= 0 && li < this.overdrive - OVERDRIVE.chains * 2;
@@ -281,7 +281,7 @@ export class Player {
     this.invuln = Math.max(0, this.invuln - dt);
     if (this.emp > 0 && (this.emp -= dt) <= 0) {
       this.emp = 0;
-      this.game.particles.text(this.x + 10, this.y - 34, 'LASERS BACK', '#ff5fd2', 16);
+      this.game.particles.text(this.x + 10, this.y - 34, 'SYSTEMS BACK', '#ff5fd2', 16);
       this.game.sfx.play('lasersBack');
     }
     const b = this.bounds();
@@ -521,8 +521,8 @@ export function drawShip(ctx, x, y, tilt, vx, t, scale, colors, skin = 'original
     return;
   }
 
-  // Engine flame grows when pushing forward, shrinks when braking.
-  const thrust = 1 + clamp(vx / PLAYER.speed, -0.6, 0.9);
+  // Engine flame grows when pushing forward, shrinks when braking. (No vx at all: the engine's dead.)
+  const thrust = vx === null ? 0 : 1 + clamp(vx / PLAYER.speed, -0.6, 0.9);
   const fl = (14 + Math.sin(t * 70) * 3 + Math.random() * 4) * thrust;
   ctx.globalCompositeOperation = 'lighter';
   ctx.fillStyle = 'rgba(255,120,50,0.85)';
@@ -595,6 +595,9 @@ function drawRearGuns(ctx, x, y, p, t) {
   }
   ctx.restore();
 }
+
+/** A wingman with no engine, falling: at the origin, for whoever has turned it. */
+export const drawDeadWingman = (ctx, t, skin) => drawShip(ctx, 0, 0, 0, null, t, 0.55, WING_COLORS, skin);
 
 /** The hero ship (pale blue) plus its small green wingmen, all in the chosen look. */
 export function drawPlayer(ctx, x, y, p, t, alpha) {

@@ -13,7 +13,7 @@ const LAUNCH = 260, SLOWEST = 330;
 
 /** `spec`: what kind it is, one of HOMING.tiers (or AIR.missile). */
 export function launchMissile(b, spec, tier, ang) {
-  Object.assign(b, { spec, tier, ang, tgt: null, t: 0, look: 0, life: HOMING.life, sp: LAUNCH, boomed: -9, shoved: null });
+  Object.assign(b, { spec, tier, ang, tgt: null, t: 0, look: 0, life: HOMING.life, sp: LAUNCH, boomed: -9, shoved: null, dud: false });
 }
 
 /** The nearest thing within its homing radius that the missiles already in the air won't finish off. */
@@ -110,11 +110,11 @@ function shove(g, b) {
 }
 
 export function drawMissile(ctx, b, x, y, sprites) {
-  const T = b.spec, mach = b.sp / HOMING.sound, S = T.size;
+  const T = b.spec, mach = b.dud ? 0 : b.sp / HOMING.sound, S = T.size; // (a dud: see emp.js)
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(b.ang);
-  if (b.tier) {
+  if (b.tier && !b.dud) {
     // Motion streak, as long as it is fast.
     const len = b.sp * 0.055, q = ctx.createLinearGradient(-len, 0, 0, 0);
     q.addColorStop(0, 'rgba(255,255,255,0)');
@@ -131,7 +131,7 @@ export function drawMissile(ctx, b, x, y, sprites) {
   if (mach > 1) shockCone(ctx, mach, S);
   ctx.scale(S, S);
   const fl = 8 + Math.random() * 6 + b.tier * 3;
-  ctx.drawImage(sprites.glow(T.color, 4), -8 - fl, -4, fl + 4, 8);
+  if (!b.dud) ctx.drawImage(sprites.glow(T.color, 4), -8 - fl, -4, fl + 4, 8);
   if (mach > 1) {
     // Shock diamonds standing in the exhaust.
     ctx.fillStyle = '#ffffff';

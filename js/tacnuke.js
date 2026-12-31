@@ -1,7 +1,7 @@
 // Tactical nukes, the small kind you can throw. The MegaZorg hurls them overarm at wherever you are.
 //
 // It takes one and a half seconds to get there. The blast kills. The pulse reaches much further, and
-// knocks out the neon lasers on your ship and your wingmen for a while. Get clear, put up a shield
+// knocks out the neon lasers on your ship and your wingmen, and every missile (see emp.js). Get clear, put up a shield
 // that stops blasts, or shoot it: a nuke has to be crushed from every side at the same instant, so
 // one with a hole in it only makes a mess.
 import { ZORG } from './config.js';

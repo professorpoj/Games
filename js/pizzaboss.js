@@ -67,7 +67,7 @@ export class PizzaBoss {
 
   /** What the HUD bar shows: toppings left to beat, then its health. */
   get meter() {
-    const name = `${this.name} MK ${this.visit}`, left = this.aboard.length + this.airborne.length;
+    const name = this.first ? this.name : `${this.name} MK ${this.visit}`, left = this.aboard.length + this.airborne.length;
     if (this.phase === 'toppings') return { fill: left / this.total, label: `${name} · TOPPINGS LEFT ${left}` };
     if (this.phase === 'eat') return { fill: 1, label: `${name} · EATING ITS CHEESE` };
     return { fill: this.hp / this.maxHp, label: name };

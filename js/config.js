@@ -413,18 +413,17 @@ const BLASTER = {
   drift: 1.2,            // rad/s the wave slides along its path
 };
 
-// Pizzaborg: a single neon slice, point first. It takes every other boss slot (after
-// waves 10, 20, 40, 50...; the Space Whale has 30) with its own Mk count. Its toppings detach and attack as ships
+// Pizzaborg: a single neon slice, point first. It has the second boss slot, after wave 10. Its toppings detach and attack as ships
 // until none are left; then it eats its cheese (which armoured it until then),
 // charges, and fires the sine wave blaster from its tip. Lists are by Mk; the last
 // value repeats.
-// MechaJelly has the second boss slot, after wave 10. It's an easy one: it's there to show what an EMP
-// does before anything else uses one (see mechajelly.js and emp.js).
+// MechaJelly comes after wave 20. It's fair rather than easy: everything it does is a pattern you can
+// learn, and it shows what an EMP does before anything else uses one (see mechajelly.js and emp.js).
 export const JELLY = {
-  slot: 2,
-  hp: 2600,              // it's so big that everything hits it: this is 50 seconds or so, enough to see all it does and then some
+  slot: 4,               // the boss slot it takes: one every 5 waves, so 4 is wave 20
+  hp: 4200,              // it's so big that everything hits it: this is a minute or so, enough to see all it does and then some
   hpPerVisit: 0.7,
-  bonus: 5000,           // x visit
+  bonus: 10000,          // x visit
   home: 0.73,            // where it hangs, as a share of the screen width...
   sway: 24,              // ...give or take this much
   level: 0.41,           // the middle of its bob, as a share of the height above the ground
@@ -436,13 +435,13 @@ export const JELLY = {
   touch: { near: 58, warn: 0.55, R: 165, again: 2.8, shove: 300 },
   // Its songs. Nothing in them is random or aimed: the same rounds on the same beats, every time.
   lead: 0.45,            // seconds the lights come up before a beat
-  pause: 2.1,            // seconds between attacks: long enough for the last one's rounds to have gone past
-  rings: { beats: 3, every: 0.95, count: 14, speed: 215 },
-  lanes: { beats: 4, every: 1.1, dash: 3, rows: 7, speed: 240 },
-  cascade: { shots: 15, every: 0.13, between: 0.5, gap: [6, 7, 8], arc: 0.62, speed: 200 },
+  pause: 1.8,            // seconds between attacks: long enough for the last one's rounds to have gone past
+  rings: { beats: 4, every: 0.9, count: 16, speed: 230 },
+  lanes: { beats: 6, every: 1, dash: 3, rows: 7, speed: 265 },
+  cascade: { shots: 15, every: 0.12, between: 0.45, gap: [6, 7, 8], arc: 0.62, speed: 225 },
   // The flap. half: half the slice it sweeps (radians). most: furthest it aims from level. reach: where
   // it ends, as a share of the screen width. lock: it stops following you this long before it goes.
-  flap: { warn: 1.45, lock: 0.8, time: 0.3, back: 0.7, half: 0.13, most: 0.6, reach: 0.1, longest: 760, r: 9 },
+  flap: { warn: 1.3, lock: 0.7, time: 0.3, back: 0.7, half: 0.15, most: 0.6, reach: 0.1, longest: 760, r: 9 },
   // Jamming. to: where it drifts to for it. swells: how far each one goes, as a share of the widest.
   // time: seconds for each. share: the most of the screen the widest may cover.
   jam: { warn: 1.7, to: 0.52, swells: [0.55, 0.78, 1], time: 1.75, share: 0.55 },
@@ -451,7 +450,11 @@ export const JELLY = {
 
 export const PIZZABORG = {
   ...BLASTER,
-  baseHp: 420,
+  pulseSpeed: 265,       // it comes early, so its blaster is gentler than the whole pie's
+  amplitude: 80,
+  volleyGap: 0.95,
+  rest: 2.6,
+  baseHp: 950,          // enough for two or three rounds of its blaster with the guns you have by wave 10
   hpPerVisit: 0.7,       // +70% per Mk
   bonus: 5000,           // x Mk, for the kill
   toppings: [6, 8, 10, 11],

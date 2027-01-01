@@ -405,7 +405,7 @@ To see one right away, add `?weather=storm`, `hail`, `tornado`, `volcano` or `qu
 
 ### Mothership (boss)
 
-Boss battles come after every 5th wave, and **each boss has its own Mk count**: the mothership after waves 5, 15, 25..., **MechaJelly** (below) after wave 10, **Pizzaborg** (below) after wave 20, the **Space Whale** (below) after wave 30, the **Almighty Lobster of the Cosmic Void** (below) after wave 40, and the **5th Dimensional Eel** (below) after wave 50. The **MechaChimera** (below), after wave 60, is the last: escape after that and the game is won. For the mothership, a warning sounds and it moves in on the right side of the screen. Its main weapon is a **big laser**:
+Boss battles come after every 5th wave, and **each boss has its own Mk count**: the mothership after waves 5, 15, 25..., **Pizzaborg** (below) after wave 10, **MechaJelly** (below) after wave 20, the **Space Whale** (below) after wave 30, the **Almighty Lobster of the Cosmic Void** (below) after wave 40, and the **5th Dimensional Eel** (below) after wave 50. The **MechaChimera** (below), after wave 60, is the last: escape after that and the game is won. For the mothership, a warning sounds and it moves in on the right side of the screen. Its main weapon is a **big laser**:
 
 1. **Heat-up:** the emitter on its nose glows from red to white, a dashed red line and a shaded danger band show exactly where the beam will go, and the ship slides up or down to line up with you.
 2. **Lock:** about half a second before firing, the aim freezes and the line flashes white and red. That's your cue to move out of the band.
@@ -426,15 +426,15 @@ Its laser also charges faster on every visit, and the sweep cone widens by 5° e
 
 ### MechaJelly (boss)
 
-A **fusion-powered jellyfish airship**: a glass bell with a reactor turning inside, a bridge, an engine and eight tentacles. It's drawn in the same plain style as the mothership: simple shapes, one soft gradient each, laid over one another in layers. It comes after wave 10, and it isn't a hard one. It's there to teach you what an **EMP** does (below).
+A **fusion-powered jellyfish airship**: a glass bell with a reactor turning inside, a bridge, an engine and eight tentacles. It's drawn in the same plain style as the mothership: simple shapes, one soft gradient each, laid over one another in layers. It comes after wave 20. Everything it does is a pattern you can learn, and it teaches you what an **EMP** does (below).
 
 - **It bobs in a slow sine the whole time**, whatever else it's doing. The bell and tentacles squeeze hardest at the bottom, where a sine needs the most lift, and let go at the top. The tentacles are real chains of weights that the bell drags about.
 - **Don't get too close.** Within about 60 units of a tentacle they charge up for half a second, with a circle showing how far it will reach, then let go a **shock wave**: an EMP for 5 seconds, and your **wingmen stall, fall and crash**. It doesn't kill you.
-- **Three songs of particles**, always in the same order, with the same rounds on the same beats, so you can learn them: three **rings** (each turned half a gap from the last), **rows** (evens, odds, evens, odds) and a **cascade** (down then up, with a gap in the same place). Every beat has its own note, and the lights round its rim come up just before it.
-- **Tentacle flap:** it draws two tentacles back and lights up the slice of sky they're about to crack through. You have nearly a second and a half, and it stops following you with 0.8 seconds to go. This one does kill.
+- **Three songs of particles**, always in the same order, with the same rounds on the same beats, so you can learn them: four **rings** (each turned half a gap from the last), **rows** (evens, then odds, six times in all) and a **cascade** (down then up, with a gap in the same place). Every beat has its own note, and the lights round its rim come up just before it.
+- **Tentacle flap:** it draws two tentacles back and lights up the slice of sky they're about to crack through. You have 1.3 seconds, and it stops following you with 0.7 seconds to go. This one does kill.
 - **Sonic jamming** (its special): it drifts to the middle and gives off an EMP that swells and shrinks three times, further each time. The dashed circle is the furthest it will go: never more than 60% of the screen, so there are always corners to hide in.
 
-The order never changes: rings, flap, rows, flap, cascade, jamming. Beaten, it loses its lift, sinks with its bell for a parachute, and goes off when it hits the ground. It leaves two **W** pickups, because it's hard on wingmen. Test pilots with typical wave 10 gear beat it in about 50 seconds and usually lose no ships; clumsy ones lose one. Tuning is `JELLY`.
+The order never changes: rings, flap, rows, flap, cascade, jamming. Beaten, it loses its lift, sinks with its bell for a parachute, and goes off when it hits the ground. It leaves two **W** pickups, because it's hard on wingmen. It pays 10,000. Test pilots with typical wave 20 gear beat it in about a minute and usually lose one ship; clumsy ones lose two. Tuning is `JELLY`.
 
 ### EMPs
 
@@ -449,7 +449,7 @@ The rules are in `js/emp.js`.
 
 ### Pizzaborg (boss)
 
-A single **cyborg pizza slice** built like a pizza shop's **neon sign**: glowing tubes on a dark board, dripping cheese, one corner replaced with armour plate, and a red eye that follows you. It flies point first and **keeps its point aimed at your ship**. The neon sputters more as it takes damage. It shows up after wave 20, as tough as it was there when it also came at wave 10, and fights in this order:
+A single **cyborg pizza slice** built like a pizza shop's **neon sign**: glowing tubes on a dark board, dripping cheese, one corner replaced with armour plate, and a red eye that follows you. It flies point first and **keeps its point aimed at your ship**. The neon sputters more as it takes damage. It shows up after wave 10, and fights in this order:
 
 1. **Toppings:** one by one they power up, lift off the neon layer, fold out fins, guns and an engine, and attack as **fighter ships**: they run in on you, fire once their nose is on you, break off, loop round and come again. The slice takes no damage yet; hitting it just shakes toppings loose sooner, and shooting a topping sends that one off.
    - **Pepperoni Fighter:** twin guns that converge on you.
@@ -467,9 +467,9 @@ Beat it and it gets eaten, bite by bite, down to the crust. It pays a 5,000 x Mk
 | Toppings | 6 | 8 | 10 | 11 |
 | Most in the air at once | 4 | 5 | 6 | 7 |
 | Waves at once | 1 | 1 | 2 | 2 |
-| Health | 420 | 714 | 1,008 | 1,302 (+294 each Mk) |
+| Health | 950 | 1,615 | 2,280 | 2,945 (+665 each Mk) |
 
-From Mk 2 the waves also fling off small falling chunks. Tuning is `PIZZABORG` in `js/config.js`.
+From Mk 2 the waves also fling off small falling chunks. (In a normal game you only meet Mk 1.) Tuning is `PIZZABORG` in `js/config.js`.
 
 ### Space Whale (boss)
 

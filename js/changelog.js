@@ -1,9 +1,12 @@
 // What's new, for the UPDATES page on the title screen: newest day first, and newest first within
 // each day. Add to the top as things change. Each entry is [name, what it means for you].
 export const CHANGELOG = [
+  ['January 1, 2027', [
+    ['Pizzaborg and MechaJelly swap places', "Pizzaborg is back at wave 10. It takes more shots to beat, but its blaster is slower and gives you more time between waves. MechaJelly now waits at wave 20, and it's tougher: more health, more rounds in its patterns, and a faster tentacle flap."],
+  ]],
   ['December 31, 2026', [
     ['The final boss is now MechaChimera', "It used to be called MegaZorg, and it has been rebuilt out of simple layered shapes, like MechaJelly. It's the same falcon, lion, ram and serpent with the same attacks, but now it's all armour plate, pistons, gears and hoses, and you can see the works when the armour comes off."],
-    ['New boss after wave 10: MechaJelly', "A fusion-powered jellyfish airship, built out of simple layered shapes. Get too close to its tentacles and they let off an EMP that drops your wingmen out of the sky. Watch for the tentacle flap, learn its particle patterns (they never change), and stay out of the circle when it starts jamming. Pizzaborg now waits until wave 20."],
+    ['New boss: MechaJelly', "A fusion-powered jellyfish airship, built out of simple layered shapes. Get too close to its tentacles and they let off an EMP that drops your wingmen out of the sky. Watch for the tentacle flap, learn its particle patterns (they never change), and stay out of the circle when it starts jamming."],
     ['EMPs jam missiles', "An EMP shuts down every missile in the air, yours and theirs, and they fall. Until your systems come back, your own missiles drop like bombs instead of flying. You don't lose any tiers."],
     ['Keep more of your shield', 'Losing a ship now costs 2 shield levels instead of 4, so the spinning laser shield is easier to reach and to get back.'],
     ['The escape is now a chase', 'Waves 61 to 65 are flown at full throttle. Everyone gets THROTTLE there, and it refuels in seconds. The implosion comes after you for real: coast and it closes in, burn and it drops back. Each wave is a distance to cover, through blast doors that are closing. The faster you fly, the wider they still are.'],

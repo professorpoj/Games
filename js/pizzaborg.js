@@ -69,7 +69,7 @@ export class Pizzaborg extends PizzaBoss {
   constructor(game, visit) {
     super(game, visit, Z, 'PIZZABORG');
     this.beatenText = 'PIZZABORG DEVOURED';
-    this.first = visit <= 2; // (see bossFor)
+    this.first = visit === 1;
     this.rx = 104;           // rough extents, for aiming at it and blast distances
     this.ry = 62;
     this.top = this.bottom = 100; // room above and below its centre

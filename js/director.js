@@ -10,7 +10,7 @@ import { rand, randInt, choose, clamp, weightedPick, shuffle } from './utils.js'
 
 /**
  * Which boss takes a slot (there's one every 5 waves), and its Mk: how many times it has come.
- * The mothership takes the odd slots and Pizzaborg the even ones, but wave 10 is MechaJelly's, every 8th (wave 40, 80...)
+ * The mothership takes the odd slots and Pizzaborg the even ones, but wave 20 is MechaJelly's, every 8th (wave 40, 80...)
  * is the Almighty Lobster's, every other 6th (wave 30, 90...) the Space Whale's, and every 10th
  * (wave 50, 100...) the 5th Dimensional Eel's. Wave 60 is MechaChimera's, and it's the last.
  */
@@ -18,8 +18,7 @@ const bossIn = (slot) => (slot === CHIMERA.slot ? 'MECHACHIMERA' : slot === JELL
 export function bossFor(slot) {
   const boss = bossIn(slot);
   let visit = 0;
-  // (Pizzaborg used to come at wave 10 too, so by wave 20 it's as tough as on a second visit.)
-  for (let s = 1; s <= slot; s++) if (bossIn(s) === boss || (boss === 'PIZZABORG' && s === JELLY.slot)) visit++;
+  for (let s = 1; s <= slot; s++) if (bossIn(s) === boss) visit++;
   return { boss, visit };
 }
 const BOSS_NAMES = { EEL: '5TH DIMENSIONAL EEL', LOBSTER: 'ALMIGHTY LOBSTER', WHALE: 'SPACE WHALE' };

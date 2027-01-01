@@ -421,7 +421,7 @@ export class Game {
   /** `this.mothership` holds whichever big boss is on (they share one interface). */
   startPizzaborg(visit) {
     this.mothership = new Pizzaborg(this, visit);
-    this.showBanner('WARNING', visit <= 2 ? 'PIZZABORG HAS BEEN DELIVERED' : `PIZZABORG REHEATED · MK ${visit}`);
+    this.showBanner('WARNING', visit === 1 ? 'PIZZABORG HAS BEEN DELIVERED' : `PIZZABORG REHEATED · MK ${visit}`);
     this.sfx.play('arrive', 'PIZZABORG');
   }
 

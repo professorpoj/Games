@@ -1,6 +1,9 @@
 // What's new, for the UPDATES page on the title screen: newest day first, and newest first within
 // each day. Add to the top as things change. Each entry is [name, what it means for you].
 export const CHANGELOG = [
+  ['January 2, 2027', [
+    ['New keyboard controls', 'P is Pulse, M is Missile, N is Nuke, T is Throttle, L is Bomb and Space is Shield. Fire with comma or period, and pause with Esc.'],
+  ]],
   ['January 1, 2027', [
     ['Pizzaborg and MechaJelly swap places', "Pizzaborg is back at wave 10. It takes more shots to beat, but its blaster is slower and gives you more time between waves. MechaJelly now waits at wave 20, and it's tougher: more health, more rounds in its patterns, and a faster tentacle flap."],
   ]],

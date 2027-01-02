@@ -8,15 +8,15 @@ const KEYS = {
   right: ['ArrowRight', 'KeyD'],
   up: ['ArrowUp', 'KeyW'],
   down: ['ArrowDown', 'KeyS'],
-  fire: ['Space', 'Comma', 'Period'],
-  pulse: ['KeyX', 'KeyC'],
-  bomb: ['KeyB', 'KeyL'],
-  shield: ['KeyV', 'KeyE'],
-  missile: ['KeyM', 'KeyQ'],
+  fire: ['Comma', 'Period'],
+  pulse: ['KeyP'],
+  bomb: ['KeyL'],
+  shield: ['Space'],
+  missile: ['KeyM'],
   nuke: ['KeyN'],
   air: ['KeyF', 'KeyG'],
-  throttle: ['KeyT', 'ShiftLeft', 'ShiftRight'],
-  pause: ['Escape', 'KeyP'],
+  throttle: ['KeyT'],
+  pause: ['Escape'],
 };
 const GAME_KEYS = new Set(Object.values(KEYS).flat());
 

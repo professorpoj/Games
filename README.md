@@ -56,15 +56,15 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted run 
 | Touch (landscape) | Keyboard | Action |
 |---|---|---|
 | Left half: floating joystick | WASD / arrows | Move in any direction |
-| **FIRE** (hold) | Space / , / . | Shoot |
-| **SHIELD** (tap on / tap off) | V / E | Bubble that destroys the enemy rounds touching it. How long it lasts and what it stops depend on its level (see **Shield levels** below). It recharges 5x slower than it drains |
-| **THROTTLE** (tap on / tap off, once collected) | T / Shift | Full afterburner to run past a swarm you can't beat (see **Throttle** below). Runs on a meter like the shield's |
-| **MISSILE** (tap) | M / Q | Fires a salvo of 5 homing missiles that each find a target of their own. Uses one of your missile rounds |
-| **PULSE** | X / C | Shockwave that sweeps the screen and hits every enemy ship once for 14 damage, or more at a higher power tier (doesn't touch bullets). Uses one pulse: you start with 2, pink **P** pickups add one (carry up to 5, then they raise its power) |
-| **BOMB** | B / L | Drops a very heavy **dumb bomb** (see below). Uses one bomb: you start with 3, amber **B** pickups add one (carry up to 5, then they raise its power tier) |
+| **FIRE** (hold) | , / . | Shoot |
+| **SHIELD** (tap on / tap off) | Space | Bubble that destroys the enemy rounds touching it. How long it lasts and what it stops depend on its level (see **Shield levels** below). It recharges 5x slower than it drains |
+| **THROTTLE** (tap on / tap off, once collected) | T | Full afterburner to run past a swarm you can't beat (see **Throttle** below). Runs on a meter like the shield's |
+| **MISSILE** (tap) | M | Fires a salvo of 5 homing missiles that each find a target of their own. Uses one of your missile rounds |
+| **PULSE** | P | Shockwave that sweeps the screen and hits every enemy ship once for 14 damage, or more at a higher power tier (doesn't touch bullets). Uses one pulse: you start with 2, pink **P** pickups add one (carry up to 5, then they raise its power) |
+| **BOMB** | L | Drops a very heavy **dumb bomb** (see below). Uses one bomb: you start with 3, amber **B** pickups add one (carry up to 5, then they raise its power tier) |
 | **NUKE** (appears while you carry one; **hold** it) | N (hold) | Drops the nuke (see **NUKE** below). It only goes off if you hold the button for 0.6 s (a ring fills up), so it can't be launched by accident, and each one needs a fresh press |
 | **AIR** (appears while you carry an A) | F / G | Calls in air support (see **Air support** below) |
-| Pause button | P / Esc | Pause |
+| Pause button | Esc | Pause |
 
 - **Dumb bomb:** it leaves the ship with **the ship's own velocity** at the moment you let go (move right while dropping and it carries forward; climb and it's tossed up first), then **only gravity** acts on it (700 units/s², no air resistance), so it flies a true parabola, nose following its flight path. Mass doesn't change how fast it falls, but it hits hard: it explodes on contact with the ground, a vehicle, an enemy ship or the mothership, and the **damage scales radially from the impact point**: **3x the pulse** at ground zero (42 to ships and vehicles, 60 to the mothership) falling linearly to nothing 160 units out, measured to each target's nearest edge. The blast also shoves enemy ships away and kicks vehicles up on their suspension. It never hurts you. Tuning is `BOMB` (and `PULSE`) in `js/config.js`.
 - **Ammo:** nothing reloads by itself. Pulses, missiles and bombs each need their own pickup: **P**, **H** and **B**. They drop separately at the same rate (Bulwarks drop each 40% of the time, and every beaten boss drops one of each). The HUD shows your stock next to your lives (pink P pips, orange H pips, then amber B pips), and the buttons dim when empty. You start with 2 pulses, 2 missile rounds and 3 bombs, and after you lose a ship you respawn with at least that many.

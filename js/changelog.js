@@ -2,6 +2,7 @@
 // each day. Add to the top as things change. Each entry is [name, what it means for you].
 export const CHANGELOG = [
   ['January 2, 2027', [
+    ['No more bonus boss', 'Pizzaborg Supreme, the whole pizza that sometimes turned up after a boss, is gone.'],
     ['New keyboard controls', 'P is Pulse, M is Missile, N is Nuke, T is Throttle, L is Bomb and Space is Shield. Fire with comma or period, and pause with Esc.'],
   ]],
   ['January 1, 2027', [

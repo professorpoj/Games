@@ -1,4 +1,4 @@
-// Neon sign drawing for the pizza bosses: glowing tubes, and the toppings built from them.
+// Neon sign drawing for Pizzaborg: glowing tubes, and the toppings built from them.
 import { TAU, hexToRgba } from './utils.js';
 
 /** Tube colour and dark backing panel of each topping. */
@@ -7,7 +7,6 @@ export const TOPPING_ART = {
   mushroom: { color: '#ffd9b0', panel: '#4a3528' },
   olive: { color: '#a8d94a', panel: '#2c3a14' },
   pepper: { color: '#3dff8a', panel: '#0f3d22' },
-  anchovy: { color: '#7fd4ff', panel: '#173247' },
 };
 
 /** Trace a path through [x, y] points. */
@@ -118,14 +117,6 @@ export function paintTopping(ctx, kind, r, hot, power) {
       // A crescent of green pepper.
       trace(ctx, [[-r, -r * 0.5], [-r * 0.35, r * 0.55], [r * 0.45, r * 0.55], [r, -r * 0.5], [r * 0.62, -r * 0.55], [r * 0.22, r * 0.05], [-r * 0.2, r * 0.05], [-r * 0.62, -r * 0.55]]);
       panelled();
-      break;
-    case 'anchovy':
-      trace(ctx, [[r * 1.3, 0], [r * 0.4, -r * 0.5], [-r * 0.7, -r * 0.15], [-r * 1.3, -r * 0.6], [-r * 1.05, 0], [-r * 1.3, r * 0.6], [-r * 0.7, r * 0.15], [r * 0.4, r * 0.5]]);
-      panelled();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(r * 0.65, -r * 0.08, r * 0.14, 0, TAU);
-      ctx.fill();
       break;
   }
 }

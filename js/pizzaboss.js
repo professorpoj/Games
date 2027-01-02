@@ -1,6 +1,6 @@
-// What the two pizza bosses share: toppings that leave to attack, cheese that armours
-// the boss until it eats it, and the sine wave blaster. Each boss supplies its own
-// body: shape, movement, how a topping leaves, and drawing.
+// How Pizzaborg fights: toppings that leave to attack, cheese that armours it until it eats it,
+// and the sine wave blaster. Its body is in pizzaborg.js: shape, movement, how a topping leaves, and
+// drawing.
 //
 // Any big boss lives in Game.mothership and answers the same calls (hits, damage,
 // parts, meter, annihilate, draw, drawLaser...).

@@ -105,10 +105,6 @@ const ARRIVALS = {
     tune(s, 'triangle', 0.1, TARANTELLA.map(([f, at, len]) => [f, at + 0.62, len]));
     tune(s, 'sawtooth', 0.022, TARANTELLA.map(([f, at, len]) => [f / 2, at + 0.62, len]));
   },
-  SUPREME(s) { // the oven's done, and here comes the whole band
-    for (const at of [0, 0.14, 0.28]) s.tone('sine', 2093, 2080, 0.16, 0.08, at);
-    for (const [k, type, vol] of [[1.335, 'triangle', 0.09], [1.682, 'triangle', 0.055], [0.667, 'sawtooth', 0.028]]) tune(s, type, vol, TARANTELLA.map(([f, at, len]) => [f * k, at * 0.8 + 0.5, len]));
-  },
   MECHACHIMERA(s) { // temple horns, a long way down, and stone moving
     for (const [at, k, len] of [[0.2, 1, 1.5], [1.9, 1.122, 1.3], [3.3, 0.749, 2.6]]) {
       [55, 82.4, 110, 164.8].forEach((f, i) => s.tone('sawtooth', f * k, f * k * 0.985, len, i > 2 ? 0.04 : 0.085, at + i * 0.02));
@@ -399,7 +395,6 @@ export const SOUNDS = {
   eggCharge: [0.3, (s) => [0, 1, 2, 3, 4, 5].forEach((i) => s.tone('sine', 170 + i * 46, 300 + i * 74, 0.26, 0.09, i * 0.16))],
   shellPop: [0.1, (s) => { s.noise(0.06, 0.2, 6000, 1800); s.tone('triangle', 880, 240, 0.12, 0.1); s.swell(0.3, 0.09, 900, 3600, 0.05); }],
   spoutCharge: [0.4, (s) => { s.tone('sine', 90, 340, 1.2, 0.2); [0, 0.2, 0.37, 0.51, 0.63, 0.73, 0.81, 0.88].forEach((at, i) => s.tone('sine', 300 + i * 50, 620 + i * 70, 0.07, 0.07, at)); }], // bubbling up
-  spinUp: [0.15, (s) => [0, 0.09, 0.17, 0.24, 0.3, 0.35].forEach((at, i) => s.tone('triangle', 330 + i * 95, 260 + i * 95, 0.07, 0.055, at))],
   toppingGun: [0.06, (s, kind) => (TOPPING_GUNS[kind] || TOPPING_GUNS.pepperoni)(s)],
   takeOff: [0.15, (s) => { s.noise(0.1, 0.1, 1200, 250); s.swell(0.45, 0.13, 500, 4200, 0.06); s.tone('sawtooth', 150, 600, 0.4, 0.035, 0.06); }], // peeling off the cheese
   ovenCharge: [0.4, (s, time) => { const T = time || 1.5; s.tone('sawtooth', 110, 660, T, 0.045); s.tone('triangle', 220, 1320, T, 0.045); for (let i = 0; i < 9; i++) s.tone('sine', rand(420, 900), rand(900, 1500), 0.05, 0.05, T * (0.1 + i * 0.1)); }], // cheese starting to bubble

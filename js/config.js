@@ -397,7 +397,7 @@ export const VEHICLES = {
   unlock: { truck: 2, tank: 4, train: 6 },  // first wave each type appears (guaranteed)
 };
 
-// The sine wave blaster, shared by both pizza bosses.
+// The sine wave blaster, which Pizzaborg fires from its tip.
 const BLASTER = {
   eatTime: 2.6,          // eating the cheese
   charge: 1.8,           // first charge, then a shorter recharge between attacks
@@ -450,7 +450,7 @@ export const JELLY = {
 
 export const PIZZABORG = {
   ...BLASTER,
-  pulseSpeed: 265,       // it comes early, so its blaster is gentler than the whole pie's
+  pulseSpeed: 265,       // it comes early, so its blaster is a gentle one
   amplitude: 80,
   volleyGap: 0.95,
   rest: 2.6,
@@ -466,27 +466,6 @@ export const PIZZABORG = {
   aimRate: 0.9,          // rad/s it swings its point toward you
   aimMax: 0.7,           // furthest it tilts from level
   strands: [1, 1, 2, 2], // interleaved sine waves
-};
-
-// Pizzaborg Supreme: the whole pie. A random bonus boss that can roll in right after
-// a regular boss is beaten. Its Mk follows how far you've got, not how often you've met it.
-export const SUPREME = {
-  ...BLASTER,
-  bonusChance: 1 / 2,    // after each boss battle...
-  bonusFrom: 2,          // ...from this one on (never after the very first)
-  r: 92,                 // pie radius
-  coreR: 27,             // metal core with the eye
-  baseHp: 520,
-  hpPerVisit: 0.7,
-  bonus: 5000,
-  toppings: [10, 14, 18, 22],
-  airborne: [5, 7, 9, 10],
-  launchEvery: [1.3, 1.1, 0.95, 0.8],
-  knock: 22,
-  grace: 12,
-  spin: 0.55,            // rad/s while it still has toppings
-  aimMax: 0.35,
-  strands: [1, 2, 2, 3],
 };
 
 // The Space Whale takes the boss slot after wave 30, and every 30 waves after that.

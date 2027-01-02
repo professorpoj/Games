@@ -39,7 +39,7 @@ At game over, players type a name (**10 characters at most**) and tap POST. The 
 
 - Names are capitals, numbers, spaces and `- _ !`. Two people using the same name look like one player, so agree on names.
 - A score posted with no signal is saved on the phone and sent the next time the leaderboard opens.
-- Runs from test links (`?wave=N`, `&boss`, `?bonus`, `?finale`, `?give=`) can't be posted.
+- Runs from test links (`?wave=N`, `&boss`, `?finale`, `?give=`) can't be posted.
 - It runs in the browser with no sign-in, so someone technical could post a made-up score. That's fine among friends. To remove a row, delete it under **runs** (or **scores**, for rows from before December 25, 2026) in the Firebase console.
 - The board used to keep only each name's best score, under **scores**. Those rows still show. If the database still has the rules from back then, the game keeps posting each name's best there and saves the other runs on the phone until the new `firebase-rules.json` is published, then sends them.
 
@@ -91,11 +91,11 @@ It's connected to the `swarmbreaker-leaderboard` Firebase project. A posted run 
 - **Every sound means something:** you can tell by ear what's firing at you, what just blew up and what you picked up. It's all in `js/sounds.js`, one short entry per sound.
   - **You:** your guns drop in pitch as they go blue, orange, red, with wingmen and rear guns as quieter layers. Bombs, missile hits, wingman bombs, losing a wingman, the laser EMP and flying in each have their own sound. **All ten pickups** have their own little phrase, and a power tier plays a run of notes, higher for each tier. Every ten kills in a row plays a step up the scale.
   - **Enemies:** every attack has its own wind-up and shot (snipers tick down faster and faster, darters rev and then tear past, flails whirl). Every kind of ship **dies differently** too: spinners wind down, Deflectors break like mirrors, Gravitons implode, Bulwarks fold up. Your hits sound like what they land on: metal, rock, shell, hide or something not quite there.
-  - **Bosses:** the mothership has the classic three-beep alarm, and the others each have their own arrival: the whale's sonar, claws over a war drum, time running backwards, a bugle for the platoon, the Titan's footsteps, a shop bell and a tarantella for the pizzas, and temple horns for MechaChimera.
+  - **Bosses:** the mothership has the classic three-beep alarm, and the others each have their own arrival: the whale's sonar, claws over a war drum, time running backwards, a bugle for the platoon, the Titan's footsteps, a shop bell and a tarantella for Pizzaborg, and temple horns for MechaChimera.
   - **In between:** wave start (higher when there's something new in it), a swarm wiped out, a boss beaten, pause, resume, game over, menu buttons, and the land changing colour (12 colours on the wheel, 12 notes in the scale, so each stage is a semitone up).
   - **Background:** thunder that arrives after the flash, hail, gusts off the tornadoes, eruptions, rock giving way, gas vents, the machines at the mines and a Geiger counter in the fallout. They all go through a "distance" filter that makes them quiet and dull, and nothing drones on.
 - **Shield sounds:** raising the shield plays a rising energy-bubble sound (pitched higher for the purple and gold shields). An **alarm bell** rings through the **last 3 seconds** before a raised shield runs out, and stops the moment it drops (nothing rings while it recharges). On the 3-second shield levels (1, 5 and 9) that means it rings from the moment you raise a full shield.
-- **NUKE** from the yellow-green **N** pickup: a defeated boss (the mothership driven off, either pizza boss beaten or the Titan destroyed) drops one **1 time in 2**. You can carry up to 5 (after that an N is worth 5,000 points). **Hold NUKE** and one drops like the dumb bomb, then goes off on the ground in a blinding flash with a mushroom cloud. It **annihilates the whole wave you're in**: every enemy ship, ground vehicle and bullet, plus anything still to come in that wave, and **it always kills a boss**: the mothership is destroyed outright (no retreat) and the Titan is torn apart with no self-destruct. (There are two exceptions. The **5th Dimensional Eel** is knocked down to our dimension, which leaves just an eel. And the **MechaChimera** only loses a layer of armour, never a core, and can't be skipped by nuking it before it arrives.) Nothing scores and nothing drops (they were annihilated), and there's no wave bonus; you just move on to the next wave, which comes at full strength as usual. **The price: every wingman is gone, and the EMP burns out your neon lasers**, dropping the ship back to the full red blaster, so you need more **U** pickups to earn the lasers again. Everything else is kept: weapon power, orange and red beams, homing missiles, shield level, lives, score, pulses and bombs. If you nuke the wave before a boss, the boss still arrives afterwards. Tuning is `NUKE` in `js/config.js`.
+- **NUKE** from the yellow-green **N** pickup: a defeated boss (the mothership driven off, Pizzaborg beaten or the Titan destroyed) drops one **1 time in 2**. You can carry up to 5 (after that an N is worth 5,000 points). **Hold NUKE** and one drops like the dumb bomb, then goes off on the ground in a blinding flash with a mushroom cloud. It **annihilates the whole wave you're in**: every enemy ship, ground vehicle and bullet, plus anything still to come in that wave, and **it always kills a boss**: the mothership is destroyed outright (no retreat) and the Titan is torn apart with no self-destruct. (There are two exceptions. The **5th Dimensional Eel** is knocked down to our dimension, which leaves just an eel. And the **MechaChimera** only loses a layer of armour, never a core, and can't be skipped by nuking it before it arrives.) Nothing scores and nothing drops (they were annihilated), and there's no wave bonus; you just move on to the next wave, which comes at full strength as usual. **The price: every wingman is gone, and the EMP burns out your neon lasers**, dropping the ship back to the full red blaster, so you need more **U** pickups to earn the lasers again. Everything else is kept: weapon power, orange and red beams, homing missiles, shield level, lives, score, pulses and bombs. If you nuke the wave before a boss, the boss still arrives afterwards. Tuning is `NUKE` in `js/config.js`.
   - **The aftermath:** the mushroom cloud stays behind for 30 seconds while your ships bank over and strafe away from it. It shrinks, sinks to the horizon and slides off to the left as it gets farther away (true perspective), cooling from white-hot to a radioactive green, with fallout raining from the cap and glowing ash drifting past the ship. It's only for show. Tuning is `NUKE.after`; the code is `js/fallout.js`.
 - **Shield levels** from cyan **S** pickups. You start at level 1, and **losing a ship costs two of them** (S18 becomes S16, for example). A cyan shield loses nothing. Each S raises it one level; each tier has four levels lasting **3, 5, 8, then 10 s** on a full meter, and the next tier starts again at 3 s but stops more:
 
@@ -219,7 +219,6 @@ Any shield stops their shots. Tuning is `DOGS`.
 
 - `?wave=N` starts a game at wave N, for example `.../Games/?wave=6` to meet the train right away.
 - `&boss` skips straight to the boss after that wave: `.../Games/?wave=30&boss`.
-- `?bonus` makes the bonus boss follow every boss: `.../Games/?wave=10&bonus`.
 - `?finale` starts with the last boss beaten and the Antimatter Bomb on its way.
 - `?give=` starts you with pickups already collected, each letter followed by how many: `.../Games/?give=R5A2S15`.
 
@@ -354,7 +353,7 @@ They're in `js/depths.js` (`ZONES`). The road has the same bumps on every level,
 
 ### The Antimatter Bomb, and how to win
 
-1. **Beat the boss at wave 60**, **MechaChimera** (below). No bonus boss follows it.
+1. **Beat the boss at wave 60**, **MechaChimera** (below).
 2. **Take the Antimatter Bomb.** It floats in, and comes to you if you wait. A **PLANT** button appears where NUKE goes.
 3. **Hold PLANT for a second** (N on a keyboard) and it goes into the core, which starts to disappear.
 4. **Escape: 5 waves in 5 minutes, at full throttle** (see **The run** below). The clock starts the moment the bomb goes in, and counts down at the bottom of the screen. It turns red for the last minute and ticks out loud for the last 10 seconds. Waves 61–65 go back up through the forge, the mind and the freight tunnels, through the burning city, and out to the orbital ring. There's no boss after wave 65.
@@ -555,20 +554,6 @@ It pays 100,000, plus 2,500 a layer and 10,000 a core. Your own NUKE strips a la
 
 Its joints are springs, so every hit and every recoil rocks it. The flames are puffs of burning gas that the air slows, swells and lifts. The animals are in `js/beasts.js` and the body in `js/mechachimera.js`. Tuning is `CHIMERA` in `js/config.js`. To try it: `?wave=60&boss&give=U20W16H5P9B9S16`.
 
-### Pizzaborg Supreme (random bonus boss)
-
-The **whole pie**, with a flickering neon PIZZA sign on top. Each time you beat a boss, from the second boss on, there's a **1 in 2 chance** it rolls in for a bonus fight before the next wave. It has the same Mk as the boss you just beat, doesn't use up a boss slot, and never comes twice in a row. It pays its own 5,000 x Mk bonus and a second set of boss pickups.
-
-It fights in the same order as the slice, but it flings its toppings off its spinning rim as they are: **pepperoni** throws itself on a curving frisbee path (the arc is shown first), **mushrooms** float and puff rings of spores, **olives** bounce around under gravity, **peppers** (Mk 2+) fire aimed bursts, and **anchovies** (Mk 3+) swim after you. Then a slice slides back and it fires the sine wave blaster from its core. Beaten, it falls apart into slices.
-
-| | Mk 1 | Mk 2 | Mk 3 | Mk 4+ |
-|---|---|---|---|---|
-| Toppings | 10 | 14 | 18 | 22 |
-| Waves at once | 1 | 2 | 2 | 3 |
-| Health | 520 | 884 | 1,248 | 1,612 (+364 each Mk) |
-
-Tuning is `SUPREME` in `js/config.js`.
-
 ### Titan mech (miniboss)
 
 Once in **each stretch between two boss battles**, on one of the middle waves (the 2nd to 4th wave after a boss; waves 7–9, 12–14, and so on), a **Titan** rolls in from the right edge: a humanoid robot torso on a tank chassis. Each appearance comes in a new colour: **aqua green**, then **blue**, then **orange**, then **red** (its final, powered-up form, with spiked armour and a blazing core). Later appearances stay red. Every colour has tougher armour, faster aim and fire, and bigger bursts.
@@ -626,14 +611,13 @@ js/player.js          ship movement, weapons, placeholder ship drawing
 js/enemies.js         enemy stats, attacks, placeholder drawing, attack warnings
 js/swarm.js           flocking and formation steering, slot assignment
 js/formations.js      geometric formation shapes
-js/director.js        wave building, difficulty ramp, boss and bonus boss schedule
+js/director.js        wave building, difficulty ramp, boss schedule
 js/mothership.js      the mothership boss: laser, hangar swarms, abilities per visit
-js/pizzaboss.js       what both pizza bosses share: fight phases, armour, sine wave blaster
+js/pizzaboss.js       how Pizzaborg fights: phases, armour, sine wave blaster
 js/mechajelly.js      MechaJelly: its bob, tentacles, songs, flap and jamming
 js/jellyart.js        the layers of simple shapes it's drawn with
 js/emp.js             EMPs: dead missiles, lasers knocked out, wingmen stalling
 js/pizzaborg.js       the Pizzaborg slice: aiming its point, launching ships, drawing
-js/supreme.js         the whole pie, the random bonus boss
 js/toppings.js        their toppings as enemies: attack ships, and the pie's flung toppings
 js/neon.js            neon tubes and the topping artwork
 js/cheese.js          the blaster's sine wave rounds and falling chunks

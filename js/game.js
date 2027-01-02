@@ -11,7 +11,6 @@ import { Sprites } from './sprites.js';
 import { Director, bossFor } from './director.js';
 import { Mothership } from './mothership.js';
 import { Pizzaborg } from './pizzaborg.js';
-import { Supreme } from './supreme.js';
 import { MechaJelly } from './mechajelly.js';
 import { Whale } from './whale.js';
 import { Lobster } from './lobster.js';
@@ -423,13 +422,6 @@ export class Game {
     this.mothership = new Pizzaborg(this, visit);
     this.showBanner('WARNING', visit === 1 ? 'PIZZABORG HAS BEEN DELIVERED' : `PIZZABORG REHEATED · MK ${visit}`);
     this.sfx.play('arrive', 'PIZZABORG');
-  }
-
-  /** The whole pie: a random bonus boss right behind a regular one (see Director). */
-  startSupreme(visit) {
-    this.mothership = new Supreme(this, visit);
-    this.showBanner('BONUS BOSS', `PIZZABORG SUPREME · MK ${visit}`);
-    this.sfx.play('arrive', 'SUPREME');
   }
 
   /** Miniboss haul: a weapon upgrade, a wingman, ammo and sometimes more. */
